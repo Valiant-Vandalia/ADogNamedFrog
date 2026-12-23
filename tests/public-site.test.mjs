@@ -16,14 +16,7 @@ test('homepage remains a book-only purchase flow', async () => {
   assert.match(html, /href="https:\/\/www\.amazon\.com\/review\/create-review\?asin=B0BH33T6S3"/);
   assert.match(html, /Available in paperback and Kindle editions on Amazon\./);
   assert.doesNotMatch(html, /<iframe\b|preorder-form|signed-hardcover|farm-tune-toggle|frog-tune\.js/i);
-  const promo = html.match(/<section class="signed-promo reveal"[\s\S]*?<\/section>/)?.[0];
-  assert.ok(promo);
-  assert.match(promo, /assets\/book-cover.jpg/);
-  assert.match(promo, /Get a signed hardcover/);
-  assert.doesNotMatch(promo, /Christmas/);
-  assert.match(promo, /A special hardcover edition signed by Josh, stamped with Sirius's paw print, and hand-inscribed with your personal note\. \$30\./);
-  assert.match(promo, /<a class="button button-gold" href="preorder.html">Reserve a signed copy<\/a>/);
-  assert.equal((html.match(/class="signed-promo reveal"/g) ?? []).length, 1);
+  assert.doesNotMatch(html, /signed-promo|href="preorder\.html"/);
   assert.doesNotMatch(html, /children ask to hear again|Little-reader approved|Grown-ups appreciate/i);
 
   const amazonLinks = [...(html + preorder).matchAll(/href="([^"]*amazon\.com[^"]+)"/g)].map(match => match[1]);
@@ -35,9 +28,9 @@ test('homepage remains a book-only purchase flow', async () => {
   }), 'every Amazon product and review link must use ASIN B0BH33T6S3');
 });
 
-test('signed hardcover preorder allows only the approved Google Forms destinations', async () => {
+test('signed hardcover page is a sold-out notice with no order form', async () => {
   const html = await read('preorder.html');
-  assert.match(html, /<title>Signed Hardcover Preorder - A Dog Named Frog<\/title>/);
+  assert.match(html, /<title>Signed Hardcovers - A Dog Named Frog<\/title>/);
   assert.match(html, /<meta name="description" content="[^"]*signed hardcover[^"]*">/);
   assert.doesNotMatch(html, /Christmas/);
   assert.match(html, /<link rel="canonical" href="https:\/\/adognamedfrog\.com\/preorder\.html">/);
@@ -45,35 +38,10 @@ test('signed hardcover preorder allows only the approved Google Forms destinatio
   assert.match(html, /<link rel="stylesheet" href="styles.css[^"<>]*">/);
   assert.match(html, /<script src="script.js[^"<>]*" defer><\/script>/);
   const attr = (tag, name) => tag.match(new RegExp(`\\b${name}="([^"]+)"`))?.[1];
-  const endpoint = 'https://docs.google.com/forms/d/e/1FAIpQLSeHxMgFS23b1r3WMx5izlJ5OOk1C2rusSCcZbYggFf_m6jEPg/formResponse';
-  const link = 'https://forms.gle/gPDmhC3WAnELLVjj6';
   assert.doesNotMatch(html, /<iframe\b/i);
   const section = html.match(/<section\b[^>]*id="signed-hardcover"[^>]*>([\s\S]*?)<\/section>/)[1];
-  const form = section.match(/<form\b[^>]*id="preorder-form"[^>]*>([\s\S]*?)<\/form>/);
-  assert.ok(form);
-  assert.equal(attr(form[0].split('>')[0], 'data-endpoint'), endpoint);
-  assert.match(form[0], /\bnovalidate\b/);
-  assert.equal([...form[1].matchAll(/<fieldset\b/g)].length, 3);
-  const fields = [...form[1].matchAll(/<(input|select|textarea)\b[^>]*>/g)].map(match => match[0]);
-  const entries = {
-    '836170774': ['select', true], '1812300642': ['textarea', true], '1243011374': ['textarea', false],
-    '1105105184': ['input', true], '292759265': ['input', true], '1764037275': ['input', false],
-    '1517251650': ['input', true], '637197269': ['textarea', false], '2122106319': ['textarea', false]
-  };
-  assert.equal(fields.length, 10);
-  for (const [id, [tag, required]] of Object.entries(entries)) {
-    const controls = fields.filter(field => attr(field, 'name') === `entry.${id}`);
-    assert.equal(controls.length, id === '1517251650' ? 2 : 1, id);
-    for (const field of controls) {
-      assert.ok(field.startsWith(`<${tag} `), id);
-      assert.equal(/\brequired(?:\s|>)/.test(field), required, id);
-      const controlId = attr(field, 'id');
-      assert.ok(controlId && section.includes(`for="${controlId}"`), `real label for ${id}`);
-    }
-  }
-  const radios = fields.filter(field => attr(field, 'name') === 'entry.1517251650');
-  assert.ok(radios.every(field => attr(field, 'type') === 'radio'));
-  assert.deepEqual(radios.map(field => attr(field, 'value')), ['Meet locally in the Charleston, WV area', 'Mail it to me']);
+  assert.match(section, /All 25 signed hardcovers are spoken for/);
+  assert.doesNotMatch(html, /<form\b|preorder-form|entry\.\d+|forms\.gle|docs\.google\.com\/forms/i);
   assert.match(section, /<button\b[^>]*id="farm-tune-toggle"[^>]*aria-pressed="false"/);
   assert.match(html, /<script src="frog-tune.js" defer><\/script>/);
   assert.ok((await read('frog-tune.js')).length > 0);
@@ -82,13 +50,8 @@ test('signed hardcover preorder allows only the approved Google Forms destinatio
     assert.ok((await readFile(new URL(`../${path}`, import.meta.url))).length > 0);
   }
   const anchors = [...(html + await read('index.html')).matchAll(/<a\b[^>]*>/gi)].map(match => match[0]);
-  const fallback = anchors.filter(tag => attr(tag, 'href') === link);
-  assert.equal(fallback.length, 1);
-  assert.equal(attr(fallback[0], 'target'), '_blank');
-  assert.equal(attr(fallback[0], 'rel'), 'noopener');
-  assert.doesNotMatch(fallback[0], /\bbutton\b/);
   const externalLinks = anchors.map(tag => attr(tag, 'href')).filter(href => /^https?:/i.test(href ?? ''));
-  assert.ok(externalLinks.every(href => href === link || href === 'https://www.wsaz.com/2022/11/07/bookmark-monday-dog-named-frog/' || new URL(href).origin === 'https://www.amazon.com'), 'no other new external links');
+  assert.ok(externalLinks.every(href => href === 'https://www.wsaz.com/2022/11/07/bookmark-monday-dog-named-frog/' || new URL(href).origin === 'https://www.amazon.com'), 'no other new external links');
   assert.doesNotMatch(html, /1088264654|9781088264652|Get the special hardcover edition/);
   const jsonLd = JSON.parse(html.match(/<script type="application\/ld\+json">\s*([\s\S]*?)\s*<\/script>/)[1]);
   assert.equal(jsonLd.bookFormat, 'https://schema.org/Paperback');

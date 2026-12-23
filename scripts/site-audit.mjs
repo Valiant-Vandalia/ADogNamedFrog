@@ -120,41 +120,23 @@ async function auditLocal() {
     return url.pathname.match(/\/dp\/([^/]+)\/?$/)?.[1] === 'B0BH33T6S3';
   }), `${amazonLinks.length} Amazon links use only product or review ASIN B0BH33T6S3`);
 
-  record('homepage:preorder-promo', /<section class="signed-promo reveal"[\s\S]*?assets\/book-cover.jpg[\s\S]*?Get a signed hardcover[\s\S]*?<a class="button button-gold" href="preorder.html">Reserve a signed copy<\/a>/.test(index), 'compact signed-copy invitation');
+  record('homepage:no-signed-promo', !/signed-promo|href="preorder\.html"/.test(index), 'signed-copy promo and preorder links removed from the homepage');
   record('homepage:no-intake', !/preorder-form|signed-hardcover|farm-tune-toggle|frog-tune\.js|<iframe\b/i.test(index), 'intake and tune live only on preorder page');
-  record('site:nav-signed-copies', /<a href="preorder.html">Signed Copies<\/a>/.test(index) && /<a href="#signed-hardcover">Signed Copies<\/a>/.test(preorder), 'signed copies one tap away in both navs');
+  record('site:nav-signed-copies', !/<a href="preorder.html">/.test(index) && /<a href="#signed-hardcover">Signed Copies<\/a>/.test(preorder), 'homepage nav no longer links the preorder page; the preorder page keeps its own section anchor');
   record('preorder:canonical', /<link rel="canonical" href="https:\/\/adognamedfrog\.com\/preorder\.html">/.test(preorder), 'canonical preorder URL');
-  record('homepage:preorder-promo-copy', index.includes("A special hardcover edition signed by Josh, stamped with Sirius's paw print, and hand-inscribed with your personal note. $30.") && !index.includes("Christmas") && (index.match(/class="signed-promo reveal"/g) ?? []).length === 1, 'one promo with approved copy');
+  record('preorder:sold-out-copy', preorder.includes('All 25 signed hardcovers are spoken for') && !preorder.includes('Christmas'), 'sold-out notice carries the approved copy');
   record('homepage:review-link', /href="https:\/\/www\.amazon\.com\/review\/create-review\?asin=B0BH33T6S3"/.test(index), 'paperback review destination retained');
-  const preorderEndpoint = 'https://docs.google.com/forms/d/e/1FAIpQLSeHxMgFS23b1r3WMx5izlJ5OOk1C2rusSCcZbYggFf_m6jEPg/formResponse';
-  const preorderLink = 'https://forms.gle/gPDmhC3WAnELLVjj6';
   const section = preorder.match(/<section\b[^>]*id="signed-hardcover"[^>]*>([\s\S]*?)<\/section>/)?.[1] ?? '';
-  const form = section.match(/<form\b[^>]*id="preorder-form"[^>]*>([\s\S]*?)<\/form>/);
-  record('preorder:preorder-form', form && attr(form[0].split('>')[0], 'data-endpoint') === preorderEndpoint && /\bnovalidate\b/.test(form[0]) && (form[1].match(/<fieldset\b/g) ?? []).length === 3, 'native three-group form with approved POST endpoint');
+  record('preorder:no-form', !/<form\b/i.test(preorder) && !/entry\.\d+/.test(preorder) && !/forms\.gle|docs\.google\.com\/forms/.test(preorder), 'order form and Google Forms destinations removed');
   record('preorder:no-iframe', !/<iframe\b/i.test(preorder), 'no embedded iframe');
-  const fields = [...(form?.[1] ?? '').matchAll(/<(?:input|select|textarea)\b[^>]*>/g)].map(match => match[0]);
-  const entries = {
-    '836170774': ['select', true], '1812300642': ['textarea', true], '1243011374': ['textarea', false],
-    '1105105184': ['input', true], '292759265': ['input', true], '1764037275': ['input', false],
-    '1517251650': ['input', true], '637197269': ['textarea', false], '2122106319': ['textarea', false]
-  };
-  for (const [id, [tag, required]] of Object.entries(entries)) {
-    const controls = fields.filter(field => attr(field, 'name') === `entry.${id}`);
-    record(`preorder:entry.${id}`, controls.length === (id === '1517251650' ? 2 : 1) && controls.every(field => field.startsWith(`<${tag} `) && /\brequired(?:\s|>)/.test(field) === required), 'exact entry ID and required/optional flag');
-  }
-  record('preorder:entry-names', fields.every(field => Object.hasOwn(entries, (attr(field, 'name') ?? '').replace(/^entry\./, ''))), 'no unexpected form fields');
-  const radios = fields.filter(field => attr(field, 'name') === 'entry.1517251650');
-  record('preorder:delivery-values', radios.length === 2 && radios.every(field => attr(field, 'type') === 'radio') && JSON.stringify(radios.map(field => attr(field, 'value'))) === JSON.stringify(['Meet locally in the Charleston, WV area', 'Mail it to me']), 'approved delivery choices');
   record('preorder:farm-tune', /<button\b[^>]*id="farm-tune-toggle"/.test(section) && /<script\b[^>]*src="frog-tune.js"[^>]*\bdefer/.test(preorder) && await exists('frog-tune.js'), 'music toggle and local tune module');
   record('preorder:preorder-art', ['portrait-frog.svg', 'sunny-valley-backdrop.svg'].every(file => section.includes(`assets/preorder-art/${file}`)), 'approved portrait and valley banner');
   const anchors = [...publicHtml.matchAll(/<a\b[^>]*>/gi)].map(match => match[0]);
-  const fallback = anchors.filter(tag => attr(tag, 'href') === preorderLink);
-  record('preorder:preorder-fallback', fallback.length === 1 && attr(fallback[0], 'target') === '_blank' && attr(fallback[0], 'rel') === 'noopener', 'approved Google Forms fallback opens safely');
   record('public:external-links', anchors.every(tag => {
     const href = attr(tag, 'href');
     if (!/^https?:/i.test(href ?? '')) return true;
-    return amazonLinks.includes(href) || href === preorderLink || href === 'https://www.wsaz.com/2022/11/07/bookmark-monday-dog-named-frog/';
-  }), 'only existing Amazon/WSAZ links and the approved Google Forms fallback');
+    return amazonLinks.includes(href) || href === 'https://www.wsaz.com/2022/11/07/bookmark-monday-dog-named-frog/';
+  }), 'only existing Amazon and WSAZ links');
 
   const jsonLdText = index.match(/<script type="application\/ld\+json">\s*([\s\S]*?)\s*<\/script>/)?.[1];
   try {

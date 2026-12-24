@@ -14,12 +14,14 @@ test('homepage remains a book-only purchase flow', async () => {
   assert.match(html, /"numberOfPages":35/);
   assert.match(html, /<strong>35 pages<\/strong><span>Paperback print length<\/span>/);
   assert.match(html, /href="https:\/\/www\.amazon\.com\/review\/create-review\?asin=B0BH33T6S3"/);
-  assert.match(html, /Available in paperback and Kindle editions on Amazon\./);
+  assert.match(html, /Available in hardcover, paperback, and Kindle editions on Amazon\./);
   assert.doesNotMatch(html, /<iframe\b|preorder-form|signed-hardcover|farm-tune-toggle|frog-tune\.js/i);
   assert.doesNotMatch(html, /signed-promo|href="preorder\.html"/);
+  assert.doesNotMatch(html, /<form\b/i);
+  assert.doesNotMatch(html, /christmas/i);
   assert.doesNotMatch(html, /children ask to hear again|Little-reader approved|Grown-ups appreciate/i);
 
-  const amazonLinks = [...(html + preorder).matchAll(/href="([^"]*amazon\.com[^"]+)"/g)].map(match => match[1]);
+  const amazonLinks = [...(html + preorder).matchAll(/href=["']([^"']*amazon\.com[^"']+)["']/g)].map(match => match[1]);
   assert.ok(amazonLinks.length >= 1, 'homepage should include an Amazon destination');
   assert.ok(amazonLinks.every(link => {
     const url = new URL(link);
@@ -30,9 +32,9 @@ test('homepage remains a book-only purchase flow', async () => {
 
 test('signed hardcover page is a sold-out notice with no order form', async () => {
   const html = await read('preorder.html');
-  assert.match(html, /<title>Signed Hardcovers - A Dog Named Frog<\/title>/);
+  assert.match(html, /<title>Signed Hardcovers Sold Out \| A Dog Named Frog<\/title>/);
   assert.match(html, /<meta name="description" content="[^"]*signed hardcover[^"]*">/);
-  assert.doesNotMatch(html, /Christmas/);
+  assert.doesNotMatch(html, /christmas/i);
   assert.match(html, /<link rel="canonical" href="https:\/\/adognamedfrog\.com\/preorder\.html">/);
   assert.match(html, /<link rel="icon" href="favicon.svg"/);
   assert.match(html, /<link rel="stylesheet" href="styles.css[^"<>]*">/);
@@ -41,7 +43,12 @@ test('signed hardcover page is a sold-out notice with no order form', async () =
   assert.doesNotMatch(html, /<iframe\b/i);
   const section = html.match(/<section\b[^>]*id="signed-hardcover"[^>]*>([\s\S]*?)<\/section>/)[1];
   assert.match(section, /All 25 signed hardcovers are spoken for/);
-  assert.match(section, /href="https:\/\/www\.amazon\.com\/dp\/1088264654"/);
+  const panel = section.match(/<div class="preorder-soldout">([\s\S]*?)<\/div>/)?.[1] ?? '';
+  const panelLinks = [...panel.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([^<]+)<\/a>/g)].map(match => [match[2].trim(), match[1]]);
+  assert.deepEqual(panelLinks, [
+    ['Unsigned Hardcover on Amazon', 'https://www.amazon.com/dp/1088264654'],
+    ['Paperback on Amazon', 'https://www.amazon.com/Dog-Named-Frog-Joshua-Lanham/dp/B0BH33T6S3']
+  ]);
   assert.doesNotMatch(html, /<form\b|preorder-form|entry\.\d+|forms\.gle|docs\.google\.com\/forms/i);
   assert.match(section, /<button\b[^>]*id="farm-tune-toggle"[^>]*aria-pressed="false"/);
   assert.match(html, /<script src="frog-tune.js" defer><\/script>/);

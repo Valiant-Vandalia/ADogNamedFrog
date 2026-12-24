@@ -100,8 +100,8 @@ async function auditLocal() {
   const required = ['index.html', 'preorder.html', 'game.html', '404.html', 'robots.txt', 'sitemap.xml', 'script.js', 'styles.css', '_config.yml'];
   for (const path of required) record(`required:${path}`, await exists(path), path);
 
-  const [index, preorder, game, robots, sitemap] = await Promise.all([
-    readText('index.html'), readText('preorder.html'), readText('game.html'), readText('robots.txt'), readText('sitemap.xml')
+  const [index, preorder, game, notFound, robots, sitemap, scriptJs, tuneJs] = await Promise.all([
+    readText('index.html'), readText('preorder.html'), readText('game.html'), readText('404.html'), readText('robots.txt'), readText('sitemap.xml'), readText('script.js'), readText('frog-tune.js')
   ]);
   const publishFiles = JSON.parse(await readText('site-files.json'));
   const pagesConfig = await readText('_config.yml');
@@ -113,28 +113,30 @@ async function auditLocal() {
   record('homepage:current-email', /mailto:joshualanham55@gmail\.com/.test(index) && !/ADogNamedFrog@VandaliaVirtual\.com/i.test(index), 'current public contact only');
 
   const publicHtml = index + preorder;
-  const amazonLinks = [...publicHtml.matchAll(/href="([^"]*amazon\.com[^"]+)"/g)].map(match => match[1]);
+  const amazonLinks = [...publicHtml.matchAll(/href=["']([^"']*amazon\.com[^"']+)["']/g)].map(match => match[1]);
   record('public:amazon-links', amazonLinks.length > 0 && amazonLinks.every(link => {
     const url = new URL(link);
     if (url.pathname === '/review/create-review') return url.searchParams.get('asin') === 'B0BH33T6S3';
-    return url.pathname.match(/\/dp\/([^/]+)\/?$/)?.[1] === 'B0BH33T6S3';
-  }), `${amazonLinks.length} Amazon links use only product or review ASIN B0BH33T6S3`);
+    return ['B0BH33T6S3', '1088264654'].includes(url.pathname.match(/\/dp\/([^/]+)\/?$/)?.[1]);
+  }), `${amazonLinks.length} Amazon links use only the paperback or hardcover ASIN`);
 
   record('homepage:no-signed-promo', !/signed-promo|href="preorder\.html"/.test(index), 'signed-copy promo and preorder links removed from the homepage');
-  record('homepage:no-intake', !/preorder-form|signed-hardcover|farm-tune-toggle|frog-tune\.js|<iframe\b/i.test(index), 'intake and tune live only on preorder page');
+  record('homepage:no-intake', !/preorder-form|signed-hardcover|farm-tune-toggle|frog-tune\.js|<iframe\b/i.test(index), 'no intake on the homepage; the tune lives only on the preorder page');
   record('site:nav-signed-copies', !/<a href="preorder.html">/.test(index) && /<a href="#signed-hardcover">Signed Copies<\/a>/.test(preorder), 'homepage nav no longer links the preorder page; the preorder page keeps its own section anchor');
   record('preorder:canonical', /<link rel="canonical" href="https:\/\/adognamedfrog\.com\/preorder\.html">/.test(preorder), 'canonical preorder URL');
-  record('preorder:sold-out-copy', preorder.includes('All 25 signed hardcovers are spoken for') && !preorder.includes('Christmas'), 'sold-out notice carries the approved copy');
+  record('preorder:sold-out-copy', preorder.includes('All 25 signed hardcovers are spoken for'), 'sold-out notice carries the approved copy');
+  record('public:no-christmas', !/christmas/i.test(index) && !/christmas/i.test(preorder), 'no Christmas wording on either public page, any case');
+  record('public:asset-version', new Set([...(index + preorder).matchAll(/\?v=([0-9a-z]+)/gi)].map(match => match[1])).size === 1, 'one shared asset version across both pages');
   record('homepage:review-link', /href="https:\/\/www\.amazon\.com\/review\/create-review\?asin=B0BH33T6S3"/.test(index), 'paperback review destination retained');
   const section = preorder.match(/<section\b[^>]*id="signed-hardcover"[^>]*>([\s\S]*?)<\/section>/)?.[1] ?? '';
-  record('preorder:no-form', !/<form\b/i.test(preorder) && !/entry\.\d+/.test(preorder) && !/forms\.gle|docs\.google\.com\/forms/.test(preorder), 'order form and Google Forms destinations removed');
+  record('public:no-ordering', ![index, preorder, game, notFound].some(page => /<form\b/i.test(page)) && !/entry\.\d+|forms\.gle|docs\.google\.com\/forms/.test(index + preorder + game + notFound + scriptJs + tuneJs), 'no form or Google Forms destination on any public page or script');
   record('preorder:no-iframe', !/<iframe\b/i.test(preorder), 'no embedded iframe');
   record('preorder:farm-tune', /<button\b[^>]*id="farm-tune-toggle"/.test(section) && /<script\b[^>]*src="frog-tune.js"[^>]*\bdefer/.test(preorder) && await exists('frog-tune.js'), 'music toggle and local tune module');
   record('preorder:preorder-art', ['portrait-frog.svg', 'sunny-valley-backdrop.svg'].every(file => section.includes(`assets/preorder-art/${file}`)), 'approved portrait and valley banner');
   const anchors = [...publicHtml.matchAll(/<a\b[^>]*>/gi)].map(match => match[0]);
   record('public:external-links', anchors.every(tag => {
     const href = attr(tag, 'href');
-    if (!/^https?:/i.test(href ?? '')) return true;
+    if (!/^(?:https?:)?\/\//i.test(href ?? '')) return true;
     return amazonLinks.includes(href) || href === 'https://www.wsaz.com/2022/11/07/bookmark-monday-dog-named-frog/';
   }), 'only existing Amazon and WSAZ links');
 

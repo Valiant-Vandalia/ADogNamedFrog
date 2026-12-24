@@ -117,8 +117,8 @@ async function auditLocal() {
   record('public:amazon-links', amazonLinks.length > 0 && amazonLinks.every(link => {
     const url = new URL(link);
     if (url.pathname === '/review/create-review') return url.searchParams.get('asin') === 'B0BH33T6S3';
-    return url.pathname.match(/\/dp\/([^/]+)\/?$/)?.[1] === 'B0BH33T6S3';
-  }), `${amazonLinks.length} Amazon links use only product or review ASIN B0BH33T6S3`);
+    return ['B0BH33T6S3', '1088264654'].includes(url.pathname.match(/\/dp\/([^/]+)\/?$/)?.[1]);
+  }), `${amazonLinks.length} Amazon links use only the paperback or hardcover ASIN`);
 
   record('homepage:no-signed-promo', !/signed-promo|href="preorder\.html"/.test(index), 'signed-copy promo and preorder links removed from the homepage');
   record('homepage:no-intake', !/preorder-form|signed-hardcover|farm-tune-toggle|frog-tune\.js|<iframe\b/i.test(index), 'intake and tune live only on preorder page');

@@ -24,8 +24,8 @@ test('homepage remains a book-only purchase flow', async () => {
   assert.ok(amazonLinks.every(link => {
     const url = new URL(link);
     if (url.pathname === '/review/create-review') return url.searchParams.get('asin') === 'B0BH33T6S3';
-    return url.pathname.match(/\/dp\/([^/]+)\/?$/)?.[1] === 'B0BH33T6S3';
-  }), 'every Amazon product and review link must use ASIN B0BH33T6S3');
+    return ['B0BH33T6S3', '1088264654'].includes(url.pathname.match(/\/dp\/([^/]+)\/?$/)?.[1]);
+  }), 'every Amazon product link must use the paperback or hardcover ASIN');
 });
 
 test('signed hardcover page is a sold-out notice with no order form', async () => {
@@ -41,6 +41,7 @@ test('signed hardcover page is a sold-out notice with no order form', async () =
   assert.doesNotMatch(html, /<iframe\b/i);
   const section = html.match(/<section\b[^>]*id="signed-hardcover"[^>]*>([\s\S]*?)<\/section>/)[1];
   assert.match(section, /All 25 signed hardcovers are spoken for/);
+  assert.match(section, /href="https:\/\/www\.amazon\.com\/dp\/1088264654"/);
   assert.doesNotMatch(html, /<form\b|preorder-form|entry\.\d+|forms\.gle|docs\.google\.com\/forms/i);
   assert.match(section, /<button\b[^>]*id="farm-tune-toggle"[^>]*aria-pressed="false"/);
   assert.match(html, /<script src="frog-tune.js" defer><\/script>/);
@@ -52,7 +53,7 @@ test('signed hardcover page is a sold-out notice with no order form', async () =
   const anchors = [...(html + await read('index.html')).matchAll(/<a\b[^>]*>/gi)].map(match => match[0]);
   const externalLinks = anchors.map(tag => attr(tag, 'href')).filter(href => /^https?:/i.test(href ?? ''));
   assert.ok(externalLinks.every(href => href === 'https://www.wsaz.com/2022/11/07/bookmark-monday-dog-named-frog/' || new URL(href).origin === 'https://www.amazon.com'), 'no other new external links');
-  assert.doesNotMatch(html, /1088264654|9781088264652|Get the special hardcover edition/);
+  assert.doesNotMatch(html, /9781088264652|Get the special hardcover edition/);
   const jsonLd = JSON.parse(html.match(/<script type="application\/ld\+json">\s*([\s\S]*?)\s*<\/script>/)[1]);
   assert.equal(jsonLd.bookFormat, 'https://schema.org/Paperback');
   assert.equal(jsonLd.isbn, '9798849208596');

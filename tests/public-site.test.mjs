@@ -2,13 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
-  amazonHrefs, approvedAmazonHref, bookSchemaMatches, homepageFormatsMatch,
-  sequelPurchaseChecks, soldOutFormatsMatch
+  amazonHrefs, approvedAmazonHref, bookSchemaMatches, homepageModuleChecks,
+  sequelCopyChecks, sequelPageLinkChecks, sequelPurchaseChecks, soldOutFormatsMatch
 } from '../scripts/book-contract.mjs';
 
 const read = path => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
 
-test('homepage offers purchase paths for both books without game promotion', async () => {
+test('homepage keeps each book’s purchase paths in its own module', async () => {
   const html = await read('index.html');
   assert.doesNotMatch(html, /Frog(?:'|’)?s Quest|game\.html|frog-quest|fishing game/i);
   assert.match(html, /<link rel="canonical" href="https:\/\/adognamedfrog\.com\/">/);
@@ -24,7 +24,49 @@ test('homepage offers purchase paths for both books without game promotion', asy
   assert.doesNotMatch(html, /christmas/i);
   assert.doesNotMatch(html, /children ask to hear again|Little-reader approved|Grown-ups appreciate/i);
 
-  assert.ok(homepageFormatsMatch(html), 'all four Book One format groups must match their labels to the correct listings');
+  for (const [check, ok] of Object.entries(homepageModuleChecks(html))) {
+    assert.ok(ok, check);
+  }
+  const hero = html.match(/<section class="series-hero"[\s\S]*?<\/section>/)[0];
+  assert.deepEqual([...hero.matchAll(/href="([^"]+)"/g)].map(match => match[1]), ['#books']);
+  const finalCta = html.match(/<section class="final-cta"[\s\S]*?<\/section>/)[0];
+  assert.deepEqual([...finalCta.matchAll(/href="([^"]+)"/g)].map(match => match[1]), ['#book-one', '#big-barnyard-race']);
+  assert.ok(html.indexOf('id="big-barnyard-race"') < html.indexOf('id="true-story"'));
+  assert.ok(html.indexOf('id="true-story"') < html.indexOf('id="author"'));
+});
+
+test('homepage contract rejects purchase links under the wrong book or outside both modules', async () => {
+  const html = await read('index.html');
+  const addLink = (at, href) => html.replace(at, `${at}<a href="${href}">Book</a>`);
+  const bookOne = 'id="book-one-title">A Dog Named Frog</h2>';
+  const bookTwo = 'id="sequel-title">A Dog Named Frog and <span>the Big Barnyard Race</span></h2>';
+  for (const asin of ['B0HXLWRSBV', 'B0HXM2VKH4']) {
+    assert.equal(homepageModuleChecks(addLink(bookOne, `https://www.amazon.com/dp/${asin}`))['book-one-link-scope'], false);
+  }
+  for (const asin of ['B0BH33T6S3', '1088264654']) {
+    assert.equal(homepageModuleChecks(addLink(bookTwo, `https://www.amazon.com/dp/${asin}`))['book-two-link-scope'], false);
+  }
+  const wsazLink = html.match(/<a\b[^>]*href="https:\/\/www\.wsaz\.com[^"]+"[^>]*>[^<]+<\/a>/)[0];
+  const movedWsaz = html.replace(wsazLink, '').replace(bookTwo, `${bookTwo}${wsazLink}`);
+  assert.equal(homepageModuleChecks(movedWsaz)['book-one-link-scope'], false);
+  assert.equal(homepageModuleChecks(movedWsaz)['book-two-link-scope'], false);
+  assert.equal(homepageModuleChecks(addLink('<footer>', 'https://www.amazon.com/dp/1088264654'))['outside-module-links'], false);
+});
+
+test('sequel link and format contracts reject header and footer purchases and a fourth format row', async () => {
+  const [index, sequel] = await Promise.all(['index.html', 'big-barnyard-race.html'].map(read));
+  const hardcover = '<a href="https://www.amazon.com/dp/1088264654">Buy hardcover</a>';
+  for (const boundary of ['</header>', '</footer>']) {
+    const wrongBook = sequel.replace(boundary, `${hardcover}${boundary}`);
+    assert.equal(sequelPageLinkChecks(wrongBook)['page-link-set'], false);
+  }
+  const extraRow = '<li><a href="https://www.amazon.com/dp/B0HXM2VKH4">Buy hardcover</a></li>';
+  for (const html of [index, sequel]) {
+    const extraFormat = html.replace(/(<ul class="format-cards" aria-label="The Big Barnyard Race formats">[\s\S]*?)(<\/ul>)/, `$1${extraRow}$2`);
+    assert.equal(sequelPurchaseChecks(extraFormat)['sequel-formats-and-prices'], false);
+  }
+  const extraBookOneRow = index.replace(/(<ul class="format-cards" aria-label="A Dog Named Frog formats">[\s\S]*?)(<\/ul>)/, '$1<li>Buy hardcover</li>$2');
+  assert.equal(homepageModuleChecks(extraBookOneRow)['book-one-formats'], false);
 });
 
 test('both sequel surfaces enforce the print release and Kindle pre-order paths', async () => {
@@ -33,13 +75,54 @@ test('both sequel surfaces enforce the print release and Kindle pre-order paths'
   const amazonLinks = amazonHrefs([index, sequel, ...otherPages].join(''));
   assert.ok(amazonLinks.length > 0 && amazonLinks.every(approvedAmazonHref), 'all Amazon hrefs must use approved destinations');
   const scripts = await Promise.all(['script.js', 'frog-tune.js'].map(read));
-  assert.doesNotMatch([...otherPages, ...scripts].join(''), /B0HXLWRSBV/i);
+  assert.doesNotMatch([...otherPages, ...scripts].join(''), /B0HXLWRSBV|\bdata-release-url\b/i);
   for (const [path, html] of [[paths[0], index], [paths[1], sequel]]) {
-    for (const [check, ok] of Object.entries(sequelPurchaseChecks(html))) {
+    for (const [check, ok] of Object.entries({ ...sequelPurchaseChecks(html), ...sequelCopyChecks(html) })) {
       assert.ok(ok, `${path}: ${check}`);
     }
   }
+  for (const [check, ok] of Object.entries(sequelPageLinkChecks(sequel))) assert.ok(ok, check);
   assert.ok(bookSchemaMatches(sequel, true), 'sequel schema must describe both print editions and the Kindle pre-order');
+});
+
+test('approved sequel copy rejects identical drift on both pages', async () => {
+  for (const path of ['index.html', 'big-barnyard-race.html']) {
+    const html = await read(path);
+    assert.equal(sequelCopyChecks(html.replace('The Big Race Is On!', 'The Big Race Is Here!'))['sequel-story'], false);
+    assert.equal(sequelCopyChecks(html.replace('He is just a dog.', 'He is only a dog.'))['sequel-story'], false);
+    assert.equal(sequelCopyChecks(html.replace('Frog and <span>the Big', 'Frog: <span>The Big'))['sequel-title'], false);
+  }
+});
+
+test('book schema rejects missing or cross-book URLs and unapproved edition identifiers', async () => {
+  const [index, sequel] = await Promise.all(['index.html', 'big-barnyard-race.html'].map(read));
+  const invalidEdition = (html, isSequel, format, change) => {
+    const mutated = html.replace(/(<script type="application\/ld\+json">)([\s\S]*?)(<\/script>)/, (_, open, json, close) => {
+      const book = JSON.parse(json);
+      change(book.workExample.find(edition => edition.bookFormat.endsWith(`/${format}`)));
+      return open + JSON.stringify(book) + close;
+    });
+    assert.equal(bookSchemaMatches(mutated, isSequel), false);
+  };
+  invalidEdition(index, false, 'Paperback', edition => { edition.url = 'https://www.amazon.com/dp/B0HXM2VKH4'; });
+  invalidEdition(index, false, 'Hardcover', edition => { delete edition.url; });
+  invalidEdition(index, false, 'EBook', edition => { edition.isbn = '9798849208596'; });
+  invalidEdition(sequel, true, 'Paperback', edition => { edition.url = 'https://www.amazon.com/dp/1088264654'; });
+  invalidEdition(sequel, true, 'Hardcover', edition => { edition.identifier = 'invented'; });
+  invalidEdition(sequel, true, 'EBook', edition => { edition['@id'] = 'https://example.com/ebook'; });
+});
+
+test('Book Two paperback release marker belongs only on the unlinked paperback status', async () => {
+  const html = await read('big-barnyard-race.html');
+  const marker = 'data-release-url="https://www.amazon.com/dp/B0HXLWRSBV"';
+  const status = '<span class="format-status">Available December 31</span>';
+  const duplicate = html.replace(status, `<span class="format-status" ${marker}>Available December 31</span>`);
+  const moved = duplicate.replace(` ${marker}`, '');
+  const href = html.replace('<footer>', '<footer><a href="https://www.amazon.com/dp/B0HXLWRSBV">Paperback</a>');
+  for (const invalid of [duplicate, moved, href, html.replace(marker, '')]) {
+    assert.equal(sequelPurchaseChecks(invalid)['paperback-release'], false);
+  }
+  assert.equal(sequelPurchaseChecks(duplicate)['hardcover-status'], false);
 });
 
 test('signed hardcover page is a sold-out notice with no order form', async () => {
@@ -117,13 +200,12 @@ test('production artifact is an explicit book-site allowlist', async () => {
   }
 });
 
-test('mobile purchase bar waits until the hero has passed and no-script content stays visible', async () => {
+test('homepage navigation works without JavaScript and the preorder mobile bar keeps its scroll trigger', async () => {
   const [html, css, script] = await Promise.all([read('index.html'), read('styles.css'), read('script.js')]);
-  assert.match(html, /<noscript><style>\.reveal\{opacity:1;transform:none\}/);
-  assert.match(html, /class="mobile-buy" data-mobile-buy/);
+  assert.match(html, /<noscript><style>[\s\S]*?\.site-nav\{display:flex/);
+  assert.doesNotMatch(html, /\bdata-mobile-buy\b/);
   assert.match(css, /\.mobile-buy:not\(\.is-visible\)\{display:none\}/);
-  assert.match(script, /hero\.getBoundingClientRect\(\)\.bottom <= 72/);
-  assert.match(script, /classList\.toggle\('is-visible', heroHasPassed && !sequelFormatsInView\)/);
+  assert.match(script, /mobileBuy\.classList\.toggle\('is-visible', preorderBanner\.getBoundingClientRect\(\)\.bottom <= 72\)/);
 });
 
 test('primary green meets AA contrast on the cream background', async () => {

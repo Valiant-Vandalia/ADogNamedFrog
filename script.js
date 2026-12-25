@@ -28,10 +28,13 @@ document.addEventListener('keydown', (event) => {
 window.addEventListener('scroll', () => header?.classList.toggle('scrolled', scrollY > 12), { passive: true });
 
 const hero = document.querySelector('.hero, .preorder-banner');
+const sequelFormats = document.querySelector('.sequel-formats');
 const mobileBuy = document.querySelector('[data-mobile-buy]');
 const updateMobileBuy = () => {
   const heroHasPassed = hero ? hero.getBoundingClientRect().bottom <= 72 : false;
-  mobileBuy?.classList.toggle('is-visible', heroHasPassed);
+  const sequelBounds = sequelFormats?.getBoundingClientRect();
+  const sequelFormatsInView = sequelBounds && sequelBounds.bottom > 0 && sequelBounds.top < window.innerHeight;
+  mobileBuy?.classList.toggle('is-visible', heroHasPassed && !sequelFormatsInView);
 };
 window.addEventListener('scroll', updateMobileBuy, { passive: true });
 window.addEventListener('resize', updateMobileBuy, { passive: true });

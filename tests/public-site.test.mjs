@@ -1,17 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import {
+  amazonHrefs, approvedAmazonHref, bookSchemaMatches, homepageFormatsMatch,
+  sequelPurchaseChecks, soldOutFormatsMatch
+} from '../scripts/book-contract.mjs';
 
 const read = path => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
 
-test('homepage remains a book-only purchase flow', async () => {
+test('homepage offers purchase paths for both books without game promotion', async () => {
   const html = await read('index.html');
-  const preorder = await read('preorder.html');
   assert.doesNotMatch(html, /Frog(?:'|’)?s Quest|game\.html|frog-quest|fishing game/i);
   assert.match(html, /<link rel="canonical" href="https:\/\/adognamedfrog\.com\/">/);
   assert.match(html, /<meta property="og:image:alt" content="Cover of A Dog Named Frog by Joshua Allen Lanham">/);
   assert.match(html, /mailto:joshualanham55@gmail\.com/);
-  assert.match(html, /"numberOfPages":35/);
+  assert.ok(bookSchemaMatches(html), 'Book One schema must describe all three editions');
   assert.match(html, /<strong>35 pages<\/strong><span>Paperback print length<\/span>/);
   assert.match(html, /href="https:\/\/www\.amazon\.com\/review\/create-review\?asin=B0BH33T6S3"/);
   assert.match(html, /Available in hardcover, paperback, and Kindle editions on Amazon\./);
@@ -21,13 +24,22 @@ test('homepage remains a book-only purchase flow', async () => {
   assert.doesNotMatch(html, /christmas/i);
   assert.doesNotMatch(html, /children ask to hear again|Little-reader approved|Grown-ups appreciate/i);
 
-  const amazonLinks = [...(html + preorder).matchAll(/href=["']([^"']*amazon\.com[^"']+)["']/g)].map(match => match[1]);
-  assert.ok(amazonLinks.length >= 1, 'homepage should include an Amazon destination');
-  assert.ok(amazonLinks.every(link => {
-    const url = new URL(link);
-    if (url.pathname === '/review/create-review') return url.searchParams.get('asin') === 'B0BH33T6S3';
-    return ['B0BH33T6S3', '1088264654'].includes(url.pathname.match(/\/dp\/([^/]+)\/?$/)?.[1]);
-  }), 'every Amazon product link must use the paperback or hardcover ASIN');
+  assert.ok(homepageFormatsMatch(html), 'all four Book One format groups must match their labels to the correct listings');
+});
+
+test('both sequel surfaces enforce the print release and Kindle pre-order paths', async () => {
+  const paths = ['index.html', 'big-barnyard-race.html', 'preorder.html', 'game.html', '404.html'];
+  const [index, sequel, ...otherPages] = await Promise.all(paths.map(read));
+  const amazonLinks = amazonHrefs([index, sequel, ...otherPages].join(''));
+  assert.ok(amazonLinks.length > 0 && amazonLinks.every(approvedAmazonHref), 'all Amazon hrefs must use approved destinations');
+  const scripts = await Promise.all(['script.js', 'frog-tune.js'].map(read));
+  assert.doesNotMatch([...otherPages, ...scripts].join(''), /B0HXLWRSBV/i);
+  for (const [path, html] of [[paths[0], index], [paths[1], sequel]]) {
+    for (const [check, ok] of Object.entries(sequelPurchaseChecks(html))) {
+      assert.ok(ok, `${path}: ${check}`);
+    }
+  }
+  assert.ok(bookSchemaMatches(sequel, true), 'sequel schema must describe both print editions and the Kindle pre-order');
 });
 
 test('signed hardcover page is a sold-out notice with no order form', async () => {
@@ -43,12 +55,10 @@ test('signed hardcover page is a sold-out notice with no order form', async () =
   assert.doesNotMatch(html, /<iframe\b/i);
   const section = html.match(/<section\b[^>]*id="signed-hardcover"[^>]*>([\s\S]*?)<\/section>/)[1];
   assert.match(section, /All 25 signed hardcovers are spoken for/);
-  const panel = section.match(/<div class="preorder-soldout">([\s\S]*?)<\/div>/)?.[1] ?? '';
-  const panelLinks = [...panel.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([^<]+)<\/a>/g)].map(match => [match[2].trim(), match[1]]);
-  assert.deepEqual(panelLinks, [
-    ['Unsigned Hardcover on Amazon', 'https://www.amazon.com/dp/1088264654'],
-    ['Paperback on Amazon', 'https://www.amazon.com/Dog-Named-Frog-Joshua-Lanham/dp/B0BH33T6S3']
-  ]);
+  assert.ok(soldOutFormatsMatch(section), 'sold-out panel must offer the correct Hardcover, Paperback, and Kindle links');
+  assert.match(html, /href="\.\/#book-one">Shop the book/);
+  assert.match(html, /class="nav-cta" href="\.\/#book-one">Shop Book One<\/a>/);
+  assert.match(html, /<a class="mobile-buy" data-mobile-buy href="\.\/#book-one"/);
   assert.doesNotMatch(html, /<form\b|preorder-form|entry\.\d+|forms\.gle|docs\.google\.com\/forms/i);
   assert.match(section, /<button\b[^>]*id="farm-tune-toggle"[^>]*aria-pressed="false"/);
   assert.match(html, /<script src="frog-tune.js" defer><\/script>/);
@@ -60,11 +70,8 @@ test('signed hardcover page is a sold-out notice with no order form', async () =
   const anchors = [...(html + await read('index.html')).matchAll(/<a\b[^>]*>/gi)].map(match => match[0]);
   const externalLinks = anchors.map(tag => attr(tag, 'href')).filter(href => /^https?:/i.test(href ?? ''));
   assert.ok(externalLinks.every(href => href === 'https://www.wsaz.com/2022/11/07/bookmark-monday-dog-named-frog/' || new URL(href).origin === 'https://www.amazon.com'), 'no other new external links');
-  assert.doesNotMatch(html, /9781088264652|Get the special hardcover edition/);
-  const jsonLd = JSON.parse(html.match(/<script type="application\/ld\+json">\s*([\s\S]*?)\s*<\/script>/)[1]);
-  assert.equal(jsonLd.bookFormat, 'https://schema.org/Paperback');
-  assert.equal(jsonLd.isbn, '9798849208596');
-  assert.ok(!('workExample' in jsonLd));
+  assert.doesNotMatch(html, /Get the special hardcover edition/);
+  assert.ok(bookSchemaMatches(html), 'Book One schema must describe all three editions');
 });
 
 test('retired public game route remains a no-index redirect while source is retained', async () => {
@@ -78,14 +85,15 @@ test('retired public game route remains a no-index redirect while source is reta
   assert.match(source, /sunny-valley-map\.mjs/, 'retained game source should remain present');
 });
 
-test('search-engine control files expose only the approved homepage and preorder page', async () => {
+test('search-engine control files expose only the homepage, preorder, and sequel pages', async () => {
   const [robots, sitemap] = await Promise.all([read('robots.txt'), read('sitemap.xml')]);
   assert.match(robots, /User-agent: \*/);
   assert.match(robots, /Allow: \//);
   assert.match(robots, /Sitemap: https:\/\/adognamedfrog\.com\/sitemap\.xml/);
   assert.match(sitemap, /<loc>https:\/\/adognamedfrog\.com\/<\/loc>/);
   assert.match(sitemap, /<loc>https:\/\/adognamedfrog\.com\/preorder\.html<\/loc>/);
-  assert.equal((sitemap.match(/<loc>/g) ?? []).length, 2);
+  assert.match(sitemap, /<loc>https:\/\/adognamedfrog\.com\/big-barnyard-race\.html<\/loc>/);
+  assert.equal((sitemap.match(/<loc>/g) ?? []).length, 3);
   assert.doesNotMatch(sitemap, /game\.html|frog-quest/i);
 });
 
@@ -97,9 +105,11 @@ test('nested 404 pages return visitors to the site root', async () => {
 
 test('production artifact is an explicit book-site allowlist', async () => {
   const files = JSON.parse(await read('site-files.json'));
-  assert.equal(files.length, 24);
+  assert.equal(files.length, 26);
   for (const path of ['preorder.html', 'frog-tune.js', 'assets/preorder-art/portrait-frog.svg', 'assets/preorder-art/sunny-valley-backdrop.svg']) assert.ok(files.includes(path));
   assert.ok(files.includes('index.html'));
+  assert.ok(files.includes('big-barnyard-race.html'));
+  assert.ok(files.includes('assets/big-barnyard-race-cover.webp'));
   assert.ok(files.includes('robots.txt'));
   assert.ok(files.includes('sitemap.xml'));
   for (const path of files) {
@@ -113,7 +123,7 @@ test('mobile purchase bar waits until the hero has passed and no-script content 
   assert.match(html, /class="mobile-buy" data-mobile-buy/);
   assert.match(css, /\.mobile-buy:not\(\.is-visible\)\{display:none\}/);
   assert.match(script, /hero\.getBoundingClientRect\(\)\.bottom <= 72/);
-  assert.match(script, /classList\.toggle\('is-visible', heroHasPassed\)/);
+  assert.match(script, /classList\.toggle\('is-visible', heroHasPassed && !sequelFormatsInView\)/);
 });
 
 test('primary green meets AA contrast on the cream background', async () => {

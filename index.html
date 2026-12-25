@@ -16,18 +16,39 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/art-sunny-farm.webp" as="image" fetchpriority="high">
   <link rel="preload" href="assets/book-cover.jpg" as="image" fetchpriority="high">
-  <link rel="stylesheet" href="styles.css?v=20261223a">
-  <noscript><style>.reveal{opacity:1;transform:none}.site-nav{display:flex}</style></noscript>
+  <link rel="stylesheet" href="styles.css?v=20261225b">
+  <noscript><style>.reveal{opacity:1;transform:none}.site-nav{display:flex}
+    @media(max-width:900px){
+      .home-page .site-header{position:static;flex-wrap:wrap}
+      .home-page .menu-toggle{display:none}
+      .home-page .site-nav{display:flex;position:static;width:100%;max-height:none}
+    }
+  </style></noscript>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"Book","name":"A Dog Named Frog","author":{"@type":"Person","name":"Joshua Allen Lanham"},"isbn":"9798849208596","bookFormat":"https://schema.org/Paperback","numberOfPages":35,"inLanguage":"en","image":"https://adognamedfrog.com/assets/book-cover.jpg","url":"https://www.amazon.com/Dog-Named-Frog-Joshua-Lanham/dp/B0BH33T6S3"}
+  {
+    "@context": "https://schema.org",
+    "@type": "Book",
+    "name": "A Dog Named Frog",
+    "author": {
+      "@type": "Person",
+      "name": "Joshua Allen Lanham"
+    },
+    "inLanguage": "en",
+    "image": "https://adognamedfrog.com/assets/book-cover.jpg",
+    "workExample": [
+      {"@type": "Book", "bookFormat": "https://schema.org/Paperback", "isbn": "9798849208596", "numberOfPages": 35, "url": "https://www.amazon.com/Dog-Named-Frog-Joshua-Lanham/dp/B0BH33T6S3"},
+      {"@type": "Book", "bookFormat": "https://schema.org/Hardcover", "isbn": "9781088264652", "url": "https://www.amazon.com/dp/1088264654"},
+      {"@type": "Book", "bookFormat": "https://schema.org/EBook", "url": "https://www.amazon.com/Dog-Named-Frog-Joshua-Lanham/dp/B0BH33T6S3"}
+    ]
+  }
   </script>
 </head>
-<body>
+<body class="home-page">
   <a class="skip-link" href="#main">Skip to content</a>
 
   <div class="announcement">
     <span>One brave pup. One big splash. One story about finding courage.</span>
-    <a href="https://www.amazon.com/Dog-Named-Frog-Joshua-Lanham/dp/B0BH33T6S3" target="_blank" rel="noopener">Shop the book <span aria-hidden="true">→</span></a>
+    <a href="#book-one">Shop Book One <span aria-hidden="true">→</span></a>
   </div>
 
   <header class="site-header" data-header>
@@ -43,7 +64,8 @@
       <a href="#why-families">Why Families Love It</a>
       <a href="#true-story">The True Story</a>
       <a href="#author">Meet Josh</a>
-      <a class="nav-cta" href="https://www.amazon.com/Dog-Named-Frog-Joshua-Lanham/dp/B0BH33T6S3" target="_blank" rel="noopener">Buy on Amazon</a>
+      <a href="big-barnyard-race.html">The Big Barnyard Race</a>
+      <a class="nav-cta" href="#book-one">Shop Book One</a>
     </nav>
   </header>
 
@@ -55,13 +77,16 @@
         <p class="eyebrow">A joyful read-aloud about courage</p>
         <h1>Sometimes the smallest encouragement inspires the <em>biggest leap.</em></h1>
         <p class="hero-deck">When a lost little dog meets a pond full of unlikely friends, he discovers that believing in yourself can change everything.</p>
-        <div class="hero-actions">
-          <a class="button button-amazon" href="https://www.amazon.com/Dog-Named-Frog-Joshua-Lanham/dp/B0BH33T6S3" target="_blank" rel="noopener">
-            Get the book on Amazon <span aria-hidden="true">→</span>
-          </a>
-          <a class="text-link" href="#inside">See inside the story</a>
+        <div id="book-one" tabindex="-1">
+          <p class="purchase-note">Available in hardcover, paperback, and Kindle editions on Amazon.</p>
+          <div class="book-formats" role="group" aria-label="A Dog Named Frog formats on Amazon">
+            <a class="format-link button-amazon" href="https://www.amazon.com/Dog-Named-Frog-Joshua-Lanham/dp/B0BH33T6S3" target="_blank" rel="noopener">Paperback</a>
+            <a class="format-link button-amazon" href="https://www.amazon.com/dp/1088264654" target="_blank" rel="noopener">Hardcover</a>
+            <a class="format-link button-amazon" href="https://www.amazon.com/Dog-Named-Frog-Joshua-Lanham/dp/B0BH33T6S3" target="_blank" rel="noopener">Kindle</a>
+          </div>
+          <p class="kindle-note">Choose Kindle in Amazon’s format options.</p>
         </div>
-        <p class="purchase-note">Available in hardcover, paperback, and Kindle editions on Amazon.</p>
+        <a class="text-link" href="#inside">See inside the story</a>
         <ul class="quick-facts" aria-label="Book details">
           <li><strong>Baby–10 years</strong><span>Amazon reading age</span></li>
           <li><strong>35 pages</strong><span>Paperback print length</span></li>
@@ -70,7 +95,7 @@
       </div>
       <div class="hero-book reveal">
         <div class="book-burst" aria-hidden="true"></div>
-        <a class="hero-cover-link" href="https://www.amazon.com/Dog-Named-Frog-Joshua-Lanham/dp/B0BH33T6S3" target="_blank" rel="noopener" aria-label="Buy A Dog Named Frog on Amazon">
+        <a class="hero-cover-link" href="#book-one" aria-label="Shop A Dog Named Frog by format">
           <img src="assets/book-cover.jpg" alt="Cover of A Dog Named Frog by Joshua Allen Lanham" width="600" height="900" fetchpriority="high">
         </a>
         <span class="cover-note">Inspired by a real dog named Sirius</span>
@@ -84,6 +109,32 @@
       <div><a class="proof-link" href="https://www.wsaz.com/2022/11/07/bookmark-monday-dog-named-frog/" target="_blank" rel="noopener"><strong>Featured</strong><span>on WSAZ Bookmark Monday</span></a></div>
       <div class="proof-divider" aria-hidden="true"></div>
       <div><strong>West Virginia</strong><span>storytelling with a very big heart</span></div>
+    </section>
+
+    <section class="sequel section" id="big-barnyard-race" aria-labelledby="sequel-title">
+      <div class="sequel-layout">
+        <img class="sequel-cover" src="assets/big-barnyard-race-cover.webp" alt="Cover of A Dog Named Frog and the Big Barnyard Race, showing Frog and Blaze racing through the farm" width="960" height="1440" loading="lazy">
+        <div class="sequel-copy">
+          <p class="eyebrow">Book Two</p>
+          <h2 id="sequel-title">A Dog Named Frog and the Big Barnyard Race</h2>
+          <p class="sequel-date">Releases <time datetime="2026-12-31">December 31, 2026</time></p>
+          <ul class="sequel-formats" aria-label="The Big Barnyard Race formats">
+            <li>
+              <strong>Paperback <span>$14.99</span></strong>
+              <span class="format-status" data-release-url="https://www.amazon.com/dp/B0HXLWRSBV">Available December 31</span>
+            </li>
+            <li>
+              <strong>Hardcover <span>$26.99</span></strong>
+              <span class="format-status">Available December 31</span>
+            </li>
+            <li>
+              <strong>Kindle <span>$4.99</span></strong>
+              <a class="format-link button-amazon" href="https://www.amazon.com/dp/B0HXM2VKH4" target="_blank" rel="noopener">Pre-order Kindle</a>
+            </li>
+          </ul>
+          <a class="text-link" href="big-barnyard-race.html">Explore Book Two <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
     </section>
 
     <section class="inside section" id="inside">
@@ -128,9 +179,12 @@
         <p class="eyebrow eyebrow-light">A story worth sharing</p>
         <h2>Give a young reader the courage to try.</h2>
         <p>A warm, colorful choice for bedtime, classrooms, birthdays, and any child learning to believe in themselves.</p>
-        <div class="hero-actions">
-          <a class="button button-gold" href="https://www.amazon.com/Dog-Named-Frog-Joshua-Lanham/dp/B0BH33T6S3" target="_blank" rel="noopener">Buy A Dog Named Frog <span aria-hidden="true">→</span></a>
+        <div class="book-formats" role="group" aria-label="A Dog Named Frog formats on Amazon">
+          <a class="format-link button-gold" href="https://www.amazon.com/Dog-Named-Frog-Joshua-Lanham/dp/B0BH33T6S3" target="_blank" rel="noopener">Paperback</a>
+          <a class="format-link button-gold" href="https://www.amazon.com/dp/1088264654" target="_blank" rel="noopener">Hardcover</a>
+          <a class="format-link button-gold" href="https://www.amazon.com/Dog-Named-Frog-Joshua-Lanham/dp/B0BH33T6S3" target="_blank" rel="noopener">Kindle</a>
         </div>
+        <p class="kindle-note">Choose Kindle in Amazon’s format options.</p>
       </div>
     </section>
 
@@ -176,7 +230,7 @@
           <p>Joshua has shared <em>A Dog Named Frog</em> with classrooms throughout southern West Virginia and donated more than 100 copies to local elementary schools. The book was also featured on <a href="https://www.wsaz.com/2022/11/07/bookmark-monday-dog-named-frog/" target="_blank" rel="noopener">WSAZ’s Bookmark Monday</a>.</p>
           <div class="author-actions">
             <a class="button button-outline" href="mailto:joshualanham55@gmail.com?subject=A%20Dog%20Named%20Frog%20school%20or%20library%20visit">Ask about a school visit <span aria-hidden="true">→</span></a>
-            <a class="quiet-link" href="https://www.amazon.com/Dog-Named-Frog-Joshua-Lanham/dp/B0BH33T6S3" target="_blank" rel="noopener">See the book on Amazon</a>
+            <a class="quiet-link" href="#book-one">Shop Book One by format</a>
           </div>
         </div>
       </div>
@@ -189,9 +243,12 @@
         <p class="eyebrow eyebrow-light">Bring Frog home</p>
         <h2>Make your next read-aloud a brave one.</h2>
         <p>Follow Frog from the sunny farm to the lily pond and discover what one encouraging friendship can do.</p>
-        <div class="hero-actions">
-          <a class="button button-gold" href="https://www.amazon.com/Dog-Named-Frog-Joshua-Lanham/dp/B0BH33T6S3" target="_blank" rel="noopener">Get the book on Amazon <span aria-hidden="true">→</span></a>
+        <div class="book-formats" role="group" aria-label="A Dog Named Frog formats on Amazon">
+          <a class="format-link button-gold" href="https://www.amazon.com/Dog-Named-Frog-Joshua-Lanham/dp/B0BH33T6S3" target="_blank" rel="noopener">Paperback</a>
+          <a class="format-link button-gold" href="https://www.amazon.com/dp/1088264654" target="_blank" rel="noopener">Hardcover</a>
+          <a class="format-link button-gold" href="https://www.amazon.com/Dog-Named-Frog-Joshua-Lanham/dp/B0BH33T6S3" target="_blank" rel="noopener">Kindle</a>
         </div>
+        <p class="kindle-note">Choose Kindle in Amazon’s format options.</p>
         <a class="review-link" href="https://www.amazon.com/review/create-review?asin=B0BH33T6S3" target="_blank" rel="noopener">Already read it? Leave an Amazon review</a>
       </div>
     </section>
@@ -203,7 +260,14 @@
     <div class="footer-links"><a href="mailto:joshualanham55@gmail.com">Contact Josh</a></div>
   </footer>
 
-  <a class="mobile-buy" data-mobile-buy href="https://www.amazon.com/Dog-Named-Frog-Joshua-Lanham/dp/B0BH33T6S3" target="_blank" rel="noopener"><span><strong>Bring Frog home</strong><small>Available on Amazon</small></span><b>Buy on Amazon →</b></a>
-  <script src="script.js?v=20261223a" defer></script>
+  <aside class="mobile-buy" data-mobile-buy aria-label="Shop Book One">
+    <div class="book-formats" role="group" aria-label="A Dog Named Frog formats on Amazon">
+      <a class="format-link button-gold" href="https://www.amazon.com/Dog-Named-Frog-Joshua-Lanham/dp/B0BH33T6S3" target="_blank" rel="noopener">Paperback</a>
+      <a class="format-link button-gold" href="https://www.amazon.com/dp/1088264654" target="_blank" rel="noopener">Hardcover</a>
+      <a class="format-link button-gold" href="https://www.amazon.com/Dog-Named-Frog-Joshua-Lanham/dp/B0BH33T6S3" target="_blank" rel="noopener" aria-describedby="mobile-kindle-note">Kindle</a>
+    </div>
+    <p class="sr-only" id="mobile-kindle-note">Choose Kindle in Amazon’s format options.</p>
+  </aside>
+  <script src="script.js?v=20261225b" defer></script>
 </body>
 </html>

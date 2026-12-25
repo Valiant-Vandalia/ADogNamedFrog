@@ -5,6 +5,10 @@ import { constants as fsConstants } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { extname, resolve } from 'node:path';
 import process from 'node:process';
+import {
+  amazonHrefs, approvedAmazonHref, bookSchemaMatches, homepageFormatsMatch,
+  sequelPurchaseChecks, soldOutFormatsMatch
+} from './book-contract.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const jsonMode = process.argv.includes('--json');
@@ -97,11 +101,11 @@ function localReference(value) {
 }
 
 async function auditLocal() {
-  const required = ['index.html', 'preorder.html', 'game.html', '404.html', 'robots.txt', 'sitemap.xml', 'script.js', 'styles.css', '_config.yml'];
+  const required = ['index.html', 'preorder.html', 'big-barnyard-race.html', 'game.html', '404.html', 'robots.txt', 'sitemap.xml', 'script.js', 'styles.css', '_config.yml'];
   for (const path of required) record(`required:${path}`, await exists(path), path);
 
-  const [index, preorder, game, notFound, robots, sitemap, scriptJs, tuneJs] = await Promise.all([
-    readText('index.html'), readText('preorder.html'), readText('game.html'), readText('404.html'), readText('robots.txt'), readText('sitemap.xml'), readText('script.js'), readText('frog-tune.js')
+  const [index, preorder, sequel, game, notFound, robots, sitemap, scriptJs, tuneJs] = await Promise.all([
+    readText('index.html'), readText('preorder.html'), readText('big-barnyard-race.html'), readText('game.html'), readText('404.html'), readText('robots.txt'), readText('sitemap.xml'), readText('script.js'), readText('frog-tune.js')
   ]);
   const publishFiles = JSON.parse(await readText('site-files.json'));
   const pagesConfig = await readText('_config.yml');
@@ -112,24 +116,28 @@ async function auditLocal() {
   record('homepage:book-only', !/Frog(?:'|’)?s Quest|game\.html|frog-quest|fishing game/i.test(index), 'no retired game promotion');
   record('homepage:current-email', /mailto:joshualanham55@gmail\.com/.test(index) && !/ADogNamedFrog@VandaliaVirtual\.com/i.test(index), 'current public contact only');
 
-  const publicHtml = index + preorder;
-  const amazonLinks = [...publicHtml.matchAll(/href=["']([^"']*amazon\.com[^"']+)["']/g)].map(match => match[1]);
-  record('public:amazon-links', amazonLinks.length > 0 && amazonLinks.every(link => {
-    const url = new URL(link);
-    if (url.pathname === '/review/create-review') return url.searchParams.get('asin') === 'B0BH33T6S3';
-    return ['B0BH33T6S3', '1088264654'].includes(url.pathname.match(/\/dp\/([^/]+)\/?$/)?.[1]);
-  }), `${amazonLinks.length} Amazon links use only the paperback or hardcover ASIN`);
+  const publicHtml = index + preorder + sequel;
+  const amazonLinks = amazonHrefs(publicHtml + game + notFound);
+  record('public:amazon-links', amazonLinks.length > 0 && amazonLinks.every(approvedAmazonHref), `${amazonLinks.length} Amazon links use approved book destinations`);
+  record('public:paperback-release-scope', !/B0HXLWRSBV/i.test(preorder + game + notFound + scriptJs + tuneJs), 'sequel paperback listing appears only on the two sequel surfaces');
+  record('homepage:book-one-formats', homepageFormatsMatch(index), 'all four Book One format groups have the correct labeled destinations');
+  record('preorder:book-one-formats', soldOutFormatsMatch(preorder), 'sold-out panel has three correctly labeled format links');
+  for (const [page, html] of [['homepage', index], ['sequel', sequel]]) {
+    for (const [check, ok] of Object.entries(sequelPurchaseChecks(html))) {
+      record(`${page}:${check}`, ok, 'sequel paperback is scheduled, hardcover is unlinked, and Kindle is open for pre-order');
+    }
+  }
 
   record('homepage:no-signed-promo', !/signed-promo|href="preorder\.html"/.test(index), 'signed-copy promo and preorder links removed from the homepage');
   record('homepage:no-intake', !/preorder-form|signed-hardcover|farm-tune-toggle|frog-tune\.js|<iframe\b/i.test(index), 'no intake on the homepage; the tune lives only on the preorder page');
   record('site:nav-signed-copies', !/<a href="preorder.html">/.test(index) && /<a href="#signed-hardcover">Signed Copies<\/a>/.test(preorder), 'homepage nav no longer links the preorder page; the preorder page keeps its own section anchor');
   record('preorder:canonical', /<link rel="canonical" href="https:\/\/adognamedfrog\.com\/preorder\.html">/.test(preorder), 'canonical preorder URL');
   record('preorder:sold-out-copy', preorder.includes('All 25 signed hardcovers are spoken for'), 'sold-out notice carries the approved copy');
-  record('public:no-christmas', !/christmas/i.test(index) && !/christmas/i.test(preorder), 'no Christmas wording on either public page, any case');
-  record('public:asset-version', new Set([...(index + preorder).matchAll(/\?v=([0-9a-z]+)/gi)].map(match => match[1])).size === 1, 'one shared asset version across both pages');
+  record('public:no-christmas', !/christmas/i.test(publicHtml), 'no Christmas wording on any public book page, any case');
+  record('public:asset-version', new Set([...publicHtml.matchAll(/\?v=([0-9a-z]+)/gi)].map(match => match[1])).size === 1, 'one shared asset version across all book pages');
   record('homepage:review-link', /href="https:\/\/www\.amazon\.com\/review\/create-review\?asin=B0BH33T6S3"/.test(index), 'paperback review destination retained');
   const section = preorder.match(/<section\b[^>]*id="signed-hardcover"[^>]*>([\s\S]*?)<\/section>/)?.[1] ?? '';
-  record('public:no-ordering', ![index, preorder, game, notFound].some(page => /<form\b/i.test(page)) && !/entry\.\d+|forms\.gle|docs\.google\.com\/forms/.test(index + preorder + game + notFound + scriptJs + tuneJs), 'no form or Google Forms destination on any public page or script');
+  record('public:no-ordering', ![index, preorder, sequel, game, notFound].some(page => /<form\b/i.test(page)) && !/entry\.\d+|forms\.gle|docs\.google\.com\/forms/.test(publicHtml + game + notFound + scriptJs + tuneJs), 'no form or Google Forms destination on any public page or script');
   record('preorder:no-iframe', !/<iframe\b/i.test(preorder), 'no embedded iframe');
   record('preorder:farm-tune', /<button\b[^>]*id="farm-tune-toggle"/.test(section) && /<script\b[^>]*src="frog-tune.js"[^>]*\bdefer/.test(preorder) && await exists('frog-tune.js'), 'music toggle and local tune module');
   record('preorder:preorder-art', ['portrait-frog.svg', 'sunny-valley-backdrop.svg'].every(file => section.includes(`assets/preorder-art/${file}`)), 'approved portrait and valley banner');
@@ -140,24 +148,22 @@ async function auditLocal() {
     return amazonLinks.includes(href) || href === 'https://www.wsaz.com/2022/11/07/bookmark-monday-dog-named-frog/';
   }), 'only existing Amazon and WSAZ links');
 
-  const jsonLdText = index.match(/<script type="application\/ld\+json">\s*([\s\S]*?)\s*<\/script>/)?.[1];
-  try {
-    const jsonLd = JSON.parse(jsonLdText ?? '');
-    record('homepage:json-ld', jsonLd['@type'] === 'Book' && jsonLd.isbn === '9798849208596' && jsonLd.numberOfPages === 35 && jsonLd.bookFormat === 'https://schema.org/Paperback' && !('workExample' in jsonLd), 'paperback-only Book schema, ISBN, and current page count');
-  } catch (error) {
-    record('homepage:json-ld', false, `invalid JSON-LD: ${error.message}`);
-  }
+  record('homepage:json-ld', bookSchemaMatches(index), 'three Book One editions and paperback page count');
+  record('preorder:json-ld', bookSchemaMatches(preorder), 'three Book One editions and paperback page count');
+  record('sequel:json-ld', bookSchemaMatches(sequel, true), 'sequel release date, both print ISBNs, and Kindle pre-order URL');
 
   record('game:noindex', /name="robots" content="noindex, nofollow, noarchive"/.test(game), 'retired route is no-index');
   record('game:redirect', /http-equiv="refresh" content="0;url=\.\/"/.test(game) && /window\.location\.replace\("\.\/"\)/.test(game), 'retired route returns to homepage');
   record('game:not-marketed', !/frog-quest\.js|frog-quest\.css|data-game-|<canvas|Play Frog(?:'|’)?s Quest/i.test(game), 'no playable wrapper');
 
   record('robots:sitemap', /Sitemap: https:\/\/adognamedfrog\.com\/sitemap\.xml/.test(robots), 'absolute sitemap URL');
-  record('sitemap:public-pages', /<loc>https:\/\/adognamedfrog\.com\/<\/loc>/.test(sitemap) && /<loc>https:\/\/adognamedfrog\.com\/preorder\.html<\/loc>/.test(sitemap) && (sitemap.match(/<loc>/g) ?? []).length === 2 && !/game\.html|frog-quest/i.test(sitemap), 'homepage and preorder URLs only');
+  const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
+  const bookRoutes = ['/', '/preorder.html', '/big-barnyard-race.html'];
+  record('sitemap:public-pages', (sitemap.match(/<loc>/g) ?? []).length === bookRoutes.length && sitemapUrls.length === bookRoutes.length && bookRoutes.every(path => sitemapUrls.includes(`https://adognamedfrog.com${path}`)) && !/game\.html|frog-quest/i.test(sitemap), 'homepage, preorder, and sequel URLs only');
   record('404:root-link', /<a href="\/">Return home<\/a>/.test(await readText('404.html')), 'nested missing pages return to the homepage');
   record(
     'publish:allowlist',
-    publishFiles.length === 24 && ['preorder.html', 'frog-tune.js', 'assets/preorder-art/portrait-frog.svg', 'assets/preorder-art/sunny-valley-backdrop.svg'].every(path => publishFiles.includes(path)) && !publishFiles.some(path => /(?:^|\/)(?:tests|scripts|vendor|production|game)(?:\/|$)|frog-quest|GAME_PROGRESS|WEEKLY_SITE_WORKFLOW/i.test(path)),
+    publishFiles.length === 26 && ['preorder.html', 'big-barnyard-race.html', 'assets/big-barnyard-race-cover.webp', 'frog-tune.js', 'assets/preorder-art/portrait-frog.svg', 'assets/preorder-art/sunny-valley-backdrop.svg'].every(path => publishFiles.includes(path)) && !publishFiles.some(path => /(?:^|\/)(?:tests|scripts|vendor|production|game)(?:\/|$)|frog-quest|GAME_PROGRESS|WEEKLY_SITE_WORKFLOW/i.test(path)),
     `${publishFiles.length} explicit production files; internal source excluded`
   );
   record(
@@ -166,7 +172,7 @@ async function auditLocal() {
     'legacy branch publishing applies the internal-file exclusions'
   );
 
-  const publicSources = await Promise.all(['index.html', 'preorder.html', 'game.html', '404.html', 'styles.css', 'script.js', 'frog-tune.js', 'robots.txt', 'sitemap.xml'].map(async path => [path, await readText(path)]));
+  const publicSources = await Promise.all(['index.html', 'preorder.html', 'big-barnyard-race.html', 'game.html', '404.html', 'styles.css', 'script.js', 'frog-tune.js', 'robots.txt', 'sitemap.xml'].map(async path => [path, await readText(path)]));
   const leakage = /(?:\/Users\/|\/home\/|file:\/\/|agent_attachment|workspace\/scratch)/i;
   const leakedFiles = publicSources.filter(([, content]) => leakage.test(content)).map(([path]) => path);
   record('public:no-local-paths', leakedFiles.length === 0, leakedFiles.length ? leakedFiles.join(', ') : 'no machine-local references');
@@ -211,7 +217,7 @@ async function auditLocal() {
 
 async function auditLive() {
   const base = 'https://adognamedfrog.com';
-  const routes = ['/', '/preorder.html', '/robots.txt', '/sitemap.xml', '/game.html'];
+  const routes = ['/', '/preorder.html', '/big-barnyard-race.html', '/robots.txt', '/sitemap.xml', '/game.html'];
   for (const route of routes) {
     try {
       const response = await fetch(`${base}${route}`, { redirect: 'manual' });
@@ -233,7 +239,7 @@ async function auditLive() {
     }
   }
 
-  for (const route of ['/index.html', '/preorder.html', '/frog-tune.js', '/styles.css', '/script.js']) {
+  for (const route of ['/index.html', '/preorder.html', '/big-barnyard-race.html', '/assets/big-barnyard-race-cover.webp', '/frog-tune.js', '/styles.css', '/script.js']) {
     try {
       const [local, response] = await Promise.all([readFile(resolve(root, route.slice(1))), fetch(`${base}${route}`)]);
       const remote = Buffer.from(await response.arrayBuffer());

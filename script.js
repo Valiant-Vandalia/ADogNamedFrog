@@ -27,18 +27,16 @@ document.addEventListener('keydown', (event) => {
 
 window.addEventListener('scroll', () => header?.classList.toggle('scrolled', scrollY > 12), { passive: true });
 
-const hero = document.querySelector('.hero, .preorder-banner');
-const sequelFormats = document.querySelector('.sequel-formats');
+const preorderBanner = document.querySelector('.preorder-banner');
 const mobileBuy = document.querySelector('[data-mobile-buy]');
-const updateMobileBuy = () => {
-  const heroHasPassed = hero ? hero.getBoundingClientRect().bottom <= 72 : false;
-  const sequelBounds = sequelFormats?.getBoundingClientRect();
-  const sequelFormatsInView = sequelBounds && sequelBounds.bottom > 0 && sequelBounds.top < window.innerHeight;
-  mobileBuy?.classList.toggle('is-visible', heroHasPassed && !sequelFormatsInView);
-};
-window.addEventListener('scroll', updateMobileBuy, { passive: true });
-window.addEventListener('resize', updateMobileBuy, { passive: true });
-updateMobileBuy();
+if (preorderBanner && mobileBuy) {
+  const updateMobileBuy = () => {
+    mobileBuy.classList.toggle('is-visible', preorderBanner.getBoundingClientRect().bottom <= 72);
+  };
+  window.addEventListener('scroll', updateMobileBuy, { passive: true });
+  window.addEventListener('resize', updateMobileBuy, { passive: true });
+  updateMobileBuy();
+}
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 if (reducedMotion || !('IntersectionObserver' in window)) {

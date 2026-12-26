@@ -6,8 +6,8 @@ import { createHash } from 'node:crypto';
 import { extname, resolve } from 'node:path';
 import process from 'node:process';
 import {
-  amazonHrefs, approvedAmazonHref, bookSchemaMatches, homepageFormatsMatch,
-  sequelPurchaseChecks, soldOutFormatsMatch
+  amazonHrefs, approvedAmazonHref, bookSchemaMatches, homepageModuleChecks,
+  sequelCopyChecks, sequelPageLinkChecks, sequelPurchaseChecks, soldOutFormatsMatch
 } from './book-contract.mjs';
 
 const root = resolve(import.meta.dirname, '..');
@@ -119,12 +119,20 @@ async function auditLocal() {
   const publicHtml = index + preorder + sequel;
   const amazonLinks = amazonHrefs(publicHtml + game + notFound);
   record('public:amazon-links', amazonLinks.length > 0 && amazonLinks.every(approvedAmazonHref), `${amazonLinks.length} Amazon links use approved book destinations`);
-  record('public:paperback-release-scope', !/B0HXLWRSBV/i.test(preorder + game + notFound + scriptJs + tuneJs), 'sequel paperback listing appears only on the two sequel surfaces');
-  record('homepage:book-one-formats', homepageFormatsMatch(index), 'all four Book One format groups have the correct labeled destinations');
+  record('public:paperback-release-scope', !/B0HXLWRSBV|\bdata-release-url\b/i.test(preorder + game + notFound + scriptJs + tuneJs), 'sequel paperback release data appears only on the two sequel surfaces');
+  for (const [check, ok] of Object.entries(homepageModuleChecks(index))) {
+    record(`homepage:${check}`, ok, 'approved homepage links and Book One format rows');
+  }
+  for (const [check, ok] of Object.entries(sequelPageLinkChecks(sequel))) {
+    record(`sequel:${check}`, ok, 'approved Book Two page links, including the header, footer, and Kindle jump');
+  }
   record('preorder:book-one-formats', soldOutFormatsMatch(preorder), 'sold-out panel has three correctly labeled format links');
   for (const [page, html] of [['homepage', index], ['sequel', sequel]]) {
     for (const [check, ok] of Object.entries(sequelPurchaseChecks(html))) {
-      record(`${page}:${check}`, ok, 'sequel paperback is scheduled, hardcover is unlinked, and Kindle is open for pre-order');
+      record(`${page}:${check}`, ok, 'Book Two prices, destinations, and print release statuses');
+    }
+    for (const [check, ok] of Object.entries(sequelCopyChecks(html))) {
+      record(`${page}:${check}`, ok, 'approved Book Two title, back-cover copy, and release date');
     }
   }
 
@@ -134,8 +142,8 @@ async function auditLocal() {
   record('preorder:canonical', /<link rel="canonical" href="https:\/\/adognamedfrog\.com\/preorder\.html">/.test(preorder), 'canonical preorder URL');
   record('preorder:sold-out-copy', preorder.includes('All 25 signed hardcovers are spoken for'), 'sold-out notice carries the approved copy');
   record('public:no-christmas', !/christmas/i.test(publicHtml), 'no Christmas wording on any public book page, any case');
-  record('public:asset-version', new Set([...publicHtml.matchAll(/\?v=([0-9a-z]+)/gi)].map(match => match[1])).size === 1, 'one shared asset version across all book pages');
-  record('homepage:review-link', /href="https:\/\/www\.amazon\.com\/review\/create-review\?asin=B0BH33T6S3"/.test(index), 'paperback review destination retained');
+  const stylesheetVersion = html => html.match(/href="styles\.css\?v=([0-9a-z]+)"/i)?.[1];
+  record('public:asset-version', Boolean(stylesheetVersion(index)) && stylesheetVersion(index) === stylesheetVersion(sequel) && Boolean(stylesheetVersion(preorder)), 'both redesigned pages use the same versioned stylesheet and preorder keeps its versioned reference');
   const section = preorder.match(/<section\b[^>]*id="signed-hardcover"[^>]*>([\s\S]*?)<\/section>/)?.[1] ?? '';
   record('public:no-ordering', ![index, preorder, sequel, game, notFound].some(page => /<form\b/i.test(page)) && !/entry\.\d+|forms\.gle|docs\.google\.com\/forms/.test(publicHtml + game + notFound + scriptJs + tuneJs), 'no form or Google Forms destination on any public page or script');
   record('preorder:no-iframe', !/<iframe\b/i.test(preorder), 'no embedded iframe');

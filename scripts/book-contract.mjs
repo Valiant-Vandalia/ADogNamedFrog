@@ -1,7 +1,8 @@
 import { isDeepStrictEqual } from 'node:util';
 
 const bookOneShared = 'https://www.amazon.com/Dog-Named-Frog-Joshua-Lanham/dp/B0BH33T6S3';
-const bookOneHardcover = 'https://www.amazon.com/dp/1088264654';
+export const bookOneHardcoverBarnesNoble = 'https://www.barnesandnoble.com/w/a-dog-named-frog-joshua-a-lanham/1151645486';
+export const bookOneHardcoverAmazon = 'https://www.amazon.com/dp/1088264654';
 const sequelKindle = 'https://www.amazon.com/dp/B0HXM2VKH4';
 const sequelPaperback = 'https://www.amazon.com/dp/B0HXLWRSBV';
 const bookmarkMonday = 'https://www.wsaz.com/2022/11/07/bookmark-monday-dog-named-frog/';
@@ -37,7 +38,7 @@ function bookSection(html, id) {
 }
 
 export function approvedAmazonHref(href) {
-  return [bookOneShared, bookOneHardcover, bookOneReview, sequelKindle].includes(href);
+  return [bookOneShared, bookOneHardcoverAmazon, bookOneReview, sequelKindle].includes(href);
 }
 
 const pageBody = html => html.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i)?.[1] ?? '';
@@ -74,18 +75,18 @@ export function homepageModuleChecks(html) {
   const rows = formatRows(bookOne);
   const outsideBooks = pageBody(html).replace(bookOne, '').replace(bookTwo, '');
   const oneFormats = [
-    ['Paperback', bookOneShared],
-    ['Hardcover', bookOneHardcover],
-    ['Kindle', bookOneShared]
+    ['Paperback', 'Paperback on Amazon', bookOneShared],
+    ['Hardcover', 'Hardcover at Barnes & Noble', bookOneHardcoverBarnesNoble],
+    ['Kindle', 'Kindle on Amazon', bookOneShared]
   ];
   return {
     'book-module-order': Boolean(bookOne && bookTwo)
       && html.indexOf(bookOne) < html.indexOf(bookTwo)
       && !bookOne.includes(bookTwo),
-    'book-one-formats': rows.length === oneFormats.length && oneFormats.every(([label, href]) =>
-      linksMatch(rows.find(([heading]) => heading === label)?.[1] ?? '', { [`${label} on Amazon`]: href })
+    'book-one-formats': rows.length === oneFormats.length && oneFormats.every(([format, label, href]) =>
+      linksMatch(rows.find(([heading]) => heading === format)?.[1] ?? '', { [label]: href })
     ) && bookOne.includes('Choose Kindle under Format options on the Amazon page'),
-    'book-one-link-scope': hrefsMatch(bookOne, [bookOneShared, bookOneHardcover, bookOneShared, bookmarkMonday, bookOneReview]),
+    'book-one-link-scope': hrefsMatch(bookOne, [...oneFormats.map(([, , href]) => href), bookmarkMonday, bookOneReview]),
     'book-two-link-scope': hrefsMatch(bookTwo, ['big-barnyard-race.html', sequelKindle]),
     'outside-module-links': hrefsMatch(outsideBooks, [
       '#main', '#top', '#book-one', '#big-barnyard-race', '#inside', '#true-story', '#author', '#books',
@@ -98,7 +99,7 @@ export function homepageModuleChecks(html) {
 export function soldOutFormatsMatch(html) {
   const panel = html.match(/<div class="preorder-soldout">([\s\S]*?)<\/div>/)?.[1] ?? '';
   return linksMatch(panel, {
-    'Unsigned Hardcover on Amazon': bookOneHardcover,
+    'Unsigned Hardcover on Amazon': bookOneHardcoverAmazon,
     'Paperback on Amazon': bookOneShared,
     'Kindle on Amazon': bookOneShared
   });
@@ -164,9 +165,9 @@ export function sequelCopyChecks(html) {
 }
 
 const edition = (format, fields) => ({ '@type': 'Book', bookFormat: `https://schema.org/${format}`, ...fields });
-const bookOneEditions = [
+const bookOneEditions = hardcoverUrl => [
   edition('Paperback', { isbn: '9798849208596', numberOfPages: 35, url: bookOneShared }),
-  edition('Hardcover', { isbn: '9781088264652', url: bookOneHardcover }),
+  edition('Hardcover', { isbn: '9781088264652', url: hardcoverUrl }),
   edition('EBook', { url: bookOneShared })
 ];
 const bookTwoEditions = [
@@ -175,7 +176,13 @@ const bookTwoEditions = [
   edition('EBook', { url: sequelKindle })
 ];
 
-export function bookSchemaMatches(html, sequel = false) {
+const editionsByPage = new Map([
+  ['homepage', bookOneEditions(bookOneHardcoverBarnesNoble)],
+  ['preorder', bookOneEditions(bookOneHardcoverAmazon)],
+  ['sequel', bookTwoEditions]
+]);
+
+export function bookSchemaMatches(html, page) {
   const text = html.match(/<script type="application\/ld\+json">\s*([\s\S]*?)\s*<\/script>/)?.[1];
   let book;
   try {
@@ -185,7 +192,7 @@ export function bookSchemaMatches(html, sequel = false) {
   }
   if (book?.['@type'] !== 'Book' || !Array.isArray(book.workExample) || book.workExample.length !== 3) return false;
 
-  const expected = sequel ? bookTwoEditions : bookOneEditions;
-  return expected.every(approved => book.workExample.some(actual => isDeepStrictEqual(actual, approved)))
-    && (sequel ? book.datePublished === '2026-12-31' : !('datePublished' in book));
+  const expected = editionsByPage.get(page);
+  return Boolean(expected) && expected.every(approved => book.workExample.some(actual => isDeepStrictEqual(actual, approved)))
+    && (page === 'sequel' ? book.datePublished === '2026-12-31' : !('datePublished' in book));
 }

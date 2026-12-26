@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { extname, resolve } from 'node:path';
 import process from 'node:process';
 import {
-  amazonHrefs, approvedAmazonHref, bookSchemaMatches, homepageModuleChecks,
+  amazonHrefs, approvedAmazonHref, bookOneHardcoverBarnesNoble, bookSchemaMatches, homepageModuleChecks,
   sequelCopyChecks, sequelPageLinkChecks, sequelPurchaseChecks, soldOutFormatsMatch
 } from './book-contract.mjs';
 
@@ -149,16 +149,16 @@ async function auditLocal() {
   record('preorder:no-iframe', !/<iframe\b/i.test(preorder), 'no embedded iframe');
   record('preorder:farm-tune', /<button\b[^>]*id="farm-tune-toggle"/.test(section) && /<script\b[^>]*src="frog-tune.js"[^>]*\bdefer/.test(preorder) && await exists('frog-tune.js'), 'music toggle and local tune module');
   record('preorder:preorder-art', ['portrait-frog.svg', 'sunny-valley-backdrop.svg'].every(file => section.includes(`assets/preorder-art/${file}`)), 'approved portrait and valley banner');
-  const anchors = [...publicHtml.matchAll(/<a\b[^>]*>/gi)].map(match => match[0]);
-  record('public:external-links', anchors.every(tag => {
+  record('public:external-links', [index, preorder, sequel].every(html => [...html.matchAll(/<a\b[^>]*>/gi)].every(([tag]) => {
     const href = attr(tag, 'href');
     if (!/^(?:https?:)?\/\//i.test(href ?? '')) return true;
-    return amazonLinks.includes(href) || href === 'https://www.wsaz.com/2022/11/07/bookmark-monday-dog-named-frog/';
-  }), 'only existing Amazon and WSAZ links');
+    return amazonLinks.includes(href) || href === 'https://www.wsaz.com/2022/11/07/bookmark-monday-dog-named-frog/'
+      || (html === index && href === bookOneHardcoverBarnesNoble);
+  })), 'approved Amazon, WSAZ, and homepage Barnes & Noble links');
 
-  record('homepage:json-ld', bookSchemaMatches(index), 'three Book One editions and paperback page count');
-  record('preorder:json-ld', bookSchemaMatches(preorder), 'three Book One editions and paperback page count');
-  record('sequel:json-ld', bookSchemaMatches(sequel, true), 'sequel release date, both print ISBNs, and Kindle pre-order URL');
+  record('homepage:json-ld', bookSchemaMatches(index, 'homepage'), 'three Book One editions with the Barnes & Noble hardcover URL and paperback page count');
+  record('preorder:json-ld', bookSchemaMatches(preorder, 'preorder'), 'three Book One editions with the Amazon hardcover URL and paperback page count');
+  record('sequel:json-ld', bookSchemaMatches(sequel, 'sequel'), 'sequel release date, both print ISBNs, and Kindle pre-order URL');
 
   record('game:noindex', /name="robots" content="noindex, nofollow, noarchive"/.test(game), 'retired route is no-index');
   record('game:redirect', /http-equiv="refresh" content="0;url=\.\/"/.test(game) && /window\.location\.replace\("\.\/"\)/.test(game), 'retired route returns to homepage');

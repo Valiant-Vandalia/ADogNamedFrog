@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
-  amazonHrefs, approvedAmazonHref, bookSchemaMatches, homepageModuleChecks,
+  amazonHrefs, approvedAmazonHref, bookOneHardcoverAmazon, bookOneHardcoverBarnesNoble,
+  bookSchemaMatches, homepageModuleChecks,
   sequelCopyChecks, sequelPageLinkChecks, sequelPurchaseChecks, soldOutFormatsMatch
 } from '../scripts/book-contract.mjs';
 
@@ -14,10 +15,10 @@ test('homepage keeps each book’s purchase paths in its own module', async () =
   assert.match(html, /<link rel="canonical" href="https:\/\/adognamedfrog\.com\/">/);
   assert.match(html, /<meta property="og:image:alt" content="Cover of A Dog Named Frog by Joshua Allen Lanham">/);
   assert.match(html, /mailto:joshualanham55@gmail\.com/);
-  assert.ok(bookSchemaMatches(html), 'Book One schema must describe all three editions');
+  assert.ok(bookSchemaMatches(html, 'homepage'), 'Book One schema must include the Barnes & Noble hardcover');
   assert.match(html, /<strong>35 pages<\/strong><span>Paperback print length<\/span>/);
   assert.match(html, /href="https:\/\/www\.amazon\.com\/review\/create-review\?asin=B0BH33T6S3"/);
-  assert.match(html, /Available in hardcover, paperback, and Kindle editions on Amazon\./);
+  assert.match(html, /<p class="purchase-note">Paperback and Kindle editions on Amazon\. Hardcover at Barnes & Noble\.<\/p>/);
   assert.doesNotMatch(html, /<iframe\b|preorder-form|signed-hardcover|farm-tune-toggle|frog-tune\.js/i);
   assert.doesNotMatch(html, /signed-promo|href="preorder\.html"/);
   assert.doesNotMatch(html, /<form\b/i);
@@ -43,19 +44,26 @@ test('homepage contract rejects purchase links under the wrong book or outside b
   for (const asin of ['B0HXLWRSBV', 'B0HXM2VKH4']) {
     assert.equal(homepageModuleChecks(addLink(bookOne, `https://www.amazon.com/dp/${asin}`))['book-one-link-scope'], false);
   }
-  for (const asin of ['B0BH33T6S3', '1088264654']) {
-    assert.equal(homepageModuleChecks(addLink(bookTwo, `https://www.amazon.com/dp/${asin}`))['book-two-link-scope'], false);
+  const amazonHardcoverCard = html.replace(`href="${bookOneHardcoverBarnesNoble}"`, `href="${bookOneHardcoverAmazon}"`);
+  const wrongHardcover = homepageModuleChecks(amazonHardcoverCard);
+  assert.equal(wrongHardcover['book-one-formats'], false);
+  assert.equal(wrongHardcover['book-one-link-scope'], false);
+  assert.equal(homepageModuleChecks(addLink(bookOne, bookOneHardcoverAmazon))['book-one-link-scope'], false);
+  for (const href of ['https://www.amazon.com/dp/B0BH33T6S3', bookOneHardcoverAmazon, bookOneHardcoverBarnesNoble]) {
+    assert.equal(homepageModuleChecks(addLink(bookTwo, href))['book-two-link-scope'], false);
   }
   const wsazLink = html.match(/<a\b[^>]*href="https:\/\/www\.wsaz\.com[^"]+"[^>]*>[^<]+<\/a>/)[0];
   const movedWsaz = html.replace(wsazLink, '').replace(bookTwo, `${bookTwo}${wsazLink}`);
   assert.equal(homepageModuleChecks(movedWsaz)['book-one-link-scope'], false);
   assert.equal(homepageModuleChecks(movedWsaz)['book-two-link-scope'], false);
-  assert.equal(homepageModuleChecks(addLink('<footer>', 'https://www.amazon.com/dp/1088264654'))['outside-module-links'], false);
+  for (const href of [bookOneHardcoverAmazon, bookOneHardcoverBarnesNoble]) {
+    assert.equal(homepageModuleChecks(addLink('<footer>', href))['outside-module-links'], false);
+  }
 });
 
 test('sequel link and format contracts reject header and footer purchases and a fourth format row', async () => {
   const [index, sequel] = await Promise.all(['index.html', 'big-barnyard-race.html'].map(read));
-  const hardcover = '<a href="https://www.amazon.com/dp/1088264654">Buy hardcover</a>';
+  const hardcover = `<a href="${bookOneHardcoverAmazon}">Buy hardcover</a>`;
   for (const boundary of ['</header>', '</footer>']) {
     const wrongBook = sequel.replace(boundary, `${hardcover}${boundary}`);
     assert.equal(sequelPageLinkChecks(wrongBook)['page-link-set'], false);
@@ -82,7 +90,7 @@ test('both sequel surfaces enforce the print release and Kindle pre-order paths'
     }
   }
   for (const [check, ok] of Object.entries(sequelPageLinkChecks(sequel))) assert.ok(ok, check);
-  assert.ok(bookSchemaMatches(sequel, true), 'sequel schema must describe both print editions and the Kindle pre-order');
+  assert.ok(bookSchemaMatches(sequel, 'sequel'), 'sequel schema must describe both print editions and the Kindle pre-order');
 });
 
 test('approved sequel copy rejects identical drift on both pages', async () => {
@@ -95,21 +103,23 @@ test('approved sequel copy rejects identical drift on both pages', async () => {
 });
 
 test('book schema rejects missing or cross-book URLs and unapproved edition identifiers', async () => {
-  const [index, sequel] = await Promise.all(['index.html', 'big-barnyard-race.html'].map(read));
-  const invalidEdition = (html, isSequel, format, change) => {
+  const [index, preorder, sequel] = await Promise.all(['index.html', 'preorder.html', 'big-barnyard-race.html'].map(read));
+  const invalidEdition = (html, page, format, change) => {
     const mutated = html.replace(/(<script type="application\/ld\+json">)([\s\S]*?)(<\/script>)/, (_, open, json, close) => {
       const book = JSON.parse(json);
       change(book.workExample.find(edition => edition.bookFormat.endsWith(`/${format}`)));
       return open + JSON.stringify(book) + close;
     });
-    assert.equal(bookSchemaMatches(mutated, isSequel), false);
+    assert.equal(bookSchemaMatches(mutated, page), false);
   };
-  invalidEdition(index, false, 'Paperback', edition => { edition.url = 'https://www.amazon.com/dp/B0HXM2VKH4'; });
-  invalidEdition(index, false, 'Hardcover', edition => { delete edition.url; });
-  invalidEdition(index, false, 'EBook', edition => { edition.isbn = '9798849208596'; });
-  invalidEdition(sequel, true, 'Paperback', edition => { edition.url = 'https://www.amazon.com/dp/1088264654'; });
-  invalidEdition(sequel, true, 'Hardcover', edition => { edition.identifier = 'invented'; });
-  invalidEdition(sequel, true, 'EBook', edition => { edition['@id'] = 'https://example.com/ebook'; });
+  invalidEdition(index, 'homepage', 'Paperback', edition => { edition.url = 'https://www.amazon.com/dp/B0HXM2VKH4'; });
+  invalidEdition(index, 'homepage', 'Hardcover', edition => { delete edition.url; });
+  invalidEdition(index, 'homepage', 'Hardcover', edition => { edition.url = bookOneHardcoverAmazon; });
+  invalidEdition(index, 'homepage', 'EBook', edition => { edition.isbn = '9798849208596'; });
+  invalidEdition(preorder, 'preorder', 'Hardcover', edition => { edition.url = bookOneHardcoverBarnesNoble; });
+  invalidEdition(sequel, 'sequel', 'Paperback', edition => { edition.url = bookOneHardcoverAmazon; });
+  invalidEdition(sequel, 'sequel', 'Hardcover', edition => { edition.identifier = 'invented'; });
+  invalidEdition(sequel, 'sequel', 'EBook', edition => { edition['@id'] = 'https://example.com/ebook'; });
 });
 
 test('Book Two paperback release marker belongs only on the unlinked paperback status', async () => {
@@ -150,11 +160,11 @@ test('signed hardcover page is a sold-out notice with no order form', async () =
     assert.ok(section.includes(path));
     assert.ok((await readFile(new URL(`../${path}`, import.meta.url))).length > 0);
   }
-  const anchors = [...(html + await read('index.html')).matchAll(/<a\b[^>]*>/gi)].map(match => match[0]);
+  const anchors = [...html.matchAll(/<a\b[^>]*>/gi)].map(match => match[0]);
   const externalLinks = anchors.map(tag => attr(tag, 'href')).filter(href => /^https?:/i.test(href ?? ''));
-  assert.ok(externalLinks.every(href => href === 'https://www.wsaz.com/2022/11/07/bookmark-monday-dog-named-frog/' || new URL(href).origin === 'https://www.amazon.com'), 'no other new external links');
+  assert.ok(externalLinks.every(approvedAmazonHref), 'preorder external links must use approved Amazon destinations');
   assert.doesNotMatch(html, /Get the special hardcover edition/);
-  assert.ok(bookSchemaMatches(html), 'Book One schema must describe all three editions');
+  assert.ok(bookSchemaMatches(html, 'preorder'), 'preorder schema must retain the Amazon hardcover URL');
 });
 
 test('retired public game route remains a no-index redirect while source is retained', async () => {

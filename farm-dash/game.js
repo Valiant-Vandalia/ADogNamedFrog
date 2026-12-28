@@ -9,11 +9,46 @@ function artPathRC(src){
  return /^(?:stride\.webp|frog-run\.png|parts\/(?:frog|blaze)(?:-clean|\d)?\.webp|wardrobe16\/(?:sheet-[03]|frog-07-0|(?:frog|tortoise)-\d{2}-thumb)\.webp)$/.test(src)?src+'?art=rc1':src
 }
 const art={};
-async function loadImage11(src,im=new Image()){
+// Share both the decoded surface and in-flight work. The deadline begins
+// at dispatch, never while waiting behind other images on a slow connection.
+const imageBank11=new Map(),imageQueue11=[];
+let activeImages11=0;
+function imageEntry11(src){
+ const url=new URL(artPathRC(src),document.baseURI).href;
+ if(!imageBank11.has(url))imageBank11.set(url,{url,im:new Image(),status:'idle',priority:0});
+ return imageBank11.get(url)
+}
+function pumpImages11(){
+ while(activeImages11<6&&imageQueue11.length){
+  const entry=imageQueue11.shift();
+  entry.status='loading';activeImages11++;
+  decodeImage11(entry.url,entry.im).then(im=>{
+   entry.status='ready';entry.resolve(im)
+  },error=>{
+   entry.status='failed';entry.reject(error)
+  }).finally(()=>{
+   activeImages11--;pumpImages11()
+  })
+ }
+}
+function loadImage11(src,priority=0){
+ const entry=imageEntry11(src);
+ if(entry.status==='idle'||entry.status==='failed'){
+  entry.status='queued';entry.priority=priority;
+  entry.promise=new Promise((resolve,reject)=>{entry.resolve=resolve;entry.reject=reject});
+  imageQueue11.push(entry)
+ }
+ if(entry.status==='queued'){
+  entry.priority=Math.max(entry.priority,priority);
+  imageQueue11.sort((a,b)=>b.priority-a.priority);pumpImages11()
+ }
+ return entry.promise
+}
+async function decodeImage11(src,im){
  // A request can remain pending indefinitely without dispatching an error.
  // Bound decode as well as transport. Rapid errors may use the remaining time
  // to retry, while a stalled server cannot hold the farm or course gate open.
- const deadline=performance.now()+5600;
+ const deadline=performance.now()+12000;
  for(let attempt=0;attempt<3;attempt++){
   const remaining=deadline-performance.now();if(remaining<=0)break;
   let timer;
@@ -38,30 +73,23 @@ function assetNotice11(fatal=false){
  $('assetMessage11').textContent=fatal?'A required game illustration could not load. Check your connection and retry.':'Some illustrations could not load. You can keep playing or retry the download.';
  $('assetDismiss11').hidden=fatal
 }
-function emptyArt11(){let c=document.createElement('canvas');c.width=c.height=2;c.naturalWidth=c.naturalHeight=2;return c}
-// The farm must be interactive before downloading background race paintings.
-let fetchCourses20;
-const runnerPlatesRC=['frog-run','blaze-run','spring','stride'],failedPlatesRC=new Set();
-const courseGate20=new Promise(resolve=>{fetchCourses20=resolve});
-const loaded=Promise.all(['spring','glide','perch','stride','track','woods','pond','garden','orchard','finish','pad','pool','carrot','pile','maple','road','ribbon','rail','post','coin','hay','crate','log','blaze-run','frog-run','frog-worried','baby','pig','duck','hen','rooster','judge','basket','apple','puddle','tortoise','pond-frog-jump','moon','meadow','mud','fence','hollow','crossing'].map(id=>{
- const src=id+(id.includes('-')&&id!=='pond-frog-jump'?'.png':'.webp');
- const im=art[id]=new Image();
- const immediate=['spring','glide','perch','stride','frog-run','blaze-run','maple','coin','pad','tortoise'].includes(id);
- const load=()=>loadImage11(artPathRC(src),im);
- return (immediate?load():courseGate20.then(load)).catch(()=>{
-  if(id==='coin')throw Error(src);
-  if(runnerPlatesRC.includes(id))failedPlatesRC.add(id);
-  art[id]=emptyArt11();assetNotice11()
- })
-})).then(()=>{
- // If the normal fallback painting itself timed out, reuse a fully decoded
- // one from this course set. All foreground art and collision data stay put.
- if(!hasArt23('track')){
-  const substitute=backgrounds.find(hasArt23);
-  if(!substitute)throw Error('No race background could be loaded');
-  art.track=art[substitute]
- }
-});
+const runnerPlatesRC=['frog-run','blaze-run','spring','stride'];
+const courseArt11=['track','woods','pond','garden','orchard','finish','moon','meadow','mud','fence','hollow','crossing',
+ 'pad','pool','carrot','pile','maple','road','ribbon','rail','post','coin','hay','crate','log','baby','pig','duck',
+ 'hen','rooster','judge','basket','apple','puddle','tortoise','pond-frog-jump'];
+const artSource11=id=>id+(id.includes('-')&&id!=='pond-frog-jump'?'.png':'.webp');
+for(const id of [...courseArt11,...runnerPlatesRC,'glide','perch','frog-worried']){
+ art[id]=imageEntry11(artSource11(id)).im
+}
+// Practice and relay use mission 10's only section (zone 0). The wide bale
+// is drawn with the hay texture, the finish ribbon is drawn procedurally.
+// Other modes have forks or changing routes, so load the full course set.
+function coursePlan11(short){
+ const optional=['pig','duck','hen','rooster','judge','pond-frog-jump','maple','log','crate','ribbon'];
+ const list=short?['track','road','coin','hay','rooster']:courseArt11;
+ return {required:list.filter(id=>!optional.includes(id)).map(artSource11),
+  optional:list.filter(id=>optional.includes(id)).map(artSource11)}
+}
 let W,H,ground,px,ratio,state='home',g,frame=0,last=0,ac,muted=false,best=0,backTo,ready=false;
 try{best=Number(localStorage.getItem('frogBestV1'))||0;muted=localStorage.getItem('frogMute')==='1'}catch{}
 // Only the device mute preference lives outside the current farm snapshot.
@@ -220,7 +248,7 @@ function finishRecord(){
  records.entries[k]=r;saveRecords();return improve
 }
 function renderHome(){
- if(!$('roster5'))return;
+ if(window.cover21||!$('roster5'))return;
  let i=cast.indexOf(profile.runner);
  $('roster5').innerHTML=cast.map((n,k)=>'<button class="runner5 '+(available(k)?'':'lock5')+'" id="homePet'+k+'" aria-pressed="'+(i===k)+'" aria-label="'+n+(available(k)?'':' locked, view goals')+'"><img src="'+avatar(n)+'" alt=""><span>'+n+'</span>'+(available(k)?'':'<small>◆</small>')+'</button>').join('');
  cast.forEach((n,k)=>{$('homePet'+k).onclick=()=>{if(!available(k)){click();runners(k);return}profile.runner=n;save();unlock();sample(k,1.04);voice('jump',k);renderHome()}});
@@ -266,7 +294,8 @@ function theme(){
  return ['sounds/music-race-10','woods','pond','sounds/porch','autumn','sounds/music-race-10','pond','sounds/store','sounds/reel','sounds/dusk','sounds/dusk','hill'][id]
 }
 // The title and the farm use one persistent element. Replacing src would restart the theme.
-let cue='sounds/music-farm-10',mixTimer=0;
+const musicTrack11=()=>music.getAttribute('src')?.replace(/\.mp3(?:\?.*)?$/,'');
+let cue=musicTrack11(),mixTimer=0;
 if(window.cover21)muted=window.cover21.quiet;
 let needTap=false;
 function titleActive(){return !window.pauseMenu23&&['cover','home','menu','runners'].includes(state)}
@@ -280,6 +309,7 @@ function titleMusic(){
  if(!engaged20||!titleActive())return;
  clearInterval(mixTimer);
  music.playbackRate=1;music.loop=true;
+ cue=musicTrack11();
  if(cue!=='sounds/music-farm-10'){cue='sounds/music-farm-10';music.src=cue+'.mp3'}
  if(muted||!v.volume||document.hidden){music.pause();return}
  music.volume=v.volume*.004;
@@ -295,15 +325,36 @@ function wakeTitle(e){
  if(titleActive()&&music.paused&&!muted)titleMusic()
 }
 for(const ev of ['click','keydown','touchend'])document.addEventListener(ev,wakeTitle,true);
-document.addEventListener('visibilitychange',()=>{if(document.hidden){clearInterval(mixTimer);music.pause()}else if(titleActive())titleMusic()});
+function silenceGame11(){
+ clearInterval(mixTimer);music.pause();$('author').pause();
+ stopEffects11();window.cover21?.silenceBark?.()
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)silenceGame11();else if(titleActive())titleMusic()});
 $('author').onplaying=()=>{if(titleActive())music.volume=v.volume*.0007};
 $('author').onended=()=>{if(titleActive())music.volume=v.volume*.004};
 const samples={};
+// Stop pending sounds as well as active sources. Suspending the context
+// alone would replay queued hoofbeats and coin effects on the next Resume.
+const playingFX11=new Set();
+let soundEpoch11=0;
+function scheduleFX11(src){
+ playingFX11.add(src);
+ src.addEventListener('ended',()=>playingFX11.delete(src),{once:true})
+}
+function stopEffects11(){
+ ++soundEpoch11;
+ for(const src of playingFX11){try{src.stop();src.disconnect()}catch{}}
+ playingFX11.clear()
+}
+function canSound11(){
+ return !muted&&p.fx&&!document.hidden&&!window.pauseMenu23&&state!=='paused'
+}
 function sample(i,rate=1){
- if(muted||!ac||!ac.decodeAudioData||!p.fx)return;
+ if(!canSound11()||!ac?.decodeAudioData)return;
+ const epoch=soundEpoch11;
  let name=['woof','zip','croak','clop'][i];
- if(!samples[name])samples[name]=fetch(name+'.mp3').then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b)).catch(()=>null);
- samples[name].then(buffer=>{if(muted||!buffer||ac.state!=='running')return;let src=ac.createBufferSource(),gain=ac.createGain();src.buffer=buffer;src.playbackRate.value=rate;gain.gain.value=p.fx*.0036;src.connect(gain);gain.connect(ac.destination);src.start()})
+ if(!samples[name])samples[name]=fetch(name+'.mp3').then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b)).catch(()=>{delete samples[name];return null});
+ samples[name].then(buffer=>{if(epoch!==soundEpoch11||!canSound11()||!buffer||ac.state!=='running')return;let src=ac.createBufferSource(),gain=ac.createGain();src.buffer=buffer;src.playbackRate.value=rate;gain.gain.value=p.fx*.0036;src.connect(gain);gain.connect(ac.destination);scheduleFX11(src);src.start()})
 }
 function pulse(n){if(p.rumble&&navigator.vibrate)try{navigator.vibrate(n)}catch{}}
 function voice(event,i=cast.indexOf(g?.runner||profile.runner),detune=rand(.985,1.015)){
@@ -327,10 +378,12 @@ function voice(event,i=cast.indexOf(g?.runner||profile.runner),detune=rand(.985,
 }
 function scoreMusic(){
  clearInterval(mixTimer);
+ cue=musicTrack11();
  if(titleActive()&&!muted){titleMusic();return}
  if(!g||state!=='run'||muted||!v.volume||document.hidden){music.pause();return}
  const next=g.side!=null?'secret':mode==='step'?'sounds/dusk':mode==='cup'?'sounds/music-race-10':theme();
  function fade(){
+  if(state!=='run'||window.pauseMenu23||document.hidden||muted||!v.volume)return;
   if(next!==cue){cue=next;music.src=next+'.mp3';music.volume=.01}
   music.loop=true;if(music.paused)music.play().catch(()=>{});
   mixTimer=setInterval(()=>{const target=v.volume*(g&&g.frenzy?.006:.005);music.volume=Math.min(target,music.volume+.036);if(music.volume>=target||state!=='run')clearInterval(mixTimer)},55)
@@ -396,7 +449,12 @@ function size(){
  const bw=Math.max(1,Math.round(w*ratio)),bh=Math.max(1,Math.round(h*ratio));
  if(canvas.width!==bw)canvas.width=bw;
  if(canvas.height!==bh)canvas.height=bh;
- W=Math.max(650,600*w/h);H=W*h/w;ground=Math.round(H*(H>850?.763:.835));px=Math.min(W*.226,300);
+ // Pull the portrait camera back without changing the simulation, collision
+ // radii or animation. Keep the full stride visible at the left edge.
+ const narrow=clamp((1.32-w/h)/.56,0,1);
+ W=Math.max(650+140*narrow,600*w/h);H=W*h/w;
+ ground=Math.round(H*(H>850?.763:.835));px=Math.min(W*.226,300)-35*narrow;
+ if(w<=h)ground=Math.min(ground,H-(78+Math.max(0,parseFloat(getComputedStyle($('app')).getPropertyValue('--insetBottom25'))||0))*H/h);
  // Keep even the farthest visible hazard above the 45 px touch buttons.
  // Project the bottom inset into course coordinates only when resizing.
  if(w>h&&h<=555){
@@ -405,18 +463,19 @@ function size(){
  }
  ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);if(g&&ready)draw()
 }
-function unlock(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(!muted&&(ac.state==='suspended'||ac.state==='interrupted'))ac.resume()?.catch?.(()=>{})}catch{}}
+function unlock(){try{ac=ac||window.cover21?.audioContext||new (window.AudioContext||window.webkitAudioContext)();if(!muted&&!document.hidden&&(ac.state==='suspended'||ac.state==='interrupted'))ac.resume()?.catch?.(()=>{})}catch{}}
 function soundState(){
- needTap=false;if(muted){$('author').pause();window.cover21?.silenceBark?.();if(ac?.state==='running')ac.suspend?.()?.catch?.(()=>{})}
+ needTap=false;if(muted){silenceGame11();if(ac?.state==='running')ac.suspend?.()?.catch?.(()=>{})}
+ else if(!p.fx)stopEffects11();
  $('sound').innerHTML=svg(muted?'muted':'speaker');$('sound').setAttribute('aria-label',muted?'Turn sound on':'Mute sound');
  scoreMusic()
 }
 let activeSound=0;function effect(f,end,time,volume=.07,wave='sine',delay=0){
- if(muted||!ac||ac.state!=='running'||!p.fx)return;if(activeSound>=(volume<.04?8:14))return;volume*=p.fx/100;activeSound++;
+ if(!canSound11()||ac?.state!=='running')return;if(activeSound>=(volume<.04?8:14))return;volume*=p.fx/100;activeSound++;
  let t=ac.currentTime+delay,o=ac.createOscillator(),a=ac.createGain();o.type=wave;
  o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(end,t+time);
  a.gain.setValueAtTime(.0001,t);a.gain.exponentialRampToValueAtTime(volume,t+.009);a.gain.exponentialRampToValueAtTime(.0001,t+time);
- o.connect(a);a.connect(ac.destination);o.onended=()=>{activeSound=Math.max(0,activeSound-1);try{o.disconnect();a.disconnect()}catch{}};o.start(t);o.stop(t+time+.01)
+ o.connect(a);a.connect(ac.destination);scheduleFX11(o);o.onended=()=>{activeSound=Math.max(0,activeSound-1);try{o.disconnect();a.disconnect()}catch{}};o.start(t);o.stop(t+time+.01)
 }
 function click(){unlock();effect(430,740,.1)}
 function mute(){muted=!muted;remember('frogMute',+muted);soundState();if(!muted)click()}
@@ -544,7 +603,7 @@ function end(){
  music.playbackRate=1;state='over';$('raceLine').hidden=true;$('fork').hidden=true;clearInterval(mixTimer);remember('frogBestV1',best);music.pause();$('hold').hidden=$('tip').hidden=$('toast').hidden=$('dash').hidden=true;
  if(g.played23===false)return;
  const {title,result,pic,note,n}=g.scorecard24;
- if(g.goalMet23&&!(mode==='trial'&&g.nonRanked&&runKind6==='relay')){voice('win');if(!muted){cue='win';music.src='win.mp3';music.loop=false;music.volume=v.volume*.005;music.play().catch(()=>{})}}
+ if(g.goalMet23&&!(mode==='trial'&&g.nonRanked&&runKind6==='relay')){voice('win');if(!muted&&v.volume&&!document.hidden){cue='win';music.src='win.mp3';music.loop=false;music.volume=v.volume*.005;music.play().catch(()=>{})}}
  let rewards=g.prizes.map(p=>'<b class="prize">'+p+'</b>').join('')+(n>0?'<button class="earned" id="newCards">Art gallery  +'+n+' →</button>':'');
  if(rewards){
   const label=[g.prizes.length?g.prizes.length+' new ribbon'+(g.prizes.length===1?'':'s'):'',n>0?n+' new picture'+(n===1?'':'s'):''].filter(Boolean).join(' · ');
@@ -701,7 +760,7 @@ function canRematch07(previous){
   previous.runner===profile.runner&&previous.played23&&!previous.assisted&&!v.gentle&&Math.floor(previous.m)>0
 }
 function start(previous07){
- if(!ready){loaded.then(()=>{if(state!=='run')start()}).catch(()=>{});return}const again17=state==='over';
+ if(!ready)return;const again17=state==='over';
  // Restart from the pause confirmation keeps the original finish as
  // the target. The unfinished attempt has neither a score nor a new rival.
  const restart=previous07&&previous07===g&&state==='menu'&&mode==='run'&&
@@ -836,7 +895,13 @@ function sign(){
  if(!o.signaled){o.lead9=x;o.signaled=true;voice('path');pulse(12)}
  g.fork=o;btn.hidden=false;
  let key=o.gate+':'+!!o.chosen;
- if(btn.dataset.key!==key){btn.dataset.key=key;btn.innerHTML='<img src="'+trinkets[o.gate]+'.webp" alt=""><span><small>'+(o.chosen?'Upper path · tap to cancel':'Secret trail · tap to take')+'</small>'+sideNames[o.gate]+'</span><b>'+(o.chosen?'✓':'↗')+'</b><i></i>';btn.setAttribute('aria-pressed',!!o.chosen)}
+ if(btn.dataset.key!==key){
+  btn.dataset.key=key;
+  const mark=o.chosen?'M4 12l5 5L20 6':'M5 19 19 5M6 5h13v13';
+  btn.innerHTML='<img src="'+trinkets[o.gate]+'.webp" alt=""><span><small>'+(o.chosen?'Upper path · tap to cancel':'Secret trail · tap to take')+'</small>'+sideNames[o.gate]+'</span>'+
+   '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+mark+'" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/></svg><i></i>';
+  btn.setAttribute('aria-pressed',!!o.chosen)
+ }
  btn.style.setProperty('--left',clamp(x/Math.max(1,o.lead9||x)*100,0,100)+'%')
 }
 function selectPath(){
@@ -1962,7 +2027,10 @@ let heldAt=0,keyJumpAt10=0,jumpPointer11=null,jumpKey23=null,ownsRelease07=false
 function clearJump23(){jumpPointer11=jumpKey23=null;keyJumpAt10=heldAt=0;ownsRelease07=false}
 function bindJump23(surface){
  surface.addEventListener('pointerdown',e=>{
-  if(state!=='run'||e.button!==0||jumpPointer11!==null||jumpKey23!==null||e.isPrimary===false)return;
+  if(state!=='run'||e.button!==0||jumpPointer11!==null||jumpKey23!==null)return;
+  // A second thumb may use Jump while holding Dash. Keep extra contacts
+  // on the larger canvas from turning a stray touch into a jump.
+  if(!e.isPrimary&&(surface===canvas||e.pointerType!=='touch'))return;
   e.preventDefault();jumpPointer11=e.pointerId;heldAt=performance.now();
   try{surface.setPointerCapture(e.pointerId)}catch{}
   ownsRelease07=jump(false,e)===true
@@ -2011,18 +2079,25 @@ addEventListener('keydown',e=>{
 canvas.addEventListener('contextrestored',size);
 addEventListener('resize',size);addEventListener('blur',()=>pause());
 document.addEventListener('visibilitychange',()=>{if(document.hidden)sleepGameRC();else resumeFinishRC()});
-addEventListener('pagehide',()=>{sleepGameRC();pause();music.pause();window.cover21?.silenceBark?.()});
-addEventListener('pageshow',()=>{resumeFinishRC();if(titleActive())titleMusic()});
-$('runner').onclick=()=>{click();runners()};$('dash').onclick=power;
+addEventListener('pagehide',()=>{sleepGameRC();pause();silenceGame11()});
+// A late initial pageshow can arrive after Play. Restore the title
+// soundtrack only when returning from the browser's page cache.
+addEventListener('pageshow',event=>{resumeFinishRC();if(event.persisted&&titleActive())titleMusic()});
+$('runner').onclick=()=>{click();runners()};
+// Multi-touch gestures do not reliably produce a compatibility click.
+$('dash').addEventListener('pointerdown',e=>{
+ if(e.pointerType==='touch'&&e.button===0&&!$('dash').disabled){e.preventDefault();power()}
+});
+$('dash').onclick=e=>{if(e.detail===0||e.pointerType!=='touch')power()};
 link('modes',modes);link('album',journal);link('settings',settings);reduced=v.calm;
 // Private Sites requires fresh access checks on every request. Do not try to
 // precache hundreds of files there, even if an older worker controls this tab.
 window.onlineOnlyRC=globalThis.location?.hostname?.endsWith('.chatgpt.site')===true;
-if(!window.onlineOnlyRC&&'serviceWorker' in navigator&&location.protocol==='https:')loaded.then(()=>{
+if(!window.onlineOnlyRC&&'serviceWorker' in navigator&&window.isSecureContext){
  const register=()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{});
  if(window.requestIdleCallback)window.requestIdleCallback(register,{timeout:4000});else setTimeout(register,900)
-}).catch(()=>{});
-size();home();loaded.then(()=>{ready=true;$('start').disabled=false}).catch(()=>{assetNotice11(true);$('start').disabled=true});
+}
+size();home();$('start').disabled=false;
 $('assetRetry11').onclick=()=>location.reload();$('assetDismiss11').onclick=()=>{$('assetNotice11').hidden=true};
 
 addEventListener('keyup',e=>{

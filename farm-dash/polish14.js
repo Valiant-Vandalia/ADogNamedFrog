@@ -3,8 +3,8 @@
 window.installFarmPolish14=function(bridge){
  const make=(tag,id,html='')=>{const el=document.createElement(tag);el.id=id;el.innerHTML=html;return el};
  const data=bridge.data,narr=bridge.narr;
- const wood=new Image();wood.src='world/mesh-hd/house-boards.webp';
- const straw=new Image();straw.src='hay.webp';
+ const wood=imageEntry11('world/mesh-hd/house-boards.webp').im;
+ const straw=art.hay;
  function path(c,points){
   c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath()
  }
@@ -84,7 +84,7 @@ window.installFarmPolish14=function(bridge){
   // Optional trail signs may stay up for several seconds. Keep safety cues
   // visible during that interval, including pad instructions at Lily Pond.
   if(!c||(!$('fork').hidden&&c.type!=='hazard'&&c.kind!=='pad')){if(!coach.hidden)coach.hidden=true;lastCue='';return}
-  if(c.type==='hazard'&&runKind6==='practice'&&!g.practiceClear23&&c.action!=='Protected')c.effect=g.pages7?'Jump over one obstacle':'Clear one jump for your first page';
+  if(c.type==='hazard'&&runKind6==='practice'&&!g.practiceClear23&&c.action!=='Protected')c.effect=data().claims.practice?'Jump over one bale':'Clear a bale and finish for +20 coins';
   if(c.highArc25&&(c.action==='Get ready'||c.action==='Jump'))c.effect='Hold Jump for the high coins';
   if(mode==='cup'&&g.m>=1100&&c.type==='hazard')c.effect='';
   if(c?.kind==='carrot'&&!c.high24&&powerAllowed24())c.effect=g.hp<3?'+1 heart':g.boost?'Power active':g.charge>=12?'Power full':'+'+Math.min(6,12-g.charge)+' power';
@@ -123,7 +123,6 @@ window.installFarmPolish14=function(bridge){
   const box=make('label','coachSetting14','<span>Trail guidance</span><input type="checkbox" '+(data().coach14!==false?'checked':'')+'>');
   $('panel').querySelector('#prefs8')?.before(box);
   box.querySelector('input').onchange=e=>{data().coach14=e.target.checked;queue6();if(!e.target.checked)coach.hidden=true}
-  const edition=$('edition13');if(edition)edition.textContent='Alpha 1'
  };
  // Add a seekable page player while retaining the original page audio,
  // artwork, progression and movie. The range activates after Listen loads it.

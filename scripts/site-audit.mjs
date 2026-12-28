@@ -173,12 +173,12 @@ async function auditLocal() {
 
   record('robots:sitemap', /Sitemap: https:\/\/adognamedfrog\.com\/sitemap\.xml/.test(robots), 'absolute sitemap URL');
   const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
-  const bookRoutes = ['/', '/preorder.html', '/big-barnyard-race.html'];
-  record('sitemap:public-pages', (sitemap.match(/<loc>/g) ?? []).length === bookRoutes.length && sitemapUrls.length === bookRoutes.length && bookRoutes.every(path => sitemapUrls.includes(`https://adognamedfrog.com${path}`)) && !/game\.html|frog-quest/i.test(sitemap), 'homepage, preorder, and sequel URLs only');
+  const publicRoutes = ['/', '/preorder.html', '/big-barnyard-race.html', '/farm-dash/'];
+  record('sitemap:public-pages', (sitemap.match(/<loc>/g) ?? []).length === publicRoutes.length && sitemapUrls.length === publicRoutes.length && publicRoutes.every(path => sitemapUrls.includes(`https://adognamedfrog.com${path}`)) && !/game\.html|frog-quest/i.test(sitemap), 'canonical book pages and the playable Farm Dash route');
   record('404:root-link', /<a href="\/">Return home<\/a>/.test(await readText('404.html')), 'nested missing pages return to the homepage');
   record(
     'publish:allowlist',
-    publishFiles.filter(path => !path.startsWith('farm-dash/')).length === 26 && ['preorder.html', 'big-barnyard-race.html', 'assets/big-barnyard-race-cover.webp', 'frog-tune.js', 'assets/preorder-art/portrait-frog.svg', 'assets/preorder-art/sunny-valley-backdrop.svg'].every(path => publishFiles.includes(path)) && !publishFiles.some(path => /(?:^|\/)(?:tests|scripts|vendor|production|game)(?:\/|$)|frog-quest|GAME_PROGRESS|WEEKLY_SITE_WORKFLOW/i.test(path)),
+    publishFiles.filter(path => !path.startsWith('farm-dash/')).length === 33 && ['assets/farm-dash-gameplay.webp', 'assets/farm-dash-gameplay-640.webp', 'assets/farm-dash-gameplay.mp4', 'preorder.html', 'big-barnyard-race.html', 'assets/big-barnyard-race-cover.webp', 'frog-tune.js', 'assets/preorder-art/hardcover-sunlit-tray.webp', 'assets/preorder-art/hardcover-cover.webp', 'assets/preorder-art/hardcover-blue-spine.webp', 'assets/preorder-art/hardcover-gold-lettering.webp', 'assets/preorder-art/portrait-frog.svg', 'assets/preorder-art/sunny-valley-backdrop.svg'].every(path => publishFiles.includes(path)) && !publishFiles.some(path => /(?:^|\/)(?:tests|scripts|vendor|production|game)(?:\/|$)|frog-quest|GAME_PROGRESS|WEEKLY_SITE_WORKFLOW/i.test(path)),
     `${publishFiles.length} explicit production files; internal source excluded`
   );
   for (const [check, ok] of Object.entries(farmDashChecks(publishFiles))) {
@@ -251,7 +251,12 @@ async function auditLive() {
       record(`live:${route}`, response.status === 200, `HTTP ${response.status}`);
       if (route === '/') {
         record('live:homepage-no-retired-game', !/Frog(?:'|’)?s Quest|game\.html|frog-quest|fishing game/i.test(body), 'no retired game promotion');
-        record('live:homepage-farm-dash', body.includes('href="farm-dash/"'), 'game link present');
+        record('live:homepage-farm-dash', body.includes('href="/farm-dash/"'), 'game link present');
+      }
+      if (route === '/farm-dash/') {
+        record('live:game-search', body.includes('name="farm-release" content="farm-dash-storybook"') &&
+          body.includes('rel="canonical" href="https://adognamedfrog.com/farm-dash/"') &&
+          !/noindex/i.test(body + (response.headers.get('x-robots-tag') ?? '')), 'playable game is indexable');
       }
       if (route === '/game.html') record('live:game-noindex', /noindex, nofollow, noarchive/.test(body), 'retired route remains no-index');
     } catch (error) {
@@ -269,7 +274,7 @@ async function auditLive() {
     }
   }
 
-  for (const route of ['/index.html', '/preorder.html', '/big-barnyard-race.html', '/assets/big-barnyard-race-cover.webp', '/frog-tune.js', '/styles.css', '/script.js',
+  for (const route of ['/assets/farm-dash-gameplay.webp', '/assets/farm-dash-gameplay-640.webp', '/assets/farm-dash-gameplay.mp4', '/sitemap.xml', '/index.html', '/preorder.html', '/big-barnyard-race.html', '/assets/big-barnyard-race-cover.webp', '/frog-tune.js', '/styles.css', '/script.js',
     '/farm-dash/index.html', '/farm-dash/sw.js', '/farm-dash/game.js', '/farm-dash/manifest.webmanifest', '/farm-dash/story/04.webp', '/farm-dash/story/4.mp3']) {
     try {
       const [local, response] = await Promise.all([readFile(resolve(root, route.slice(1))), fetch(`${base}${route}`)]);

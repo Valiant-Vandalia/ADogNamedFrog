@@ -29,9 +29,9 @@ test('homepage keeps each book’s purchase paths in its own module', async () =
     assert.ok(ok, check);
   }
   const hero = html.match(/<section class="series-hero"[\s\S]*?<\/section>/)[0];
-  assert.deepEqual([...hero.matchAll(/href="([^"]+)"/g)].map(match => match[1]), ['#books', 'farm-dash/']);
-  const play = hero.match(/<a [^>]*href="farm-dash\/"[^>]*>([\s\S]*?)<\/a>/)[1];
-  assert.match(play, /<span>Play Frog’s Farm Dash<\/span>\s*<small>Alpha 1<\/small>/);
+  assert.deepEqual([...hero.matchAll(/href="([^"]+)"/g)].map(match => match[1]), ['#books', '/farm-dash/']);
+  const play = hero.match(/<a [^>]*href="\/farm-dash\/"[^>]*>([\s\S]*?)<\/a>/)[1];
+  assert.match(play, /<span>Play <span class="dash-name">Frog’s <\/span>Farm Dash<\/span>\s*$/);
   assert.match(play, /<svg [^>]*aria-hidden="true"/);
   const finalCta = html.match(/<section class="final-cta"[\s\S]*?<\/section>/)[0];
   assert.deepEqual([...finalCta.matchAll(/href="([^"]+)"/g)].map(match => match[1]), ['#book-one', '#big-barnyard-race']);
@@ -162,7 +162,7 @@ test('signed hardcover page is a sold-out notice with no order form', async () =
   assert.match(section, /<button\b[^>]*id="farm-tune-toggle"[^>]*aria-pressed="false"/);
   assert.match(html, /<script src="frog-tune.js" defer><\/script>/);
   assert.ok((await read('frog-tune.js')).length > 0);
-  for (const path of ['assets/preorder-art/portrait-frog.svg', 'assets/preorder-art/sunny-valley-backdrop.svg']) {
+  for (const path of ['assets/preorder-art/hardcover-sunlit-tray.webp', 'assets/preorder-art/hardcover-cover.webp', 'assets/preorder-art/hardcover-blue-spine.webp', 'assets/preorder-art/hardcover-gold-lettering.webp', 'assets/preorder-art/portrait-frog.svg', 'assets/preorder-art/sunny-valley-backdrop.svg']) {
     assert.ok(section.includes(path));
     assert.ok((await readFile(new URL(`../${path}`, import.meta.url))).length > 0);
   }
@@ -184,7 +184,7 @@ test('retired public game route remains a no-index redirect while source is reta
   assert.match(source, /sunny-valley-map\.mjs/, 'retained game source should remain present');
 });
 
-test('search-engine control files expose only the homepage, preorder, and sequel pages', async () => {
+test('search-engine control files expose the book pages and the canonical playable game', async () => {
   const [robots, sitemap] = await Promise.all([read('robots.txt'), read('sitemap.xml')]);
   assert.match(robots, /User-agent: \*/);
   assert.match(robots, /Allow: \//);
@@ -192,7 +192,8 @@ test('search-engine control files expose only the homepage, preorder, and sequel
   assert.match(sitemap, /<loc>https:\/\/adognamedfrog\.com\/<\/loc>/);
   assert.match(sitemap, /<loc>https:\/\/adognamedfrog\.com\/preorder\.html<\/loc>/);
   assert.match(sitemap, /<loc>https:\/\/adognamedfrog\.com\/big-barnyard-race\.html<\/loc>/);
-  assert.equal((sitemap.match(/<loc>/g) ?? []).length, 3);
+  assert.match(sitemap, /<loc>https:\/\/adognamedfrog\.com\/farm-dash\/<\/loc>/);
+  assert.equal((sitemap.match(/<loc>/g) ?? []).length, 4);
   assert.doesNotMatch(sitemap, /game\.html|frog-quest/i);
 });
 
@@ -204,7 +205,7 @@ test('nested 404 pages return visitors to the site root', async () => {
 
 test('production artifact keeps the book site and Farm Dash on an explicit allowlist', async () => {
   const files = JSON.parse(await read('site-files.json'));
-  assert.equal(files.filter(path => !path.startsWith('farm-dash/')).length, 26);
+  assert.equal(files.filter(path => !path.startsWith('farm-dash/')).length, 33);
   for (const [check, ok] of Object.entries(farmDashChecks(files))) assert.ok(ok, check);
   for (const path of ['preorder.html', 'frog-tune.js', 'assets/preorder-art/portrait-frog.svg', 'assets/preorder-art/sunny-valley-backdrop.svg']) assert.ok(files.includes(path));
   assert.ok(files.includes('index.html'));
@@ -257,8 +258,8 @@ test('the opening illustration, book plates and full-page reader retain the orig
   assert.match(home, /class="book-art">\s*<img src="assets\/book-cover.jpg"/);
   for (const page of [home, sequel]) {
     assert.match(page, /class="book-art">\s*<img src="assets\/big-barnyard-race-cover.webp"/);
-    assert.match(page, /styles.css\?v=20261231b/);
-    assert.match(page, /script.js\?v=20261231b/);
+    assert.match(page, /styles.css\?v=20261231d/);
+    assert.match(page, /script.js\?v=20261231d/);
   }
   assert.deepEqual([...home.matchAll(/class="story-image"><img src="assets\/original-(\w+).webp"/g)].map(m => m[1]),
     ['family', 'pond', 'courage', 'name']);
@@ -290,7 +291,7 @@ test('Farm Dash keeps the opening pages local and requests earned media through 
   assert.match(reader, /FrogReader\.page\(n\)/);
   assert.match(reader, /FrogReader\.movie\(\)/);
   assert.doesNotMatch(reader, /Farm Note|OAI-Sites-Authorization|FARM_SOURCE/);
-  assert.match(index, /alpha1-storybook/);
+  assert.match(index, /name="farm-release" content="farm-dash-storybook"/);
   assert.doesNotMatch(worker + await game('v7.js'), /story\/(?:movie\.mp4|captions\.vtt)/);
   assert.match(index, /href="\.\.\/#books"/);
 });

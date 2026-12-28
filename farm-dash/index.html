@@ -1,10 +1,54 @@
 <!doctype html>
 <html lang="en"><head>
-<meta charset="utf-8"><meta name="farm-release" content="alpha1-storybook"><meta name="robots" content="noindex"><link rel="canonical" href="https://adognamedfrog.com/farm-dash/"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#283d2a"><title>Frog’s Farm Dash · The Big Barnyard Race · Alpha 1</title><meta name="description" content="Explore the illustrated farm, race, collect ribbons, and discover secret trails with Frog and his friends."><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">
-<link rel="icon" href="icon-192.png">
+<meta charset="utf-8">
+<meta name="farm-cache" content="frog-dash-build-bf462c718c201b83"><meta name="farm-release" content="farm-dash-storybook">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Frog’s Farm Dash | A Dog Named Frog Racing Game</title>
+<meta name="description" content="Play Frog’s Farm Dash in your browser. Jump over hay bales, collect paw coins and unlock narrated pages from A Dog Named Frog as you race across the farm.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://adognamedfrog.com/farm-dash/">
+<meta name="theme-color" content="#283d2a">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest?v=fd1">
+<link rel="preload" as="image" href="portrait.webp" media="not all and (min-aspect-ratio:4/5)" fetchpriority="high">
+<link rel="preload" as="image" href="scene.webp" media="(min-aspect-ratio:4/5)" fetchpriority="high">
+<link rel="preload" as="font" type="font/ttf" href="ui.ttf" crossorigin>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="A Dog Named Frog">
+<meta property="og:url" content="https://adognamedfrog.com/farm-dash/">
+<meta property="og:title" content="Play Frog’s Farm Dash">
+<meta property="og:description" content="Race with Frog, jump the hay bales and earn narrated pages from A Dog Named Frog.">
+<meta property="og:image" content="https://adognamedfrog.com/assets/farm-dash-gameplay.webp">
+<meta property="og:image:type" content="image/webp">
+<meta property="og:image:width" content="960">
+<meta property="og:image:height" content="540">
+<meta property="og:image:alt" content="Frog follows a trail of paw coins toward a hay bale beside the red barn.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Play Frog’s Farm Dash">
+<meta name="twitter:description" content="Race with Frog, jump the hay bales and earn narrated pages from A Dog Named Frog.">
+<meta name="twitter:image" content="https://adognamedfrog.com/assets/farm-dash-gameplay.webp">
+<meta name="twitter:image:alt" content="Frog follows a trail of paw coins toward a hay bale beside the red barn.">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoGame",
+  "@id": "https://adognamedfrog.com/farm-dash/#game",
+  "name": "Frog’s Farm Dash",
+  "url": "https://adognamedfrog.com/farm-dash/",
+  "description": "Jump over hay bales, collect paw coins and unlock narrated pages from A Dog Named Frog as you race across the farm.",
+  "image": "https://adognamedfrog.com/assets/farm-dash-gameplay.webp",
+  "inLanguage": "en",
+  "genre": "Racing",
+  "gamePlatform": "Web browser",
+  "playMode": "https://schema.org/SinglePlayer",
+  "isAccessibleForFree": true,
+  "isBasedOn": "https://adognamedfrog.com/big-barnyard-race.html"
+}
+</script>
+<noscript><style>#cover21 #audio23{display:none}</style></noscript>
 <style>
-@font-face{font-family:Farm;src:url(ui.ttf)}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+@font-face{font-family:Farm;src:url(ui.ttf);font-display:swap}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 body,html{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;font-family:Farm,sans-serif;background:#70cbf2;color:#522805;touch-action:none}
 [hidden]{display:none!important}button{font:inherit;cursor:pointer;border:none;padding:0;display:inline-flex;justify-content:center;align-items:center;position:relative;transition:transform .15s,filter .15s;touch-action:manipulation;color:inherit}button:focus-visible{outline:4px solid #fff;outline-offset:5px}button:active{transform:translateY(4px) scale(.96)!important}button:hover{filter:brightness(1.08)}
 svg{width:1em;height:1em;display:block;flex:none;overflow:visible}#app,#title,canvas,#modal,.bar{position:absolute;inset:0;width:100%;height:100%}#app{isolation:isolate;overflow:hidden;--edge:clamp(14px,3vmin,36px);--btn:clamp(44px,7.5vmin,72px);--safeT:max(var(--edge),env(safe-area-inset-top));--safeR:max(var(--edge),env(safe-area-inset-right));--safeL:max(var(--edge),env(safe-area-inset-left))}
@@ -253,39 +297,77 @@ button:focus-visible{outline:3px solid #ffcc44;outline-offset:3px}
  #load24 button:focus-visible,#app #cancelTrail24:focus-visible{outline:3px solid #41769c;outline-offset:3px}
  #load24 #cancel24,#app #cancelTrail24{background:#fff9e4;color:#573418;border:1px solid #98713d}
  #app #cancelTrail24{margin:0 0 0 8px;pointer-events:auto}
- #cover21 .alpha24{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));font:650 13px/1.2 system-ui;color:#fff5cd;text-shadow:0 1px 1px #321809;background:#2f381ee8;border-radius:18px;padding:6px 11px;pointer-events:none}
- @media(max-aspect-ratio:4/5){#cover21 .alpha24{left:auto;right:max(12px,env(safe-area-inset-right));bottom:auto;top:max(16px,env(safe-area-inset-top))}}
- </style><link rel="stylesheet" href="v6.css?v=alpha1book"><link rel="stylesheet" href="v7.css?v=alpha1book"><link rel="stylesheet" href="farm-world.css?v=alpha1book"><link rel="stylesheet" href="beta13.css?v=alpha1book"><link rel="stylesheet" href="polish14.css?v=alpha1book"><link rel="stylesheet" href="wardrobe15.css?v=alpha1book"><link rel="stylesheet" href="looks20.css?v=alpha1book"><link rel="stylesheet" href="edition20.css?v=alpha1book"><link rel="stylesheet" href="edition21.css?v=alpha1book"><link rel="stylesheet" href="edition23.css?v=alpha1book"><style>
- body #cover21 a.alpha24{pointer-events:auto;display:flex;gap:9px;align-items:center;min-height:44px;padding:0 13px;z-index:4;font-size:15px;border-radius:22px;text-decoration:none;box-shadow:0 1px 5px #38211055}
- body #cover21 a.alpha24 span{border-left:1px solid #ecdba273;padding-left:9px;font-size:12px;color:#ffdc80}
- body #cover21 a.alpha24:focus-visible{outline:3px solid #ffe293;outline-offset:2px}
+ </style><link rel="stylesheet" href="v6.css?v=fd1"><link rel="stylesheet" href="v7.css?v=fd1"><link rel="stylesheet" href="farm-world.css?v=fd1"><link rel="stylesheet" href="beta13.css?v=fd1"><link rel="stylesheet" href="polish14.css?v=fd1"><link rel="stylesheet" href="wardrobe15.css?v=fd1"><link rel="stylesheet" href="looks20.css?v=fd1"><link rel="stylesheet" href="edition20.css?v=fd1"><link rel="stylesheet" href="edition21.css?v=fd1"><link rel="stylesheet" href="edition23.css?v=fd1"><style>
+ #cover21 h1.mark22{margin:0;font:inherit;line-height:0}
+ #cover21 .mark22 svg{display:block}
+ #cover21 .books24{
+  position:absolute;z-index:4;left:max(18px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));
+  display:inline-flex;align-items:center;justify-content:center;min-height:46px;gap:6px;padding:0 16px 0 12px;
+  color:#fff7da;background:#2c4b2f;border:2px solid #522e16;border-radius:24px;font:16px Farm,sans-serif;
+  box-shadow:inset 0 0 0 2px #ffd884,0 3px 0 #512b16,0 6px 13px #502c1959;
+  text-decoration:none;touch-action:manipulation
+ }
+ #cover21 .books24 svg{display:block;width:17px;height:17px;color:#ffdb81}
+ #cover21 .books24:hover{filter:brightness(1.1)}
+ #cover21 .books24:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 7px #183d39}
+ #cover21 .gameFallback{
+  position:fixed;left:50%;bottom:max(9px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;
+  width:min(94vw,440px);max-height:calc(100svh - 76px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  padding:16px 20px;overflow:auto;touch-action:pan-y;border-radius:18px;
+  font:600 16px/1.4 system-ui;text-align:center;background:#fff7df;color:#27452c;box-shadow:0 4px 14px #39200e55
+ }
+ #cover21 .gameFallback p{margin:0 0 10px}
+ #cover21 .gameFallback a{display:inline-flex;align-items:center;min-height:44px;color:#184730}
+ @media(min-aspect-ratio:4/5){#cover21 .gameFallback{left:auto;right:max(10px,env(safe-area-inset-right));transform:none;width:min(72vw,430px)}}
  #read7 [hidden]{display:none!important}
- @media(max-aspect-ratio:799/1000){
-   body #cover21 a.alpha24{top:max(10px,env(safe-area-inset-top));bottom:auto}
+ @media not all and (min-aspect-ratio:4/5){
+   #cover21 .books24{top:max(10px,env(safe-area-inset-top));bottom:auto;left:auto;right:max(12px,env(safe-area-inset-right))}
    body #cover21 .mark22{top:calc(max(10px,env(safe-area-inset-top)) + 54px);width:min(83vw,41svh)}
  }
- @media(max-height:450px) and (min-aspect-ratio:4/5){body #cover21 a.alpha24{left:max(10px,env(safe-area-inset-left));bottom:max(7px,env(safe-area-inset-bottom));padding:0 10px}body #cover21 a.alpha24 span{display:none}}
+ @media(max-height:450px) and (min-aspect-ratio:4/5){#cover21 .books24{left:max(12px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom))}}
+ /* Keep the right-side controls clear of Frog’s face on tall tablets. */
+ @media(min-aspect-ratio:4/5) and (max-aspect-ratio:6/5){
+  body #cover21{background-position:center,66% center}
+ }
+ /* A single steady primary target, with the same footprint on a cold boot. */
+ #cover21 nav #start23{position:relative;inset:auto;translate:none;flex:0 0 96%;display:flex;flex-direction:column;gap:0;padding:9px 12px 10px;min-height:clamp(60px,8.4svh,80px)}
+ #cover21 nav #start23:before{content:none}
+ #cover21 nav #start23:active{translate:0 2px}
+ #cover21 nav #start23>span{display:flex;align-items:center;justify-content:center;gap:.38em}
+ #cover21 nav #start23 small{margin:3px 0 0;color:#ffefcd;font:600 clamp(12px,1.55svh,15px)/1.25 system-ui}
+ #cover21 nav button:not(#start23){flex:1 0 26%;padding-inline:5px}
+ #cover21 nav button:is([data-open=new],[data-open=load]):not(#start23){flex-basis:45%}
+ #cover21 nav #start23[data-open=review]{font-size:clamp(20px,3.7svh,34px)}
+ #cover21 nav button:focus-visible{outline:3px solid white;outline-offset:2px;box-shadow:0 0 0 7px #183d39!important}
+ @media(min-aspect-ratio:4/5) and (max-height:465px){
+  #cover21 nav #start23{font-size:clamp(21px,6svh,27px);min-height:50px;padding:5px 8px 6px}
+  #cover21 nav #start23 small{margin-top:1px}
+  #cover21 #status21:not(:empty){bottom:calc(100% + 7px);top:auto;translate:0 0}
+ }
  </style></head>
-<body><section id="cover21" class="closed23" aria-label="Frog’s Farm Dash">
+<body><section id="cover21" class="opened23 fresh" aria-label="Frog’s Farm Dash">
 <div class="grove21" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-<header class="mark22">
-<svg viewBox="0 0 490 224" role="img" aria-label="A Dog Named Frog · Frog’s Farm Dash">
+<h1 class="mark22" aria-label="Frog’s Farm Dash">
+<svg viewBox="0 0 490 224" aria-hidden="true">
 <path fill="#873616" d="M50 12l84 1v32l-80 7 14-21zm390 0-84 1v32l80 7-14-21z"/>
 <path fill="#af4423" stroke="#702d18" stroke-width="3" d="M100 9Q245 -5 390 9v37q-145-14-290 0Z"/>
 <path id="series22" fill="none" d="M105 35Q245 21 385 35"/>
 <text fill="#fff6cd" font-family="Farm" font-size="19" letter-spacing="3" text-anchor="middle"><textPath href="#series22" startOffset="50%">A DOG NAMED FROG</textPath></text>
 <g text-anchor="middle" font-weight="bold" font-family="Georgia,serif" stroke-linejoin="round" paint-order="stroke fill" stroke="#502913" stroke-width="13" letter-spacing="-4">
 <text x="241" y="128" fill="#fff7d8" font-size="116" textLength="342" lengthAdjust="spacingAndGlyphs">Frog’s</text>
-<text x="245" y="208" fill="#ffd258" font-size="91" textLength="458" lengthAdjust="spacingAndGlyphs">Farm Dash</text></g></svg></header>
-<button id="start23"><svg viewBox="0 0 40 40" aria-hidden="true"><g fill="currentColor" transform="rotate(-14 20 20)"><ellipse cx="6" cy="17" rx="4" ry="5.5"/><ellipse cx="15" cy="9" rx="4.4" ry="6.2"/><ellipse cx="26" cy="9" rx="4.4" ry="6.2"/><ellipse cx="34" cy="17" rx="4" ry="5.5"/><path d="M8 31c0-5 8-14 12-14s12 9 12 14c0 8-7 4-12 4s-12 4-12-4Z"/></g></svg><span>Tap to Start</span></button>
+<text x="245" y="208" fill="#ffd258" font-size="91" textLength="458" lengthAdjust="spacingAndGlyphs">Farm Dash</text></g></svg></h1>
 <button id="audio23" aria-label="Sound" aria-pressed="true"><svg aria-hidden="true"><use href="#speaker"/></svg><span>Sound on</span></button>
-<a class="alpha24" href="../#books" aria-label="Back to A Dog Named Frog books, Farm Dash Alpha 1">‹ Books<span>Alpha 1</span></a>
+<a class="books24" href="../#books" aria-label="Back to A Dog Named Frog books"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 4-6 6 6 6M3 10h14"/></svg>Books</a>
+<noscript><div class="gameFallback">
+<p>Jump over hay bales, collect paw coins and earn narrated pages from <em>A Dog Named Frog</em>.</p>
+<p>Turn on JavaScript in your browser to play Frog’s Farm Dash.</p>
+<a href="../big-barnyard-race.html">Explore The Big Barnyard Race</a>
+</div></noscript>
 <nav hidden aria-label="Title screen">
-<button data-open="play">Play</button>
-<button data-open="continue" hidden>Continue<small></small></button>
+<button id="start23"><span><svg viewBox="0 0 40 40" aria-hidden="true"><g fill="currentColor" transform="rotate(-14 20 20)"><ellipse cx="6" cy="17" rx="4" ry="5.5"/><ellipse cx="15" cy="9" rx="4.4" ry="6.2"/><ellipse cx="26" cy="9" rx="4.4" ry="6.2"/><ellipse cx="34" cy="17" rx="4" ry="5.5"/><path d="M8 31c0-5 8-14 12-14s12 9 12 14c0 8-7 4-12 4s-12 4-12-4Z"/></g></svg><span id="action11"></span></span><small hidden></small></button>
 <button data-open="new" hidden>New Game</button><button data-open="load" hidden>Load Game</button>
+<button id="explore11" data-open="explore" hidden>Explore</button>
 <button data-open="guide">How to Play</button><button data-open="settings">Settings</button>
-<button data-open="credits">Credits</button>
 <p role="status" id="status21"></p></nav></section>
 <dialog id="load24" aria-labelledby="loadTitle24" aria-describedby="loadHint24">
 <strong id="loadTitle24">Opening the farm…</strong>
@@ -307,15 +389,19 @@ button:focus-visible{outline:3px solid #ffcc44;outline-offset:3px}
 <symbol id="heart" viewBox="0 0 24 24"><path d="M12 22C-8 9 5-3 12 6 19-3 32 9 12 22Z" fill="#ff493a" stroke="#ffe5af" stroke-width="1.5"/><path d="M5 10q0-4 3-3" fill="none" stroke="#ffbda6" stroke-width="2" stroke-linecap="round"/></symbol>
 </defs></svg>
 <canvas id="field" tabindex="-1" aria-label="Farm Dash running course. Tap or press Space to jump."></canvas>
-<section id="title"><div id="lens" aria-hidden="true"></div><div class="flutter" aria-hidden="true" id="leaves"></div><div id="board"><header><svg id="logo" viewBox="0 0 520 256" role="img" aria-label="Frog’s Farm Dash"><g text-anchor="middle" font-weight="900" stroke-linejoin="round" paint-order="stroke fill" transform="rotate(-4 260 128)"><g stroke="#542309" stroke-width="28" transform="translate(0 8)"><text x="260" y="132" font-size="152" textLength="455" lengthAdjust="spacingAndGlyphs" fill="#ffcc39">Frog’s</text><text x="260" y="222" font-size="83" textLength="456" lengthAdjust="spacingAndGlyphs" fill="#fff9d9">FARM DASH</text></g><g stroke="#fff6ce" stroke-width="21" transform="translate(0 0)"><text x="260" y="132" font-size="152" textLength="455" lengthAdjust="spacingAndGlyphs" fill="#ffcc39">Frog’s</text><text x="260" y="222" font-size="83" textLength="456" lengthAdjust="spacingAndGlyphs" fill="#fff9d9">FARM DASH</text></g><g stroke="#67300f" stroke-width="12" transform="translate(0 0)"><text x="260" y="132" font-size="152" textLength="455" lengthAdjust="spacingAndGlyphs" fill="#ffcc39">Frog’s</text><text x="260" y="222" font-size="83" textLength="456" lengthAdjust="spacingAndGlyphs" fill="#fff9d9">FARM DASH</text></g><g stroke="#653010" stroke-width="3" transform="translate(0 0)"><text x="260" y="132" font-size="152" textLength="455" lengthAdjust="spacingAndGlyphs" fill="#ffcc39">Frog’s</text><text x="260" y="222" font-size="83" textLength="456" lengthAdjust="spacingAndGlyphs" fill="#fff9d9">FARM DASH</text></g></g></svg><p class="edition">An illustrated farm adventure</p></header><section class="runners5" aria-label="Choose your runner"><div id="runner" hidden></div><div id="roster5"></div><div id="runnerInfo"></div></section><div class="modegrid"><button id="start" class="mode5"><span><b>Adventure Run</b><small id="adventureRec">Explore the farm</small></span><span class="arrow">›</span></button><button id="mainRace" class="mode5"><span><b>Big Barnyard Race</b><small id="raceRec">Race for a ribbon</small></span><span class="arrow">›</span></button><button id="mainTrials" class="mode5"><img loading="lazy" src="tortoise.webp" alt=""><span><b>Barnyard Challenges</b><small id="trialRec">10 challenges</small></span><span class="arrow">›</span></button><button id="mainStep" class="mode5"><img src="maple.webp" alt=""><span><b>One Step</b><small id="stepRec">A quiet journey</small></span><span class="arrow">›</span></button></div><nav class="journal5"><button id="album"><svg><use href="#book"/></svg> Farm Journal <span id="journalCount"></span></button><button id="mainHelp" aria-label="How to play">?</button><button id="modes" hidden></button></nav></div></section>
+<section id="title"><div id="lens" aria-hidden="true"></div><div class="flutter" aria-hidden="true" id="leaves"></div><div id="board"><header><svg id="logo" viewBox="0 0 520 256" role="img" aria-label="Frog’s Farm Dash"><g text-anchor="middle" font-weight="900" stroke-linejoin="round" paint-order="stroke fill" transform="rotate(-4 260 128)"><g stroke="#542309" stroke-width="28" transform="translate(0 8)"><text x="260" y="132" font-size="152" textLength="455" lengthAdjust="spacingAndGlyphs" fill="#ffcc39">Frog’s</text><text x="260" y="222" font-size="83" textLength="456" lengthAdjust="spacingAndGlyphs" fill="#fff9d9">FARM DASH</text></g><g stroke="#fff6ce" stroke-width="21" transform="translate(0 0)"><text x="260" y="132" font-size="152" textLength="455" lengthAdjust="spacingAndGlyphs" fill="#ffcc39">Frog’s</text><text x="260" y="222" font-size="83" textLength="456" lengthAdjust="spacingAndGlyphs" fill="#fff9d9">FARM DASH</text></g><g stroke="#67300f" stroke-width="12" transform="translate(0 0)"><text x="260" y="132" font-size="152" textLength="455" lengthAdjust="spacingAndGlyphs" fill="#ffcc39">Frog’s</text><text x="260" y="222" font-size="83" textLength="456" lengthAdjust="spacingAndGlyphs" fill="#fff9d9">FARM DASH</text></g><g stroke="#653010" stroke-width="3" transform="translate(0 0)"><text x="260" y="132" font-size="152" textLength="455" lengthAdjust="spacingAndGlyphs" fill="#ffcc39">Frog’s</text><text x="260" y="222" font-size="83" textLength="456" lengthAdjust="spacingAndGlyphs" fill="#fff9d9">FARM DASH</text></g></g></svg><p class="edition">An illustrated farm adventure</p></header><section class="runners5" aria-label="Choose your runner"><div id="runner" hidden></div><div id="roster5"></div><div id="runnerInfo"></div></section><div class="modegrid"><button id="start" class="mode5"><span><b>Adventure Run</b><small id="adventureRec">Explore the farm</small></span><span class="arrow">›</span></button><button id="mainRace" class="mode5"><span><b>Big Barnyard Race</b><small id="raceRec">Race for a ribbon</small></span><span class="arrow">›</span></button><button id="mainTrials" class="mode5"><img loading="lazy" src="tortoise.webp" alt=""><span><b>Barnyard Challenges</b><small id="trialRec">10 challenges</small></span><span class="arrow">›</span></button><button id="mainStep" class="mode5"><img loading="lazy" src="maple.webp" alt=""><span><b>One Step</b><small id="stepRec">A quiet journey</small></span><span class="arrow">›</span></button></div><nav class="journal5"><button id="album"><svg><use href="#book"/></svg> Farm Journal <span id="journalCount"></span></button><button id="mainHelp" aria-label="How to play">?</button><button id="modes" hidden></button></nav></div></section>
 <div class="bar"><div id="stats"><div class="stat" id="best"><svg><use href="#cup"/></svg><div><small>BEST</small><b id="bestVal">0 m</b></div></div>
-<div id="hud" hidden><div class="stat"><span id="distance">0 m</span><span class="hearts" id="lives"></span></div><div class="stat" id="paws"><img src="coin.webp" alt="Paw coins"><span id="coinVal">0</span></div><div id="progress"><div id="fill"></div></div></div></div>
+<div id="hud" hidden><div class="stat"><span id="distance">0 m</span><span class="hearts" id="lives"></span></div><div class="stat" id="paws"><img alt="Paw coins"><span id="coinVal">0</span></div><div id="progress"><div id="fill"></div></div></div></div>
 <div><button class="round" id="settings" aria-label="Settings and help">⚙</button><button class="round" id="sound" aria-label="Mute sound"><svg><use href="#speaker"/></svg></button><button class="round" id="wide" aria-label="Toggle fullscreen"><svg><use href="#expand"/></svg></button><button id="hold" class="round" aria-label="Pause run" hidden><svg><use href="#pause"/></svg></button></div></div>
 <button hidden id="fork"></button><button hidden class="primary" id="dash">Dash!</button><div id="raceLine" hidden><i></i></div><div id="startHint" hidden></div><div hidden id="points"></div><div hidden id="place"></div><div id="tip" hidden></div><div id="toast" hidden aria-live="polite"></div>
-<div id="preparing20" role="status" hidden>Getting the trail ready…<button id="cancelTrail24">Cancel</button></div><div id="assetNotice11" hidden role="alert"><span id="assetMessage11"></span><button id="assetRetry11">Retry</button><button id="assetDismiss11" aria-label="Dismiss notice">Dismiss</button></div>
+<dialog id="preparing20" aria-labelledby="trailMessage11" aria-describedby="trailHelp11" hidden>
+<strong id="trailMessage11" role="status">Getting the trail ready…</strong>
+<p id="trailHelp11"></p>
+<button id="cancelTrail24" autofocus>Cancel</button><button id="retryTrail11" hidden>Retry</button>
+</dialog><div id="assetNotice11" hidden role="alert"><span id="assetMessage11"></span><button id="assetRetry11">Retry</button><button id="assetDismiss11" aria-label="Dismiss notice">Dismiss</button></div>
 <div id="feedback6" hidden role="status"></div><div id="modal" hidden><section class="panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="heading"></section></div>
-<audio id="author" src="author.mp3" preload="none"></audio><audio id="music" loop preload="auto" src="sounds/music-farm-10.mp3"></audio>
-<div id="count21" hidden></div><div id="save21" role="status" hidden></div></main><template id="bundle21"><script src="game.js?v=alpha1book"></script><script src="v6.js?v=alpha1book"></script><script src="voices.js?v=alpha1book"></script><script src="cues.js?v=alpha1book"></script><script src="farm-render13.js?v=alpha1book"></script><script src="farm-world.js?v=alpha1book"></script><script src="catalog10.js?v=alpha1book"></script><script src="trail-rules14.js?v=alpha1book"></script><script src="polish14.js?v=alpha1book"></script><script src="wardrobe-catalog15.js?v=alpha1book"></script><script src="v7.js?v=alpha1book"></script></template>
+<audio id="author" src="author.mp3" preload="none"></audio><audio id="music" loop preload="none" src="sounds/music-farm-10.mp3"></audio>
+<div id="count21" hidden></div><div id="save21" role="status" hidden></div></main><template id="bundle21"><script src="game.js?v=fd1"></script><script src="v6.js?v=fd1"></script><script src="voices.js?v=fd1"></script><script src="cues.js?v=fd1"></script><script src="farm-render13.js?v=fd1"></script><script src="farm-world.js?v=fd1"></script><script src="catalog10.js?v=fd1"></script><script src="trail-rules14.js?v=fd1"></script><script src="polish14.js?v=fd1"></script><script src="wardrobe-catalog15.js?v=fd1"></script><script src="v7.js?v=fd1"></script></template>
 <script>
 (()=>{
 const cover=document.getElementById('cover21'),status=document.getElementById('status21'),app=document.getElementById('app');
@@ -323,7 +409,7 @@ app.inert=true;
 const start=document.getElementById('start23'),audio=document.getElementById('audio23'),nav=cover.querySelector('nav'),theme=document.getElementById('music');
 let busy=false,started=false,muted23=false,volume=70,fx=75,opening,blocked=false,serial=0;
 const bark=new Audio();bark.preload='none';bark.src='sounds/5.41.mp3';
-try{muted23=localStorage.getItem('frogMute')==='1'}catch{}
+try{muted23=localStorage.getItem('frogMute')==='1'}catch{muted23=true}
 function soundLabel(){
  const retry=blocked&&!muted23;
  audio.setAttribute('aria-pressed',String(!muted23));
@@ -343,26 +429,36 @@ function playTitle(hello=false){
  }else theme.pause();
  if(hello&&fx>0){bark.volume=fx*.005;bark.play().catch(()=>{})}
 }
-// Before V7 initializes the three farm slots, readFarm23 can still contain
-// the default profile. Recovery downloads always use the stored envelope.
-function stored24(){
-
- const keys=['farmLiving6','farmLiving7backup','farmSafe24'];
- let fresh=false;
- try{fresh=keys.some(k=>localStorage.getItem('fresh24.'+k)!==null)}catch{}
- for(const key of fresh?keys.map(k=>'fresh24.'+k):keys)try{
-  const d=JSON.parse(localStorage.getItem(key));
-  if(d?.version!==6||!Number.isInteger(d.active)||d.active<0||d.active>2||!Array.isArray(d.slots)||d.slots.length!==3)continue;
-  if(!d.slots.every(s=>s?.profile&&s.p&&Array.isArray(s.v?.medals)&&Array.isArray(s.extras?.visits)))continue;
-  if(typeof window.validateSeven24==='function'&&typeof parseFarm24==='function'){
-   const verified=parseFarm24(JSON.stringify(d),6);if(verified)return verified;
-   continue
+// The title preview is read-only. Only the runtime schema can authorize an
+// adventure. A failed read, a mirror without a primary or a legacy record
+// always gets a neutral action, never an invitation to start over.
+const farmKeys11=['farmLiving6','farmLiving7backup','farmSafe24','farmUndo21'];
+const legacyKeys11=['frogBestV1','farmDashV2','farmFour','farmTrails3','farmFive','farmFiveBackup'];
+function preview11(){
+ try{
+  const fresh=farmKeys11.map(k=>'fresh24.'+k);
+  const keys=fresh.some((k,i)=>i<3&&localStorage.getItem(k)!==null)?fresh:farmKeys11;
+  const raw=localStorage.getItem(keys[0]);
+  if(raw===null){
+   const unknown=[...keys,...legacyKeys11].some(k=>localStorage.getItem(k)!==null);
+   return {review:unknown}
   }
-  if(d.slots.every(s=>[s.profile.runner,s.p.open,s.p.coins,s.v.skin,s.extras.seven?.old,s.extras.seven?.bonus].every(x=>x==null||typeof x==='string'||Number.isFinite(x))))return d
- }catch{}
+  if(raw.length>3500000)return {review:true};
+  const db=JSON.parse(raw);
+  if(db?.version!==6||![0,1,2].includes(db.active)||!Array.isArray(db.slots)||db.slots.length!==3||
+     !db.slots.every(o=>{
+      const runner=['Frog','Blaze','Green Frog','Tortoise'].indexOf(o?.profile?.runner),x=o?.extras?.seven;
+      return runner>=0&&o.records?.version===5&&Array.isArray(o.v?.medals)&&o.v.medals.length===20&&
+       Array.isArray(o.extras?.visits)&&Number.isInteger(o.p?.open)&&o.p.open<=15&&o.p.open>0&&
+       (o.p.open&1<<runner)&&[o.best,o.profile.longest,o.p.coins,o.extras.runs].every(n=>Number.isSafeInteger(n)&&n>=0)&&
+       (x===undefined||Number.isSafeInteger(x?.old)&&x.old>=0&&x.old<=34&&Number.isSafeInteger(x.bonus)&&x.bonus>=0)
+     }))return {review:true};
+  return {db}
+ }catch{return {review:true}}
 }
 function read(){
- return window.cover21?.open&&window.readFarm23?window.readFarm23():stored24()
+ if(!window.cover21?.open||!window.readFarm23)return preview11();
+ return {db:window.readFarm23(),review:!!window.cover21.review?.()}
 }
 // Warm exact same-origin URLs together. Execute dependencies in order so a
 // failed prerequisite cannot leave a later save or menu module half-initialized.
@@ -397,13 +493,17 @@ function hideLoad24(){
  clearTimeout(noticeTimer);clearTimeout(limitTimer);
  if(loading.open)loading.close()
 }
-function cancelLoad24(){
+function cancelLoad24(resume=true){
  ++actionID;busy=false;hideLoad24();
- if(!cover.hidden)returnFocus?.focus({preventScroll:true})
+ if(!cover.hidden){
+  if(window.cover21.raceTheme)setTheme11(false);
+  if(resume&&!document.hidden)playTitle();
+  returnFocus?.focus({preventScroll:true})
+ }
 }
 cancel24.onclick=cancelLoad24;
 loading.oncancel=e=>{e.preventDefault();cancelLoad24()};
-retry24.onclick=()=>{cancelLoad24();location.reload()};
+retry24.onclick=()=>{cancelLoad24(false);location.reload()};
 // A failed script can leave the full validator unavailable. Keep the raw
 // records for repair instead of offering an unverified playable backup.
 function startupCopy25(){
@@ -436,7 +536,7 @@ function notice24(id,failed=false){
   // A late response can finish warming the title, never start a canceled run.
   ++actionID;clearTimeout(noticeTimer);clearTimeout(limitTimer)
  }
- headline24.textContent=failed?'The farm couldn’t open':'Opening the farm…';
+ headline24.textContent=failed?'The farm couldn’t open':window.cover21.raceTheme?'Getting the trail ready…':'Opening the farm…';
  hint24.textContent=failed?'Check your connection and retry, or return to the title.':'You can cancel and try again in a moment.';
  cancel24.textContent=failed?'Back to title':'Cancel';retry24.hidden=!failed;const copy=failed&&startupCopy25();
  copy24.hidden=!copy;
@@ -447,36 +547,52 @@ function notice24(id,failed=false){
  }
  if(!loading.open)loading.showModal()
 }
-function begin(){
- if(started)return;
- started=true;playTitle(true);
- start.hidden=true;nav.hidden=false;cover.classList.remove('closed23');
- cover.classList.add('opened23');
- (cover.querySelector('[data-open=continue]').hidden?cover.querySelector('[data-open=play]'):cover.querySelector('[data-open=continue]')).focus({preventScroll:true});
- boot().then(ok=>{if(ok&&!busy&&!cover.hidden)title(true)})
+function setTheme11(race){
+ window.cover21.raceTheme=race;
+ const src='sounds/music-'+(race?'race':'farm')+'-10.mp3';
+ if(theme.getAttribute('src')!==src)theme.src=src
 }
-
-const used=o=>!!(o?.extras?.played21||o?.extras?.runs||o?.extras?.seven?.intro||o?.extras?.seven?.old||o?.extras?.seven?.ward15?.owned?.length||o?.best||o?.p?.coins||o?.p?.open>1||o?.extras?.seven?.read||o?.extras?.seven?.bonus||o?.extras?.seven?.finished19||o?.p?.master||o?.v?.secrets||o?.v?.wins||o?.v?.medals?.some(Boolean));
+function begin(action){
+ const first=!started;
+ started=true;
+ setTheme11(action==='play');
+ if(!muted23&&!window.cover21.open)try{
+  const context=window.cover21.audioContext??=new (window.AudioContext||window.webkitAudioContext)();
+  if(context.state!=='running')context.resume()?.catch?.(()=>{})
+ }catch{}
+ playTitle(first)
+}
+const used=o=>!!(o?.extras?.played21||o?.extras?.welcome25||o?.extras?.tutorial||o?.profile?.longest||o?.extras?.runs||o?.extras?.seven?.intro||o?.extras?.seven?.old||o?.extras?.seven?.ward15?.owned?.length||o?.best||o?.p?.coins||o?.p?.open>1||o?.extras?.seven?.read||o?.extras?.seven?.bonus||o?.extras?.seven?.finished19||o?.p?.master||o?.v?.secrets||o?.v?.wins||o?.v?.medals?.some(Boolean));
 function title(preserve=false){
- const db=read(),active=Math.min(2,Math.max(0,db?.active|0)),o=db?.slots[active],b=cover.querySelector('[data-open=continue]');
+ const {db,review}=read(),active=db?.active,o=db?.slots[active];
  const gain=(value,defaultValue)=>Number.isFinite(value)?Math.min(100,Math.max(0,value)):defaultValue;
  volume=gain(o?.v?.volume,70);fx=gain(o?.p?.fx,75);
  if(window.cover21.getMute)muted23=window.cover21.getMute();
  document.body.classList.toggle('calm21',o?.v?.calm??matchMedia('(prefers-reduced-motion: reduce)').matches);
+ document.body.dataset.sky21=[1,2].includes(o?.v?.skin)?o.v.skin:0;
+ if(window.cover21.raceTheme)setTheme11(false);
  soundLabel();
- const hasSave=db?.slots.some(used);
- b.hidden=!used(o);
- cover.querySelector('[data-open=play]').hidden=!b.hidden;
- cover.querySelector('[data-open=new]').hidden=!hasSave||b.hidden;
- cover.querySelector('[data-open=load]').hidden=!hasSave;
- cover.classList.toggle('fresh',b.hidden);
- if(o?.extras&&o?.p&&o?.profile){document.body.classList.toggle('calm21',!!o.v?.calm);document.body.dataset.sky21=o.v?.skin||0;const x=o.extras.seven||{},n=o.p.coins+(x.bonus||0);let pages=x.intro||n>=15?1:0,cost=0;
- for(let i=2;i<=34;i++){cost+=i<=5?15:i<=12?30:i<=22?45:i<=30?60:75;if(cost<=n)pages=i}
- b.querySelector('small').textContent='Farm '+(active+1)+' · '+o.profile.runner+' · '+(x.finished19?'Mastery':'Ch. '+(1+[2,4,8].filter(k=>o.p.open&k).length))+' · '+Math.max(x.old||0,pages)+'/34 pages'}
- cover.hidden=false;app.inert=true;document.body.classList.remove('interior21');status.textContent='';if(!started||preserve)return;(b.hidden?cover.querySelector('[data-open=play]'):b).focus({preventScroll:true})
+ const hasSave=!review&&!!db?.slots.some(used);
+ const action=review?'review':used(o)?'continue':hasSave?'load':'play';
+ start.dataset.open=action;
+ node24('action11').textContent={review:'Check saves',continue:'Continue',load:'Load Game',play:'Play'}[action];
+ const detail=start.querySelector('small');
+ detail.hidden=action!=='continue';
+ if(!detail.hidden){
+  const x=o.extras.seven||{},n=o.p.coins+(x.bonus||0);
+  let pages=x.intro||n>=15?1:0,cost=0;
+  for(let i=2;i<=34;i++){cost+=i<=5?15:i<=12?30:i<=22?45:i<=30?60:75;if(cost<=n)pages=i}
+  detail.textContent='Farm '+(active+1)+' · '+o.profile.runner+' · '+Math.max(x.old||0,pages)+'/34 pages'
+ }
+ nav.querySelector('[data-open=new]').hidden=!hasSave;
+ nav.querySelector('button:not(#start23)[data-open=load]').hidden=action!=='continue';
+ node24('explore11').hidden=action!=='play';
+ cover.classList.toggle('fresh',!hasSave);
+ cover.hidden=false;nav.hidden=false;app.inert=true;document.body.classList.remove('interior21');status.textContent='';
+ if(started&&!preserve)start.focus({preventScroll:true})
 }
 window.cover21={used,title,get started(){return started},get quiet(){return muted23},silenceBark(){bark.pause()},updateSound(off,retry=false){muted23=off;blocked=retry;soundLabel()}};
-start.lastElementChild.textContent=matchMedia('(pointer: fine)').matches?'Click to Start':'Tap to Start';
+
 title();
 audio.onclick=e=>{
  e.stopPropagation();
@@ -487,25 +603,58 @@ audio.onclick=e=>{
  if(started&&!window.cover21.setMute)playTitle();else{blocked=false;soundLabel()}
 };
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden){bark.pause();if(!cover.hidden)theme.pause()}
+ if(document.hidden){if(busy)cancelLoad24();bark.pause();if(!cover.hidden)theme.pause()}
  else if(started&&!cover.hidden&&!window.cover21.setMute)playTitle()
 });
+// Cover the period before the game module can install its own listeners.
+function stopOpening11(){
+ if(!busy)return;
+ cancelLoad24(false);bark.pause();theme.pause()
+}
+for(const event of ['blur','orientationchange'])window.addEventListener(event,stopOpening11);
+window.screen?.orientation?.addEventListener?.('change',stopOpening11);
+window.addEventListener('pagehide',()=>{
+ if(busy)cancelLoad24(false);
+ bark.pause();theme.pause()
+});
+function refreshTitle11(){
+ if(!busy&&!cover.hidden&&!window.cover21.open){
+  try{muted23=localStorage.getItem('frogMute')==='1'}catch{muted23=true}
+  title(true)
+ }
+}
+function respectMute11(){
+ // Another tab can silence this one. It cannot start this tab's audio.
+ if(window.cover21.getMute&&!window.cover21.getMute())try{
+  if(localStorage.getItem('frogMute')==='1'){
+   window.cover21.setMute(true);muted23=true;blocked=false;soundLabel()
+  }
+ }catch{}
+}
+window.addEventListener('pageshow',()=>{respectMute11();refreshTitle11()});
+window.addEventListener('storage',e=>{
+ // Another tab may replace the selected farm while scripts are still
+ // loading. A new gesture must acknowledge the current farm in that case.
+ if(e.key==='frogMute')respectMute11();
+ if(busy&&(!e.key||farmKeys11.includes(e.key.replace(/^fresh24\./,''))||legacyKeys11.includes(e.key)))cancelLoad24();
+ refreshTitle11()
+});
 window.addEventListener('keydown',e=>{
- if(cover.hidden||e.altKey||e.ctrlKey||e.metaKey)return;
+ if(cover.hidden||e.altKey||e.ctrlKey||e.metaKey||document.querySelector('dialog[open]'))return;
  if(e.repeat&&['Enter','Space','KeyM'].includes(e.code)){e.preventDefault();return}
  if(e.code==='KeyM'){e.preventDefault();audio.click()}
- else if(!started&&(e.key==='Enter'||e.code==='Space')&&e.target!==audio&&e.target?.tagName!=='A'){e.preventDefault();begin()}
+ else if((e.key==='Enter'||e.code==='Space')&&e.target===document.body){e.preventDefault();start.click()}
 },true);
 cover.onclick=async e=>{
- if(e.target.closest('a')?.href)return;
- if(busy)return;
- if(!started){begin();return}
- const button=e.target.closest('button'),action=button?.dataset.open;if(!action)return;
+ if(busy||document.hidden||e.target.closest('a')?.href)return;
+ const button=e.target.closest('button'),action=button?.dataset.open;if(!action||button.hidden)return;
  busy=true;returnFocus=button;const id=++actionID;
+ begin(action);
  noticeTimer=setTimeout(()=>notice24(id),300);
- limitTimer=setTimeout(()=>notice24(id,true),7200);
+ limitTimer=setTimeout(()=>notice24(id,true),18000);
  try{
   const ok=await boot();if(id!==actionID)return;
+  if(document.hidden)return cancelLoad24();
   if(!ok||!window.cover21.open)throw Error('Load failed');
   hideLoad24();++serial;status.textContent='';
   app.inert=false;cover.hidden=true;document.body.classList.add('interior21');window.cover21.open(action);

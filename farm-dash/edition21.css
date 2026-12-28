@@ -54,7 +54,8 @@ body:not(.calm21) #panel .grid21{animation:appear .12s ease-out}
 #read7 #expand21{font-size:13px;min-width:44px}
 @media(max-width:560px){#read7 header{flex-wrap:wrap!important}#read7 #expand21{font-size:0}#read7 #expand21:after{content:"⛶";font-size:20px}#read7 #num7{display:none}}
 #app:has(#coach14[data-kind=hazard]:not([hidden])) #feedback6:not(.bad){visibility:hidden}
-body.interior21 #app{background:linear-gradient(#302b1938,#2c341850),url(finish.webp) center/cover}
+body.interior21 #app{background:linear-gradient(#302b1938,#2c341850),url(portrait.webp) center/cover}
+@media(orientation:landscape){body.interior21 #app{background-image:linear-gradient(#302b1938,#2c341850),url(scene.webp)}}
 body.interior21 #field{visibility:hidden}
 body.interior21 #modal{background:#3b2c143d}
 #app #farm7 header{justify-content:space-between}
@@ -90,7 +91,7 @@ body #cover21 {
 #cover21 button:hover{filter:brightness(1.09)}
 #status21:empty{display:none}
 #status21:not(:empty){position:absolute;bottom:100%;background:#273b25;color:#fff6d2;padding:8px 14px;border-radius:18px}
-@media(max-aspect-ratio:4/5){
+@media not all and (min-aspect-ratio:4/5){
  #cover21:not(.fresh) nav{bottom:max(1.6%,env(safe-area-inset-bottom))}
  body #cover21:not(.fresh){background-position:center,36% top;background-size:auto,max(100vw,57svh) auto;background-color:#553314}
  #cover21:not(.fresh):before{content:"";position:absolute;inset:66% 0 0;background:linear-gradient(transparent,#553314 54%)}
@@ -144,5 +145,5 @@ body[data-sky21="2"] #cover21 .grove21{background:linear-gradient(#10235885,#191
 :is(#conflict23,#unsaved24) h2{font:700 25px/1.1 Georgia;margin:0}
 :is(#conflict23,#unsaved24) p{font:500 16px/1.4 system-ui}
 :is(#conflict23,#unsaved24) button{display:flex;width:100%;min-height:48px;padding:10px;margin-top:10px;border-radius:14px;background:#ecdfb8;font:700 16px/1.2 Georgia;box-shadow:0 2px #a88251}
-:is(#conflict23,#unsaved24) :is(#copy23,#retrySave24,#fresh24){background:#345632;color:#fff9df;box-shadow:0 2px #213620}
+:is(#conflict23,#unsaved24) :is(#copy23,#retrySave24,#salvage25,#import24:first-of-type){background:#345632;color:#fff9df;box-shadow:0 2px #213620}
 :is(#conflict23,#unsaved24) button:focus-visible{outline:3px solid #97511c;outline-offset:2px}

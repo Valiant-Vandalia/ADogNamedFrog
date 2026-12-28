@@ -173,7 +173,10 @@ const farmStore23=(()=>{
   if(primary)return {db:primary};
   if([0,1,3].every(i=>copies[i]===null))return {};
   const fallback=decode(copies[1])||decode(copies[3]),partial=inspect(copies);
-  if(fallback&&partial.db.slots.every((slot,i)=>JSON.stringify(slot)===JSON.stringify(fallback.slots[i]))){
+  // A present but unreadable primary may contain newer progress or a
+  // different save format. Offer recovery with an archive first. Never
+  // silently copy an older mirror over it, even during a visibility save.
+  if(copies[0]===null&&fallback&&partial.db.slots.every((slot,i)=>JSON.stringify(slot)===JSON.stringify(fallback.slots[i]))){
    return {db:fallback,recovered:true}
   }
   return {partial}
@@ -548,11 +551,11 @@ const locations6=[
 const hub=document.createElement('div');hub.id='hub6';hub.innerHTML=`
 <div id="farmViewport" aria-label="Illustrated free roaming farm">
 <div id="farmWorld" tabindex="0" aria-label="Farm map. Tap the ground to walk or tap a sign to approach.">
-<div id="hubTarget" hidden></div><div id="hubAvatar" data-runner="0"><img id="hubActor" src="frog-run.png?art=rc1" alt="Selected runner"></div>
+<div id="hubTarget" hidden></div><div id="hubAvatar" data-runner="0"><img id="hubActor" alt="Selected runner"></div>
 </div><nav id="hubTop" aria-label="Farm settings"><button class="hubButton" id="hubSound">Sound</button><button class="hubButton" id="hubSettings">Settings</button><button class="hubButton" id="hubSaves">Farm 1</button></nav>
 <div id="hubMobileHint">Tap a sign to walk. Tap again to enter.</div><div id="hubControls" aria-label="Walk with directional buttons"><button data-dir="up" aria-label="Walk up">▲</button><button data-dir="left" aria-label="Walk left">◀</button><button data-dir="down" aria-label="Walk down">▼</button><button data-dir="right" aria-label="Walk right">▶</button></div>
 </div><aside id="hubSide"><header class="hubBrand"><strong>Frog’s Farm Dash</strong><p>The Living Storybook</p></header>
-<div class="hubCard" id="hubRunner"><img id="hubRunnerPic" src="frog-run.png?art=rc1" alt=""><div><b id="hubRunnerName">Frog</b><small id="hubRunnerAbility">Frog Leap</small></div><button class="hubButton" id="hubChange">Change</button></div>
+<div class="hubCard" id="hubRunner"><img id="hubRunnerPic" alt=""><div><b id="hubRunnerName">Frog</b><small id="hubRunnerAbility">Frog Leap</small></div><button class="hubButton" id="hubChange">Change</button></div>
 <div class="hubCard" id="hubDestination"><h2 id="hubDestName">Explore the farm</h2><p id="hubDestHint">Walk to any sign, then interact.</p><button class="hubButton primary6" id="hubInteract" disabled>Walk to a sign</button></div>
 <details id="routes65"><summary class="hubButton">Quick routes</summary><div id="hubQuick" aria-label="Walk to a farm destination"></div></details>
 <p id="hubNote">Tap a sign to walk there. Tap again to enter, or use the arrow keys and Enter.</p><p class="hubCounter" id="hubProgress"></p>
@@ -631,7 +634,7 @@ function hubLoop(t){
 }
 const oldHome6=home;
 home=function(){oldHome6();$('feedback6').hidden=true;runKind6='';hubRender6();hubDirection.clear();aim=null;walkQueue6=[];targetSign=-1;};
-hubRender6();document.addEventListener('visibilitychange',()=>{if(!document.hidden)wakeHub6()});
+if(!window.cover21)hubRender6();document.addEventListener('visibilitychange',()=>{if(!document.hidden)wakeHub6()});
 // A clear, immediate gameplay language. Feedback is event-based, not a wall of text.
 let feedbackUntil6=0,feedbackLast6=0;
 function feedback6(message,kind='good',duration=1.5){
@@ -700,7 +703,7 @@ step=function(dt){
    const phase=g.m<12?0:g.m<32?1:g.m<56?2:g.m<81?3:4;
    if(g.practiceClear23&&!g.taughtClear23){
     g.taughtClear23=true;
-    feedback6('Over the hay! Now reach the ribbon.','good',1.65)
+    feedback6(g.pages7?'Over the hay! Now reach the ribbon.':'Finish to open your storybook!','good',1.65)
    }else if(phase!==g.practicePhase&&!g.practiceClear23){
     g.practicePhase=phase;
     const hint=['Follow the gold paw coins','Tap when you see Jump',g.miss23==='early'?'Wait for Jump, then tap':'Tap earlier · watch for Jump','One more bale · watch for Jump','Finish here, then try again'][phase];

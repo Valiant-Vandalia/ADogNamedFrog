@@ -34,7 +34,7 @@
  #cover21.closed23 .mark22{bottom:50%}
  #cover21 nav{width:min(40vw,430px)}
 }
-@media(max-aspect-ratio:4/5){
+@media not all and (min-aspect-ratio:4/5){
  #cover21 #audio23{top:max(10px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));padding:0}
  #cover21 #audio23:not([data-retry=true]) span{display:none}
  #cover21 #audio23[data-retry=true]{padding-inline:12px}
@@ -566,6 +566,26 @@ body.large21 #app #panel #phoneTiming06{font-size:17px}
  text-shadow:none;box-shadow:0 3px #774614,0 0 0 2px #23513c,0 4px 14px #26150338
 }
 #app #place[data-chase=ahead]{background:#194737;border-color:#ffda84;color:#ffefc2}
+/* A detour remains selectable while a safety cue is visible. Put the sign
+   above the cue and keep captions clear of the landing area. */
+#app #fork{
+ top:calc(var(--safeT) + var(--btn) + 28px);left:50%;right:auto;transform:translateX(-50%);
+ width:min(92vw,330px);height:48px;gap:7px;padding:2px 9px 6px;font-size:15px;line-height:1.12;animation:none
+}
+#app #fork img{width:28px;height:28px}
+#app #fork small{font-size:12px}
+#app #fork svg{margin-left:auto;width:20px;height:20px;color:#ffd77d}
+#app:has(#fork:not([hidden])) :is(#coach14,#guideCaption13[data-place=run],#tip,#toast,#feedback6){
+ top:calc(var(--safeT) + var(--btn) + 84px);bottom:auto
+}
+@media(max-width:760px), (orientation:landscape) and (max-height:555px){
+ #app:has(#fork:not([hidden])) :is(#points,#place){visibility:hidden}
+}
+@media(max-width:360px){#app #fork img{display:none}}
+@media(orientation:landscape) and (max-height:555px){
+ #app #fork{top:var(--safeT);left:54%;width:min(42vw,310px);height:44px;font-size:14px}
+ #app #fork img{display:none}
+}
 #app #panel.results20 .choices,#app #panel:has(>.pageScroll25)>.choices{
  border-top:1px solid var(--line07);box-shadow:none;background:#fbf4e3
 }
@@ -640,22 +660,39 @@ body.large21 #app #panel #rematch07{margin-top:6px}
 
 /* A completed challenge offers a next trail without moving Replay or
    displacing any storybook action inside the reward panel. */
-#app #panel.results20 #recapScroll24 :is(#nextTrial21,#barnAlpha){
+#app #panel.results20 #recapScroll24 :is(#nextTrial21,#barnSummary){
  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 10px;
  width:100%;text-align:left;padding:10px 12px;border:1px solid #bfcda8;
  border-radius:14px;background:#eef4df;color:var(--pine07);
  box-shadow:none;text-shadow:none;font:620 15px/1.3 var(--type07);white-space:normal;
  -webkit-text-stroke:0;overflow-wrap:anywhere
 }
-#app #recapScroll24 :is(#nextTrial21,#barnAlpha)>small{grid-column:1;font:580 14px/1.3 var(--type07);color:#456142}
-#app #recapScroll24 :is(#nextTrial21,#barnAlpha)>strong{grid-column:1;font:700 18px/1.18 Georgia,serif}
+#app #recapScroll24 :is(#nextTrial21,#barnSummary)>small{grid-column:1;font:580 14px/1.3 var(--type07);color:#456142}
+#app #recapScroll24 :is(#nextTrial21,#barnSummary)>strong{grid-column:1;font:700 18px/1.18 Georgia,serif}
 #app #recapScroll24 #nextTrial21>span{
  grid-area:1/2/3/3;background:var(--leaf07);color:var(--cream07);
  padding:8px 10px;border-radius:11px;font:690 14px/1.32 var(--type07);text-align:center
 }
 #app #recapScroll24 #nextTrial21:focus-visible{outline-offset:-3px}
-body.large21 #app #recapScroll24 :is(#nextTrial21,#barnAlpha)>:is(small,strong,span){font-size:18px}
+body.large21 #app #recapScroll24 :is(#nextTrial21,#barnSummary)>:is(small,strong,span){font-size:18px}
 body.large21 #app #panel.results20 #recapScroll24 #nextTrial21{display:flex;flex-direction:column;align-items:stretch}
 @media(max-width:360px){
  #app #panel.results20 #recapScroll24 #nextTrial21{display:flex;flex-direction:column;align-items:stretch}
 }
+
+/* Native modal keeps keyboard, pointer and assistive focus on the pending launch. */
+#app #preparing20:not([hidden]){
+ position:fixed;inset:0;margin:auto;transform:none;pointer-events:auto;max-height:90dvh;overflow:auto;
+ border-radius:22px;border:2px solid #eac575;background:#fff8e5;color:#284331;
+ box-shadow:0 12px 36px #12291b52;padding:22px 18px;width:min(88vw,348px);font:600 16px/1.36 var(--type07)
+}
+#preparing20::backdrop{background:#1d322d9c}
+#preparing20[data-direct=true]::backdrop{background:linear-gradient(#18392d36,#18392dbd),url(portrait.webp) center 60%/cover}
+@media(orientation:landscape){
+ #preparing20[data-direct=true]::backdrop{background:linear-gradient(#18392d36,#18392dbd),url(scene.webp) center/cover}
+}
+#trailMessage11{font:bold 24px/1.12 Georgia,serif}
+#trailHelp11{margin:10px auto 18px;text-wrap:balance}
+#app #preparing20 button{margin:0 6px;min-width:90px;min-height:44px;border-radius:13px}
+#app #retryTrail11{color:white;background:#205338}
+#app #preparing20 button:focus-visible{outline:3px solid #235c79;outline-offset:3px}

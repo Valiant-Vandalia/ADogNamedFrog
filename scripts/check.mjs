@@ -12,6 +12,7 @@ const testFiles = readdirSync(new URL('../tests/', import.meta.url))
   .map(name => `tests/${name}`);
 
 const commands = [
+  ['tools/build-cache.mjs', '--check'],
   ['scripts/build-site.mjs'],
   ['scripts/site-audit.mjs'],
   ['--test', ...testFiles],

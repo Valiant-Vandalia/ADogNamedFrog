@@ -35,7 +35,6 @@
 #panel .wood{border-radius:9px}
 #captionSetting13{min-height:44px;display:flex;align-items:center;gap:10px}
 #captionSetting13 input{width:22px;height:22px;accent-color:#426442}
-#edition13{font:600 11px/1.1 system-ui;color:#776449;margin:0;flex-basis:100%;text-align:center}
 #read7 #caption7{background:#1e3429;border:1px solid #7d8866;border-radius:9px;padding:8px 12px;color:#fff7df;font:500 clamp(14px,2vw,18px)/1.35 system-ui;max-width:min(860px,96%);margin:0 auto}
 #read7 video::cue{background:#22382ff0;color:#fff8e7;font-family:system-ui}
 #read7 button[aria-pressed=true]{color:#fff8df;background:#527244}
@@ -83,7 +82,6 @@
 #panel.settings13 #prefs8 button{font:600 13px system-ui;min-width:0;padding:8px}
 #panel.settings13 .choices{margin-top:8px;padding:9px 3px 2px;background:#fbf1db}
 #panel.settings13 .note{font:400 12px/1.4 system-ui;margin:12px 0;text-align:left}
-#panel.settings13 #edition13{margin:8px auto 2px}
 @media(max-width:440px){#modal{padding:8px}#panel{max-height:calc(100dvh - 16px);padding:14px 12px}#panel.settings13 .choices .wood{font-size:14px}#panel.settings13 .choices .primary{font-size:16px}}
 #worldLoading13[hidden]{display:none!important}
 #worldLoading13{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:linear-gradient(#20392835,#20392860),url(farm-hub.webp) center/cover no-repeat;color:#fff7df;pointer-events:none}

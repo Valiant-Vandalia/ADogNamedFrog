@@ -201,7 +201,9 @@ window.createFarmWorld=function(root,api){
  }
  let stepTo22=null,renderQuality13=1,renderCost13=0,viewYaw14=null;let pos=safePose(null),ready=false,last=0,lastDraw=0,active=false,run=false,walk=[],target=-1,keys=new Set(),held=new Set(),hits=[],drag=null,step=0,lastSave=0,lastNear=-1,lastStatus='',motion=0,profileKey=null,needDraw=true,frame=0,stepSound=0,pointer=null,miniOpen=false,groundPose='';
  const srcs=[...new Set(objects.filter(o=>!o.building&&!o.post3d&&!o.support&&!/tree|hedge/.test(o.src)).map(o=>o.src).filter(Boolean).concat(['world/pen.webp','world/grass.webp','world/dirt.webp','world/water.webp','world/sky.webp','world/hills.webp','world/signwood.webp','world/clean/post.webp','world/clean/rail.webp','parts/leaf1.webp','parts/leaf2.webp','pad.webp',...(window.meshAssets13||[])]))];
- const loaded=Promise.all((ctx&&mc&&tc?srcs:[]).map(src=>loadImage11(src).then(im=>{if(!direct25)images[src]=im}).catch(()=>{assetNotice11();}))).then(async()=>{
+ let loaded;
+ function warmFarm11(){
+  return loaded??=Promise.all((ctx&&mc&&tc?srcs:[]).map(src=>loadImage11(src,1).then(im=>{if(!direct25)images[src]=im}).catch(()=>{assetNotice11();}))).then(async()=>{
    if(direct25)return;
    if(!ctx||!mc||!tc||typeof window.createScene13!=='function')throw Error('Farm renderer unavailable');
    syncAssets24(images);buildTerrain();
@@ -213,7 +215,8 @@ window.createFarmWorld=function(root,api){
    for(const k of Object.keys(images))if(!/sky|hills|leaf[12]|ground-grain/.test(k))delete images[k];
    boardTextures.length=0
    ready=true;needDraw=true;wakeWorld11()
- }).catch(directFarm25);
+ }).catch(directFarm25)
+ }
  // Keep the same destinations, menu and journal when a scene cannot draw.
  // No motion is simulated and an interrupted walk never activates a destination.
  function directFarm25(error){
@@ -350,7 +353,7 @@ window.createFarmWorld=function(root,api){
  }
  let idle23=0;
  function wakeWorld11(){if(idle23){clearTimeout(idle23);idle23=0}if(active&&!run&&!document.hidden&&api.live()){run=true;last=0;frame=requestAnimationFrame(loop)}}
- function reset(saved,zone,key){if(profileKey!==key||!active){pos=safePose(saved,zone);viewYaw14=pos.yaw;guideCache19=null;profileKey=key;target=-1;walk=[];lastNear=-1;needDraw=true}active=true;if(direct25)showDirect25();wakeWorld11()}
+ function reset(saved,zone,key){warmFarm11();if(profileKey!==key||!active){pos=safePose(saved,zone);viewYaw14=pos.yaw;guideCache19=null;profileKey=key;target=-1;walk=[];lastNear=-1;needDraw=true}active=true;if(direct25)showDirect25();wakeWorld11()}
  document.addEventListener('visibilitychange',()=>{
    if(!document.hidden){needDraw=true;last=0;wakeWorld11();return}
    drag=pointer=null;keys.clear();held.clear();release8();cancelAnimationFrame(frame);run=false;frame=0
@@ -618,6 +621,6 @@ window.createFarmWorld=function(root,api){
    }else if(!api.reduced()&&dist(camera,pond)>10){let leaves=['parts/leaf1.webp','parts/leaf2.webp'];for(let i=0;i<(tier20<2?2:5);i++){let im=images[leaves[i%2]];if(!ok(im))continue;let phase=(t*.000044+i*.217)%1,x=((i*.31+phase*.15+Math.sin(phase*8+i)*.07)%1+1)%1*w,y=(phase*1.2-.1)*h,s=h*(.014+i*.0025);ctx.save();ctx.translate(x,y);ctx.rotate(phase*9+i);ctx.globalAlpha=.6;ctx.drawImage(im,-s/2,-s/2,s,s*im.naturalHeight/im.naturalWidth);ctx.restore()}}
    let wash=ctx.createLinearGradient(0,0,0,h);wash.addColorStop(0,'#12291311');wash.addColorStop(.22,'#00000000');wash.addColorStop(.65,'#00000000');wash.addColorStop(1,'#16220f4b');ctx.fillStyle=wash;ctx.fillRect(0,0,w,h);measure20(t,performance.now()-drawStart13)
  }
- return {start:reset,stop,key,go:routeTo,get direct(){return direct25},refresh(){if(direct25){showDirect25();return}needDraw=true;lastStatus='';wakeWorld11();},save,ready:loaded,inspect:()=>({...pos,target,renderer:direct25?'direct':scene13?.mode(),triangles:scene13?.triangleCount,visible:scene13?.stats(),quality:renderQuality13}),...(inspect10?{view(p){pos=safePose(p);viewYaw14=pos.yaw;draw(performance.now());drawMap();return scene13?.mode()}}:{})}
+ return {start:reset,stop,key,go:routeTo,get direct(){return direct25},refresh(){if(direct25){showDirect25();return}needDraw=true;lastStatus='';wakeWorld11();},save,get ready(){return warmFarm11()},inspect:()=>({...pos,target,renderer:direct25?'direct':scene13?.mode(),triangles:scene13?.triangleCount,visible:scene13?.stats(),quality:renderQuality13}),...(inspect10?{view(p){pos=safePose(p);viewYaw14=pos.yaw;draw(performance.now());drawMap();return scene13?.mode()}}:{})}
 };
 })();

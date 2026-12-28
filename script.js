@@ -2,28 +2,28 @@ const menu = document.querySelector('[data-menu]');
 const nav = document.querySelector('[data-nav]');
 const header = document.querySelector('[data-header]');
 
-menu?.addEventListener('click', () => {
-  const open = menu.getAttribute('aria-expanded') === 'true';
-  menu.setAttribute('aria-expanded', String(!open));
-  nav?.classList.toggle('open', !open);
-  menu.querySelector('.sr-only').textContent = open ? 'Open menu' : 'Close menu';
-});
-
-nav?.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => {
-  menu?.setAttribute('aria-expanded', 'false');
-  const label = menu?.querySelector('.sr-only');
-  if (label) label.textContent = 'Open menu';
-  nav.classList.remove('open');
-}));
-
-document.addEventListener('keydown', (event) => {
-  if (event.key !== 'Escape' || !nav?.classList.contains('open')) return;
-  nav.classList.remove('open');
-  menu?.setAttribute('aria-expanded', 'false');
-  const label = menu?.querySelector('.sr-only');
-  if (label) label.textContent = 'Open menu';
-  menu?.focus();
-});
+if (menu && nav) {
+  function setMenu(open) {
+    menu.setAttribute('aria-expanded', String(open));
+    menu.querySelector('.sr-only').textContent = open ? 'Close menu' : 'Open menu';
+    nav.classList.toggle('open', open);
+  }
+  menu.addEventListener('click', () => setMenu(!nav.classList.contains('open')));
+  nav.addEventListener('click', event => {
+    if (event.target.closest('a')) setMenu(false);
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !nav.classList.contains('open')) return;
+    setMenu(false);
+    menu.focus();
+  });
+  function closeOutside(event) {
+    if (nav.classList.contains('open') && !menu.contains(event.target) && !nav.contains(event.target)) setMenu(false);
+  }
+  document.addEventListener('focusin', closeOutside);
+  document.addEventListener('pointerdown', closeOutside);
+  window.matchMedia('(max-width: 780px)').addEventListener?.('change', () => setMenu(false));
+}
 
 window.addEventListener('scroll', () => header?.classList.toggle('scrolled', scrollY > 12), { passive: true });
 
@@ -204,4 +204,69 @@ if (reader && typeof reader.showModal === 'function') {
     if (event.key === 'ArrowRight') showPage(current + 1);
     if (event.key === 'ArrowLeft') showPage(current - 1);
   });
+}
+
+// The poster is the only preview resource loaded before a visitor asks to watch.
+const preview = document.querySelector('.dash-preview');
+if (preview) {
+  const clip = preview.querySelector('video');
+  const poster = preview.querySelector('img');
+  const playClip = preview.querySelector('[data-play-clip]');
+  const watch = preview.querySelector('[data-watch]');
+  const message = preview.querySelector('[role="status"]');
+  let attempt = 0;
+
+  function failed() {
+    attempt++;
+    clip.hidden = true;
+    poster.hidden = false;
+    playClip.hidden = false;
+    clip.pause();
+    clip.removeAttribute('src');
+    clip.load();
+    watch.textContent = 'Retry preview';
+    message.textContent = 'The preview didn’t load. You can still play the game.';
+  }
+
+  watch.hidden = false;
+  playClip.hidden = false;
+  playClip.addEventListener('click', () => {
+    watch.focus({ preventScroll: true });
+    watch.click();
+  });
+  watch.addEventListener('click', () => {
+    if (!clip.paused) {
+      clip.pause();
+      return;
+    }
+    const ticket = ++attempt;
+    if (!clip.hasAttribute('src')) {
+      clip.poster = poster.currentSrc || poster.src;
+      clip.src = 'assets/farm-dash-gameplay.mp4';
+      clip.hidden = false;
+      poster.hidden = true;
+      playClip.hidden = true;
+    }
+    if (clip.ended) clip.currentTime = 0;
+    message.textContent = '';
+    watch.textContent = 'Loading…';
+    clip.play().catch(error => {
+      if (attempt === ticket && error.name !== 'AbortError') failed();
+    });
+  });
+  clip.addEventListener('playing', () => {
+    message.textContent = '';
+    watch.textContent = 'Pause preview';
+  });
+  clip.addEventListener('error', () => {
+    if (clip.hasAttribute('src')) failed();
+  });
+  clip.addEventListener('pause', () => {
+    if (clip.hidden) return;
+    message.textContent = '';
+    watch.textContent = clip.ended ? 'Replay preview' : 'Resume preview';
+  });
+  clip.addEventListener('ended', () => { watch.textContent = 'Replay preview'; });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) clip.pause(); });
+  window.addEventListener('pagehide', () => clip.pause());
 }

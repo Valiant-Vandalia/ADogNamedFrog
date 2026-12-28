@@ -16,4 +16,5 @@ exclude:
   - site-files.json
   - sunny-valley-map.mjs
   - tests
+  - tools
   - vendor

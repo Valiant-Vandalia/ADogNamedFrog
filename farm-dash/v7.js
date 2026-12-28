@@ -13,18 +13,18 @@ const legacyGoods=[
  ['Golden bow',250,'parts/bow',48],['Storybook rosette',300,'parts/bow',215],['Champion rosette',500,'parts/bow',0]];
 const goods=legacyGoods.concat(Array(4),window.FarmItems10.map(o=>[o.name,o.price,o.src,o.kind,o.group]));
 const ids10=[...legacyGoods.map((_,i)=>'legacy-'+String(i).padStart(2,'0')),'master-frog','master-blaze','master-pond','master-tortoise',...window.FarmItems10.map(o=>o.id)];
-const assets={},image=src=>{
- if(!assets[src]){
-  let i=new Image,attempt=0;assets[src]=i;const url=artPathRC(src);
-  i.onerror=()=>{if(++attempt<3)setTimeout(()=>{i.src=url+(url.includes('?')?'&':'?')+'retry='+attempt},180*attempt);else if(!src.startsWith('wardrobe16/'))assetNotice11()};
-  if(src.startsWith('wardrobe16/'))i.onload=()=>{
-   // Changing an outfit should never reset the farm camera or route.
+// Lazy menu art uses the same queue and surfaces as the race. A redraw
+// is not a retry. Failed art can be requested again by a deliberate action.
+const image=src=>{
+ const entry=imageEntry11(src);
+ if(entry.status==='idle'){
+  loadImage11(src,2).then(()=>{
+   if(!src.startsWith('wardrobe16/'))return;
    if(state==='home'&&$('face7'))paintFace23();
    if(state==='menu'&&$('fit15')?.dataset?.waiting==='true'&&src.endsWith('-0.webp'))$('pose20')?.onchange?.({target:$('pose20')})
-  };
-  i.src=url
+  },()=>{if(!src.startsWith('wardrobe16/'))assetNotice11()})
  }
- return assets[src]
+ return entry.im
 };
 // New save fields are specific to a single farm. Only completed adventures migrate as complete.
 function validProgress20(d){
@@ -190,13 +190,16 @@ window.FrogReader=(()=>{
  const endpoint='https://frog-farm-storybook.lanhamal.chatgpt.site/v1';
  const sizes={"5":[189806,83139],"6":[74034,63987],"7":[118196,49875],"8":[152356,75075],"9":[203714,49539],"10":[186296,82803],"11":[110968,93219],"12":[199074,69699],"13":[103140,93891],"14":[84304,40803],"15":[133848,42483],"16":[86558,76755],"17":[84872,41811],"18":[139556,69699],"19":[63162,45843],"20":[66430,73731],"21":[79966,67011],"22":[83178,67011],"23":[120456,73731],"24":[121052,60963],"25":[66908,52899],"26":[67544,76083],"27":[198318,38451],"28":[95324,50547],"29":[127016,49875],"30":[111724,62643],"31":[64520,47187],"32":[124274,62979],"33":[212754,52899],"34":[174642,22659],"35":[97876,29043],"movie":9978228,"captions":4217};
  let active=null;
+ function release(){
+  if(!active)return;
+  active.controller?.abort();
+  for(const url of active.urls)URL.revokeObjectURL(url);
+  active=null
+ }
  function session(){
   const owner=data();
   if(active?.owner===owner)return active;
-  if(active){
-   active.controller?.abort();
-   for(const url of active.urls)URL.revokeObjectURL(url)
-  }
+  release();
   active={owner,items:new Map(),urls:[],controller:typeof AbortController==='function'?new AbortController():null};
   return active
  }
@@ -230,6 +233,7 @@ window.FrogReader=(()=>{
    const response=await fetch(endpoint,{method:'POST',mode:'cors',credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer',signal:controller.signal,
      headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({asset,page,proof:storyProof()})});
    const mime=asset==='page'?'application/json':movie?'video/mp4':'text/vtt';
+   if(response.status===401||response.status===403)throw Object.assign(Error('Not authorized'),{denied:true});
    if([500,502,503,504].includes(response.status))throw Object.assign(Error('Connection interrupted'),{retryable:true});
    if(!response.ok||response.status!==200||!response.headers.get('Content-Type')?.toLowerCase().startsWith(mime))throw Error('Story unavailable');
    if(asset==='page')return await response.json();
@@ -242,12 +246,32 @@ window.FrogReader=(()=>{
   if(pages()<need)return Promise.reject(Error('Locked'));
   const s=session();
   if(!s.items.has(key)){
-   const result=fn(s).catch(error=>{s.items.delete(key);throw error});
+   const result=fn(s).then(value=>{
+    if(active!==s||s.owner!==data()||pages()<need)throw Error('Farm changed');
+    return value
+   }).catch(error=>{if(s.items.get(key)===result)s.items.delete(key);throw error});
    s.items.set(key,result)
   }
   return s.items.get(key)
  }
  return {
+  release,
+  // Keep the visible spread and a single Read on prefetch. Explicit
+  // revisits require a fresh authorization, including after a denial.
+  retain(keys){
+   const s=active;
+   if(!s)return;
+   for(const [key,request] of s.items){
+    if(keys.includes(key))continue;
+    s.items.delete(key);
+    request.then(value=>{
+     for(const url of [value.image,value.audio,value.video,value.captions]){
+      if(!url)continue;
+      URL.revokeObjectURL(url);s.urls=s.urls.filter(x=>x!==url)
+     }
+    },()=>{})
+   }
+  },
   page(n){
    if(!Number.isInteger(n)||n<5||n>35)return Promise.reject(Error('Page'));
    return use(n,Math.min(n,34),async s=>{
@@ -317,13 +341,17 @@ prompts.onplaying=()=>{
  duck13=setInterval(()=>{music.volume=Math.min(music.volume,v.volume*.0011)},75);
 };
 prompts.onpause=prompts.onended=prompts.onerror=()=>{restoreMix13();if(!document.hidden&&!reading&&['run','home'].includes(state))syncAudio()};
-let pending20=0,waitingStart25=false,countdown25=false;
+let pending20=0,waitingStart25=false,countdown25=false,cancelOrigin11=null;
+const waitBox11=$('preparing20');
 function cancelStart20(){
- pending20++;waitingStart25=countdown25=false;$('preparing20').hidden=true
+ pending20++;waitingStart25=countdown25=false;cancelOrigin11=null;
+ if(waitBox11.open)waitBox11.close();
+ waitBox11.hidden=true;$('retryTrail11').onclick=null
 }
 function stopPendingRC(interrupted){
  if(!waitingStart25)return;
- cancelStart20();
+ const leave=cancelOrigin11;cancelStart20();
+ if(leave){leave();return}
  // Only a new tap on this same screen can resume. Navigation drops the
  // extra countdown so the next farm or course won't inherit it.
  countdown25=interrupted;
@@ -339,6 +367,7 @@ function stopPendingRC(interrupted){
  }
 }
 $('cancelTrail24').onclick=()=>stopPendingRC(false);
+waitBox11.oncancel=e=>{e.preventDefault();stopPendingRC(false)};
 const originalModal=modal;modal=function(...args){cancelStart20();$('panel').classList.remove('results20');dismissCue13();$('panel').classList.remove('settings13');originalModal(...args);$('title').inert=true};
 const originalHud=showHUD;showHUD=function(){dismissCue13();originalHud();$('title').inert=false};
 const priority13={70:3,71:5,72:5,73:5,74:5,75:6,7:2,9:3,13:3,14:2,15:4,16:4,18:4,19:4,28:5,29:5,31:5,36:5,40:5,55:3,49:3,52:3,62:3};
@@ -408,13 +437,7 @@ let runSerial24=0;
 const oldStart=start,oldEnd=end,oldExit=exitSide,oldEnter=enterSide,oldAdvance=advance;
 start=function(previous07){
  if(document.hidden){cancelStart20();return}
- if(!ready){
-  fetchCourses20();
-  const pending=state,token=++pending20;
-  waitingStart25=true;$('preparing20').hidden=false;
-  loaded.then(()=>{if(state===pending&&pending20===token)start()}).catch(()=>{}).finally(()=>{if(pending20===token)cancelStart20()});
-  return
- }
+ if(!ready)return;
  const resumeCountdown=countdown25;cancelStart20();clearTimeout(walkTimer);const before=pages(),money=wallet(),bonus=data().bonus;oldStart(previous07);nextCue=0;
  // An interrupted launch requires another tap. Give that tap the full resume countdown.
  if(resumeCountdown){g.wait=2.55;g.resume21=true}
@@ -625,7 +648,7 @@ function goalCard07(rank,practice,tip){
 // The Challenge Barn has two independent goals: medals on different
 // trails, then upgrading them. Prefer a visible chapter goal if the
 // selected runner can attempt it. A rematch stays in the fixed footer.
-function nextChallengeAlpha(from,active){
+function nextChallengeTrial(from,active){
  const suggested=active?.trial;
  if(!data().hide19&&active?.site===2&&suggested!==from&&trials[suggested]&&
    (active.runner<0||active.runner===idx())&&!v.medals[suggested])return suggested;
@@ -635,12 +658,12 @@ function nextChallengeAlpha(from,active){
  }
  return -1
 }
-function challengePathAlpha(){
+function challengePathTrial(){
  const previous=g,from=mission,farm=slot6,n=trials.length;
- const next=nextChallengeAlpha(from,journey19().active);
+ const next=nextChallengeTrial(from,journey19().active);
  const total=won(),gold=v.medals.filter(m=>m===3).length;
  const summary=total<n?total+' of '+n+' trails with medals':gold+' of '+n+' gold medals';
- if(next<0)return make('div','barnAlpha','<strong>'+summary+'</strong><small>'+
+ if(next<0)return make('div','barnSummary','<strong>'+summary+'</strong><small>'+
   (gold===n?'Every trail is gold!':'One trail left. Replay this one to improve your medal.')+'</small>');
  const button=make('button','nextTrial21');
  button.type='button';
@@ -697,7 +720,7 @@ function receipt24(panel,choices){
   body.append(earnings);
   if(g.coins>result.coins)body.append(make('small','partial24','You kept '+result.coins+' of '+g.coins+' coins from the stretches you cleared.'));
   if(caption13.parentNode===panel&&!caption13.hidden)body.append(caption13);
-  if(trial&&rank&&!runKind6&&!data().welcome19?.length)body.append(challengePathAlpha());
+  if(trial&&rank&&!runKind6&&!data().welcome19?.length)body.append(challengePathTrial());
   for(const id of ['reward7','next19'])if($(id))body.append($(id));
   const stats=make('details','stats24','<summary>'+g.score+' points · '+g.hits+(g.hits===1?' hit':' hits')+' · Run details</summary>');
   if(trial)stats.append(make('p','',g.pads?g.pads+' pad bounces · '+g.pondClears20+' bales cleared':trials[mission][1]));
@@ -731,28 +754,36 @@ let proximity8=1;function syncAudio(){
  ambient.volume=data().amb*(activeCue13&&!prompts.paused?.00055:.0025)*level;if(ambient.paused)ambient.play().catch(()=>{})
 }
 for(const ev of ['pointerdown','keydown'])addEventListener(ev,()=>{unlocked=true;syncAudio();if(state==='home'&&!window.cover21?.started)say(extra6.runs?2:70,true)},{once:true,capture:true});
-document.addEventListener('visibilitychange',()=>{if(window.farmRestoring11)return;if(document.hidden){waiting7=null;saveBookmark23();persist6();narr.pause();if($('play7'))status7();$('movie7')?.pause()}syncAudio()});
+document.addEventListener('visibilitychange',()=>{if(window.farmRestoring11)return;if(document.hidden){interruptBook11();persist6()}syncAudio()});
 // Never leave a bark running under page narration or an interrupted session.
 function quietBarks20(){window.cover21?.silenceBark?.();for(const clip of barks)if(!clip.paused)clip.pause()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)quietBarks20()});
 const originalPause17=pause,originalSound17=soundState;
-pause=function(){originalPause17();quietBarks20();syncAudio()};
-soundState=function(){originalSound17();if((muted||!p.fx)&&typeof quietBarks20==='function')quietBarks20();syncAudio()};
+pause=function(){originalPause17();silenceGame11();quietBarks20();syncAudio()};
+soundState=function(){
+ originalSound17();if(muted||!p.fx)quietBarks20();
+ if(reading){
+  if(muted)interruptBook11();
+  if($('movie7'))$('movie7').muted=muted||!data().narr;
+  if($('play7'))status7()
+ }
+ syncAudio()
+};
 $('hold').onclick=pause;
 let nextAmbient11=0;
 const oldTitle=titleMusic;titleMusic=function(){if(!reading)oldTitle()};
 const barks=['5.41','6.20','7.11','3.55'].map(file=>{const clip=new Audio();clip.preload='none';clip.src='sounds/'+file+'.mp3';return clip});let barkTime=-1e4,which=0;
-function bark(double=false){if(!unlocked||muted||!p.fx||reading||document.hidden||performance.now()-barkTime<(double?900:2150))return;barkTime=performance.now();let a=barks[double?3:which++%3];a.volume=p.fx*.006;a.currentTime=0;a.play().catch(()=>{})}
+function bark(double=false){if(!unlocked||!canSound11()||reading||performance.now()-barkTime<(double?900:2150))return;barkTime=performance.now();let a=barks[double?3:which++%3];a.volume=p.fx*.006;a.currentTime=0;a.play().catch(()=>{})}
 const sample6=sample;sample=function(i,r){if(i===0)bark(r===1.05);else sample6(i,r)};
 let noise;
 function prepareNoise06(){
- if(!ac||muted||!p.fx||ac.state!=='running')return false;
+ if(!canSound11()||ac?.state!=='running')return false;
  if(!noise){noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);let ch=noise.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=Math.random()*2-1}
  return true
 }
 function rustle(duration,level,frequency,offset){
  if(!prepareNoise06())return;
- let a=ac.createBufferSource(),f=ac.createBiquadFilter(),gain=ac.createGain(),t=ac.currentTime;a.buffer=noise;f.type='bandpass';f.frequency.value=frequency;gain.gain.setValueAtTime(level*p.fx/100,t);gain.gain.exponentialRampToValueAtTime(.0001,t+duration);a.connect(f).connect(gain).connect(ac.destination);a.start(t,offset??Math.random()*.3,duration)
+ let a=ac.createBufferSource(),f=ac.createBiquadFilter(),gain=ac.createGain(),t=ac.currentTime;a.buffer=noise;f.type='bandpass';f.frequency.value=frequency;gain.gain.setValueAtTime(level*p.fx/100,t);gain.gain.exponentialRampToValueAtTime(.0001,t+duration);a.connect(f).connect(gain).connect(ac.destination);scheduleFX11(a);a.start(t,offset??Math.random()*.3,duration)
 }
 function paper(){rustle(.38,.13,2000);effect(470,620,.1,.02)}
 const voice6=voice;voice=function(e,i=cast.indexOf(g?.runner||profile.runner),sample06){
@@ -779,7 +810,16 @@ const events6=events;events=function(o,x){let live=!o.dead;let stop=events6(o,x)
 const narr=new Audio();narr.preload='none';let sourcePage=-1;
 const shelf=make('section','read7');
 shelf.hidden=true;document.body.append(shelf);
-let current=0,flow=false,frame7=0,textMode=true,spread=false;addEventListener('resize',()=>{if(reading&&$('paper7'))showPage(current)});
+let current=0,flow=false,frame7=0,textMode=true,spread=false;
+// Browser bars and ordinary resizes should neither refetch a denied page
+// nor interrupt narration. Only a change in the displayed spread needs work.
+let landscape11=innerWidth>innerHeight;
+addEventListener('resize',()=>{
+ const wide=innerWidth>innerHeight;
+ if(wide===landscape11)return;
+ landscape11=wide;
+ if(reading&&spread&&$('paper7')&&loadState7!=='error')showPage(current)
+});
 // Watching the film never writes the page cursor or counts pages as read.
 function saveBookmark23(){
  if(!reading||!$('paper7')||sourcePage!==current)return;
@@ -857,15 +897,25 @@ narr.addEventListener('seeked',pageText23);
 
 function lastPage(){const n=pages();return n===34?35:n}
 let readerTurn7=0,activePage7=null,waiting7=null,loadState7='';
+let bookInterruption11=0;
+function interruptBook11(){
+ ++bookInterruption11;waiting7=null;saveBookmark23();narr.pause();
+ if($('play7'))status7();
+ $('movie7')?.pause()
+}
 function stopBookLoads7(){
  ++readerTurn7;waiting7=null;activePage7=null;loadState7='';flow=false;
- sourcePage=-1;narr.onloadedmetadata=null;narr.onended=null
+ sourcePage=-1;narr.onloadedmetadata=null;narr.onended=null;
+ narr.pause();narr.removeAttribute('src');narr.load();
+ const film=$('movie7');
+ if(film){film.pause();film.removeAttribute('src');film.load()}
+ window.FrogReader.release()
 }
 function earnedPage7(n){
  // Check both sides of the asynchronous request. A farm can change in the meantime.
- const owner=data();
+ const owner=data(),ticket=readerTurn7;
  return Promise.resolve().then(()=>{
-  if(n<5||n>lastPage()||owner!==data())throw Error('Page not available');
+  if(ticket!==readerTurn7||n<5||n>lastPage()||owner!==data())throw Error('Page not available');
   return window.FrogReader.page(n)
  }).then(value=>{
   if(owner!==data()||n>lastPage()||!value?.image||!value.audio||!value.text)throw Error('Page not ready');
@@ -876,6 +926,7 @@ function bookThumbnail(img,n){
  if(!img)return;
  img.src=pic(n);
  if(n<=4||n>lastPage())return;
+ window.FrogReader.retain([n]);
  earnedPage7(n).then(page=>{if(img.isConnected!==false)img.src=page.image}).catch(()=>{})
 }
 function readerImages7(a,b,records,ticket){
@@ -889,8 +940,9 @@ function readerImages7(a,b,records,ticket){
   img.onerror=()=>{
    if(ticket!==readerTurn7||!reading)return;
    const retry=make('button','','Reload illustration');
-   retry.onclick=e=>{e.stopPropagation();showPage(current)};img.replaceWith(retry)
+   retry.onclick=e=>{e.stopPropagation();reloadPage11()};img.replaceWith(retry)
   };
+  if(i===current)img.onload=()=>{if(ticket===readerTurn7&&reading)markRead7()};
   if(i>4)img.src=records.get(i).image
  }
 }
@@ -906,16 +958,22 @@ function remotePages7(a,b,ticket){
   const records=new Map(ids.map((n,i)=>[n,values[i]]));
   activePage7=records.get(which);loadState7='';
   readerImages7(a,b,records,ticket);host.setAttribute('aria-busy','false');
-  markRead7();pageText23();status7();
+  pageText23();status7();
   const pending=waiting7;waiting7=null;
   if(pending&&document.hidden!==true)speak(pending.restart)
- }).catch(()=>{
+ }).catch(error=>{
   if(!valid())return;
-  loadState7='error';waiting7=null;flow=false;
+  narr.pause();sourcePage=-1;activePage7=null;pageText23();
+  loadState7='error';waiting7=null;flow=false;window.FrogReader.release();
   $('flow7').textContent='Read on';status7();host.setAttribute('aria-busy','false');
-  host.innerHTML='<div style="align-self:center;text-align:center;padding:8px"><div role="status" style="margin-bottom:10px">Check your connection to open this page.</div><button id="retryPage7">Try again</button></div>';
-  $('retryPage7').onclick=e=>{e?.stopPropagation?.();showPage(current)}
+  host.innerHTML='<div style="align-self:center;text-align:center;padding:8px"><div role="status" style="margin-bottom:10px">'+
+   (error.denied?'This page is unavailable for this farm here.':'Check your connection to open this page.')+'</div><button id="retryPage7">Try again</button></div>';
+  $('retryPage7').onclick=e=>{e.stopPropagation();reloadPage11()}
  })
+}
+function reloadPage11(listen=false){
+ interruptBook11();sourcePage=-1;activePage7=null;window.FrogReader.release();
+ showPage(current);if(listen)speak(false)
 }
 function markRead7(){
  const d=data(),read=Math.max(d.read,Math.min(current,34));
@@ -932,11 +990,12 @@ function showPage(n){
  if(old!==current){activePage7=null;waiting7=null}
  const a=current>0&&current<35&&spread&&innerWidth>innerHeight?current-(current%2===0?1:0):current;
  const b=a>0&&a<34&&spread&&innerWidth>innerHeight&&a<lastPage()?a+1:0;
+ window.FrogReader.retain([a,b,...(flow&&old===current?[current+1]:[])]);
  $('paper7').setAttribute('aria-busy','false');
  loadState7='';
  if(current>4)remotePages7(a,b,ticket);
  else{
-  readerImages7(a,b,null,ticket);markRead7();status7()
+  readerImages7(a,b,null,ticket);status7()
  }
  if(!reduced&&changed)$('paper7').animate?.([{opacity:.35,transform:'translateX(8px)'},{opacity:1,transform:'none'}],{duration:210,easing:'ease-out'});
  pageText23();
@@ -958,6 +1017,7 @@ function status7(){
  $('repeat7').disabled=$('flow7').disabled=off
 }
 function speak(restart){
+ if(document.hidden||!reading)return;
  if(current>4&&!activePage7){if(loadState7==='loading')waiting7={restart};return}
  if(muted||!data().narr){status7();return}
  if(sourcePage!==current||narr.error){
@@ -977,13 +1037,15 @@ function speak(restart){
  narr.play().then(()=>{if($('play7'))status7()}).catch(e=>{
   if(!reading||!$('play7')||current!==started||voice!==narr.src||e.name==='AbortError')return;
   flow=false;waiting7=null;$('flow7').textContent='Read on';status7();
-  if(e.name!=='NotAllowedError')$('play7').textContent='Retry audio'
+  if(e.name!=='NotAllowedError'){
+   $('play7').textContent='Retry audio';$('play7').setAttribute('aria-label','Retry narration')
+  }
  });
  // Stay one page ahead for continuous narration without fetching a locked page.
  if(flow&&started>=4&&started<lastPage())earnedPage7(started+1).catch(()=>{})
 }
 function enterBook23(){
- stopBookLoads7();
+ stopBookLoads7();silenceGame11();
  dismissCue13();reading=true;quietBarks20();$('app').inert=true;state='reading';music.pause();ambient.pause();$('author').pause();$('modal').hidden=true;$('title').hidden=true;shelf.hidden=false
 }
 function reader(n=data().page){
@@ -992,11 +1054,12 @@ function reader(n=data().page){
  flow=false;sourcePage=-1;textMode=data().captions13!==false;showPage(n);status7();$('leave7').onclick=closeBook;
  function turn(i){narr.pause();sourcePage=-1;waiting7=null;paper();showPage(i);status7();if(flow)speak(true)}
  $('prev7').onclick=()=>turn(current-1);$('next7').onclick=()=>turn(current+1);$('goto7').onchange=e=>turn(+e.target.value);
- $('big7').setAttribute('aria-pressed',textMode);$('big7').onclick=()=>{textMode=!textMode;$('big7').setAttribute('aria-pressed',textMode);showPage(current)};
+ $('big7').setAttribute('aria-pressed',textMode);$('big7').onclick=()=>{textMode=!textMode;$('big7').setAttribute('aria-pressed',textMode);$('caption7').hidden=!textMode};
  $('spread7').onclick=()=>{spread=!spread;showPage(current);$('spread7').setAttribute('aria-pressed',spread)};
  $('play7').onclick=()=>{
   if(muted)mute();
   if(!data().narr){data().narr=95;queue6()}
+  if(sourcePage===current&&narr.error&&current>4){reloadPage11(true);return}
   if(narr.paused)speak(false);else{narr.pause();saveBookmark23();status7()}
  };
  $('repeat7').onclick=()=>speak(true);$('flow7').onclick=()=>{flow=!flow;$('flow7').textContent=flow?'Auto ✓':'Read on';if(flow)speak(false)};
@@ -1008,14 +1071,16 @@ function movie(){
  setBookOrigin23();enterBook23();shelf.classList.remove('quiet21');shelf.onpointerdown=shelf.onkeydown=null;
  const owner=data();
  function open(){
-  const ticket=++readerTurn7;
+  const ticket=++readerTurn7,interruption=bookInterruption11;
   shelf.innerHTML='<header><button id="leave7">‹ Back</button>Storytime with Joshua A. Lanham</header><div role="status" id="filmStatus7" style="text-align:center;margin:auto">Opening your movie…</div><video hidden id="movie7" controls playsinline preload="metadata"><track kind="captions" label="English" srclang="en"></video>';
   const video=$('movie7'),status=$('filmStatus7');
   const valid=()=>reading&&ticket===readerTurn7&&owner===data()&&pages()===34&&$('movie7')===video;
   $('leave7').onclick=closeBook;$('leave7').focus();
-  const failed=()=>{
+  const failed=(error={})=>{
    if(!valid())return;
-   video.hidden=true;status.hidden=false;status.innerHTML='<p>Check your connection to watch the movie.</p><button id="retryMovie7">Try again</button>';
+   ++readerTurn7;video.pause();window.FrogReader.release();
+   video.hidden=true;status.hidden=false;status.innerHTML='<p>'+
+    (error.denied?'The movie is unavailable for this farm here.':'Check your connection to watch the movie.')+'</p><button id="retryMovie7">Try again</button>';
    $('retryMovie7').onclick=open
   };
   Promise.resolve().then(()=>window.FrogReader.movie()).then(film=>{
@@ -1025,11 +1090,11 @@ function movie(){
    video.onerror=failed;
    video.muted=muted||!data().narr;video.volume=data().narr/100;
    const track=video.querySelector('track');
-   track.default=captions;track.src=film.captions;
+   track.onerror=failed;track.default=captions;track.src=film.captions;
    video.src=film.video;
    if(video.textTracks?.length)video.textTracks[0].mode=captions?'showing':'disabled';
    status.hidden=true;video.hidden=false;
-   if(document.hidden!==true)video.play().catch(()=>{})
+   if(!document.hidden&&bookInterruption11===interruption)video.play().catch(()=>{})
   }).catch(failed)
  }
  open()
@@ -1093,7 +1158,16 @@ function library(){
  if(pos>4)bookThumbnail($('bookmark7'),pos)
 }
 // Articulated cutouts from the book. Coordinates are local pivots on each original plate.
-const pieces=['frog','blaze'].map((name,i)=>Array.from({length:i?5:8},(_,k)=>image('parts/'+name+(k||'-clean')+'.webp')));
+const pieceNames11=['frog','blaze'].map((name,i)=>Array.from({length:i?5:8},(_,k)=>'parts/'+name+(k||'-clean')+'.webp'));
+const pieces=pieceNames11.map(set=>set.map(src=>imageEntry11(src).im));
+function runnerFiles11(k,item){
+ const main=k===2?['spring','glide','perch']:k===3?['stride','tortoise']:[runnerPlatesRC[k]];
+ const look=item?Array.from({length:k===2?3:1},(_,n)=>'wardrobe16/'+item.id+'-'+n+'.webp'):[];
+ return [...main.map(artSource11),...(pieceNames11[k]||[]),...look]
+}
+function loadRunner11(k,item){
+ return Promise.all(runnerFiles11(k,item).map(src=>loadImage11(src,3)))
+}
 const pivots=[[[56,104],[141,71],[245,103],[111,211],[205,212],[55,139],[86,178]],[[203,84],[49,146],[161,198],[225,202]]];
 // The same fitted overlay is used in the store, runner selection and on the trail.
 function outfit(c,k,w,h,item,phase=0,t=0){
@@ -1349,7 +1423,8 @@ window.run7.phase=s=>{
  return .50
 };
 window.wear7=(w,h,n)=>{const k=Math.max(0,cast.indexOf(g?.runner||profile.runner));const frame=k===3&&!reduced?(g.y?1:Math.floor(g.runCycle*8)%8):0;outfit(ctx,k,w,h,wear15(k),n,frame)};
-let leaves=['parts/leaf1.webp','maple.webp','parts/leaf2.webp'].map(image);
+const leafFiles11=['parts/leaf1.webp','maple.webp','parts/leaf2.webp'];
+const leaves=leafFiles11.map(src=>imageEntry11(src).im);
 window.leaf7=(i,t)=>{let im=leaves[i%3],s=13+(i%5)*3;if(im.naturalWidth){ctx.translate(Math.sin(t*1.6+i)*22,0);ctx.scale(.37+.63*Math.abs(Math.cos(i+t*2)),1);ctx.drawImage(im,-s*.5,-s*.43,s,s*.86)}};
 // A little V of distant swallows, shared by the farm sky and open courses.
 // The two wings beat around a tiny body, followed by a longer glide.
@@ -1520,7 +1595,7 @@ function sheetStyle15(item){
 async function cacheWardrobe15(k,button){
  if(!mediaWorkerRC()){button.disabled=true;button.textContent='Online play only';return}
  const files=wardrobe15.forCharacter(k).flatMap(o=>Array.from({length:k===2?3:1},(_,p)=>'wardrobe16/'+o.id+'-'+p+'.webp'));
- await download24(button,'Wardrobe',files,()=>caches.open('frog-dash-alpha-01book'))
+ await download24(button,'Wardrobe',files,()=>caches.open(document.querySelector('meta[name=farm-cache]').content))
 }
 function shop(itemId=null,filter=null,note='',classic=false){
  const cat=wardrobe15,wasOpen=!!$('shop15')&&!$('modal').hidden;
@@ -1726,9 +1801,10 @@ function shop(itemId=null,filter=null,note='',classic=false){
   view20.observe(cv)
  }
  refreshPreview();
- const prepare=[image('wardrobe16/sheet-'+k+'.webp'),...Array.from({length:k===2?3:1},(_,pose)=>image('wardrobe16/'+item.id+'-'+pose+'.webp'))];
- if(k<2)prepare.push(...pieces[k]);
- Promise.allSettled([...runnerArt23(k),...prepare].map(im=>im.decode?.())).then(()=>{
+ // The queue may hold a surface before its src is set. Wait for the
+ // actual load promise instead of decoding an as-yet empty Image.
+ Promise.all([loadRunner11(k,classic?null:item),loadImage11('wardrobe16/sheet-'+k+'.webp',2)])
+ .catch(()=>{if(cv.isConnected&&$('fit15')===cv)assetNotice11()}).then(()=>{
   if(!cv.isConnected||$('modal').hidden||$('fit15')!==cv)return;
   assetsReady=true;refreshPreview()
  })
@@ -1941,7 +2017,7 @@ const farmWorld=window.createFarmWorld(root,{
  }
  zones[i][3]()}
 });
-farmWorld.ready.then(()=>{requestAnimationFrame(()=>requestAnimationFrame(fetchCourses20))});
+
 
 function map(on){if(on)farmWorld.stop();overhead=on;root.hidden=on;hub.hidden=!on;hubRender6();if(on)wakeHub6();$('hubProgress').textContent=pages()+' / 34 pages · '+wallet()+' coins · '+count(v.secrets)+' / 6 trails';if(on)world6.focus({preventScroll:true});else render()}
 // The profile and fitting room only wait for the selected runner's own art.
@@ -1964,7 +2040,10 @@ function render(){
  root.dataset.skin=v.skin||0;root.dataset.pad=data().pad8?'keys':'stick';root.dataset.hand=data().left8!==false?'left':'right';
  $('friend7').lastChild.textContent=profile.runner;$('purse7').lastChild.textContent=wallet();$('shelf7').lastChild.textContent=pages()+'/34';$('shelf7').classList.toggle('unread',pages()>d.read);
  paintFace23();
- if(!runnerReady23(idx()))Promise.allSettled(runnerArt23(idx()).map(im=>im.decode?.())).then(paintFace23);
+ const runner=idx(),owner=data();
+ loadRunner11(runner,wear15(runner)).then(()=>{
+  if(state==='home'&&runner===idx()&&owner===data())paintFace23()
+ },()=>{if(state==='home'&&runner===idx()&&owner===data())assetNotice11()});
  if(!overhead){
   farmWorld.start(d.pose,d.location,slot6);farmWorld.refresh();
   if(engaged20&&!d.welcome19?.length)requestAnimationFrame(()=>{
@@ -1978,6 +2057,7 @@ bind('friend7',()=>{runners();say(4,true)});bind('purse7',()=>shop());bind('shel
 const key6=window.hub6Key;window.hub6Key=e=>{
  if(reading){
   if(e.key==='Escape')closeBook();
+  else if(e.code==='KeyM'&&!e.repeat&&!e.target?.closest?.('input,select,video')){e.preventDefault();mute()}
   else if(!e.target?.closest?.('input,select,video')){
    if(e.key==='ArrowLeft')$('prev7')?.click();else if(e.key==='ArrowRight')$('next7')?.click()
   }
@@ -1987,18 +2067,17 @@ const key6=window.hub6Key;window.hub6Key=e=>{
  if(state!=='home')return false;if(overhead)return key6(e);return farmWorld.key(e)
 };
 const oldHome=home;home=function(){cancelStart20();shopUndo15=null;shopConfirm15='';oldHome();focus=data().location;map(overhead);syncAudio()};
-addEventListener('pagehide',()=>{if(!window.farmRestoring11){saveBookmark23();farmWorld.save();persist6();quietBarks20();ambient.pause();narr.pause();$('movie7')?.pause();dismissCue13()}});
+addEventListener('pagehide',()=>{if(!window.farmRestoring11){interruptBook11();quietBarks20();ambient.pause();dismissCue13();farmWorld.save();persist6()}});
 const settings6=settings;settings=function(){settings6();let box=make('div','sound7','<label>Ambience <input type="range" id="amb7" value="'+data().amb+'"></label><label>Story voice <input type="range" id="narr7" value="'+data().narr+'"></label><button class="wood" id="ghost7">Race ghost · '+(data().ghost?'On':'Off')+'</button><button class="wood" id="family7">Farm saves</button>');$('panel').querySelector('.choices').before(box);
  if(window.farmVoice&&Object.keys(window.farmVoice).length){let el=make('label','guideVolume7','Guide voice <input type="range" aria-label="Guide voice volume" value="'+(data().guide??94)+'">');el.firstElementChild.oninput=e=>{data().guide=+e.target.value;prompts.volume=data().guide/100;queue6()};box.append(el)}
  let cc=make('label','captionSetting13','<span>Guide captions</span><input type="checkbox" '+(data().captions13!==false?'checked':'')+'>');cc.lastElementChild.onchange=e=>{data().captions13=e.target.checked;queue6();captionPlace13()};box.append(cc);
- let edition=make('p','edition13','Alpha 1');box.append(edition);
  for(let key of ['amb','narr'])$(key+'7').oninput=e=>{data()[key]=+e.target.value;queue6();syncAudio()};
  let controls=make('div','prefs8','<label>Turning speed <input id="turn8" type="range" min="50" max="150" value="'+Math.round((data().turn8||1)*100)+'"></label><button class="wood" id="pad8">'+(data().pad8?'Use thumbstick':'Use arrows')+'</button><button class="wood" id="hand8">'+(data().left8!==false?'Move on right':'Move on left')+'</button>');box.append(controls);
  // One scroll surface; put the voice and caption settings together at the top.
  const list=$('panel').querySelector('.list');
  const audioHeading=make('h3','audioHeading13','Audio & captions'),playHeading=make('h3','playHeading13','Play & accessibility');
  box.prepend(audioHeading,$('quiet'),$('guideVolume7'),$('captionSetting13'),$('volume').parentElement,$('fx').parentElement);
- list.before(box);list.prepend(playHeading);list.append($('ghost7'),$('family7'),controls,edition);
+ list.before(box);list.prepend(playHeading);list.append($('ghost7'),$('family7'),controls);
  $('panel').classList.add('settings13');
  const note=$('panel').querySelector('.note');if(note)note.textContent='Little Paws offers a gentler pace and separate records. Three farm saves are kept on this device. Unlock sky colors with art cards.';
 
@@ -2091,14 +2170,19 @@ if(window.cover21){
   if(farmStore23.problem!=='changed'||document.hidden||conflictShown)return;
   if(alert24?.open)alert24.close();
   conflictShown=true;cancelStart20();pause();
-  if(reading){narr.pause();$('movie7')?.pause();if($('play7'))status7()}
+  if(reading)interruptBook11();
   const prompt=make('dialog','conflict23','<h2 id="conflictHeading23">Farm saved in another tab</h2><p>Reload to see the latest farm. You can download this copy first, or play as a guest without changing any saved farm.</p><button id="copy23">Download this copy</button><button id="reload23">Reload latest farm</button><button id="stay23">Keep playing without saving</button>');
   prompt.setAttribute('aria-labelledby','conflictHeading23');document.body.append(prompt);
   $('copy23').onclick=export23;$('reload23').onclick=()=>location.reload();$('stay23').onclick=()=>playGuest25(prompt);
   prompt.oncancel=()=>{pendingSlot25=null};
   prompt.onclose=()=>{conflictShown=false;prompt.remove()};prompt.showModal()
  }
- window.farmConflict23=()=>{cancelStart20();setTimeout(showConflict23,0)};
+ window.farmConflict23=()=>{
+  // Direct Play has no panel underneath its loading dialog. Restore the
+  // title before offering recovery so Escape or guest play cannot strand it.
+  if(waitingStart25)stopPendingRC(true);else cancelStart20();
+  setTimeout(showConflict23,0)
+ };
  function showConflictAgain23(){conflictShown=false;showConflict23()}
  // One interruption per unsaved session and one at each new finish line.
  // A scheduled prompt runs after any store or slot transaction has rolled back.
@@ -2117,7 +2201,7 @@ if(window.cover21){
   $('cover21').hidden=true;$('app').inert=false;
   if(request)return swap(request.i,request.slot);
   if(refreshGuest25())return;
-  if(state==='cover'){clear21();overhead=false;home();offerWelcome25()}
+  if(state==='cover'){clear21();overhead=false;if(needsWelcome25())welcomeFromTitle11();else home()}
   else toast21(farmStore23.message)
  }
  function readable25(found){
@@ -2130,18 +2214,21 @@ if(window.cover21){
   if(!['unavailable','damaged','invalid'].includes(problem)||document.hidden||alert24?.open)return;
   const checkpoint=data().lastRun24?.id||'opening';
   if(!force&&dismissed24===checkpoint)return;
+  if(waitingStart25&&cancelOrigin11){stopPendingRC(true);return}
   cancelStart20();pause();
-  if(reading){narr.pause();$('movie7')?.pause();if($('play7'))status7()}
+  if(reading)interruptBook11();
   const damaged=problem==='damaged',invalid=problem==='invalid',partial=farmStore23.partial,canRecover=partial?.found.includes(true);
   const prompt=alert24=make('dialog','unsaved24',
-   '<h2 id="saveHeading24">'+(damaged?'Start a new farm?':'Your progress isn’t saved yet')+'</h2>'+
-   '<p id="saveReason24" role="status">'+(damaged?'Your old data stays on this device. '+readable25(partial.found):
+   '<h2 id="saveHeading24">'+(damaged?'Review your farm saves':'Your progress isn’t saved yet')+'</h2>'+
+   '<p id="saveReason24" role="status">'+(damaged?'Your save could not be opened. The original data stays on this device. '+readable25(partial.found):
     invalid?farmStore23.message:farmStore23.hasSnapshot?'Keep this window open. Free up space or allow browser storage, then retry. You can also download all three farms now.':
     'We couldn’t read this device’s storage. Allow storage and retry, or play as a guest. A download includes only this session.')+'</p>'+
-   (damaged?'<button id="fresh24">Start fresh &amp; save</button>'+(canRecover?'<button id="salvage25">Recover readable farms</button>':'')+'<button id="import24">Restore a backup</button><input id="repair24" hidden type="file" accept=".json">':'<button id="retrySave24">Retry save</button>')+
+   (damaged?(canRecover?'<button id="salvage25">Recover readable farms</button>':'')+'<button id="import24">Restore a backup</button><input id="repair24" hidden type="file" accept=".json"><button id="fresh24">Start fresh &amp; save</button>':'<button id="retrySave24">Retry save</button>')+
    '<button id="download24">'+(damaged||invalid?'Download diagnostic data':farmStore23.hasSnapshot?'Download this copy':'Download this session')+'</button><button id="stay24">Keep playing without saving</button>'+
+   (state==='cover'?'<button id="closeSave11">Back to title</button>':'')+
    (damaged||invalid?'<p>Diagnostic data keeps a copy for repair. It can’t be loaded as a backup.</p>':''));
   prompt.setAttribute('aria-labelledby','saveHeading24');document.body.append(prompt);
+  if($('closeSave11'))$('closeSave11').onclick=()=>{pendingSlot25=null;prompt.close()};
   if(damaged){
    if(canRecover)$('salvage25').onclick=()=>restore24(partial.db,false,partial.found);
    $('fresh24').onclick=()=>{
@@ -2151,7 +2238,7 @@ if(window.cover21){
      return
     }
     pendingSlot25=null;prompt.close();$('cover21').hidden=true;$('app').inert=false;clear21();g=null;preferences21();
-    extra6.played21=Date.now();data();flush();overhead=false;home();intro21()
+    extra6.played21=Date.now();data();flush();overhead=false;welcomeFromTitle11()
    };
    $('import24').onclick=()=>$('repair24').click();$('repair24').onchange=import24
   }else $('retrySave24').onclick=()=>{
@@ -2159,7 +2246,7 @@ if(window.cover21){
    if(flush()){
     pendingSlot25=null;prompt.close();toast21('Progress saved');
     if(request)return request.replace?replace(request.i,request.restore):swap(request.i);
-    if(state==='cover')$('status21').textContent='✓ Progress saved'
+    if(state==='cover'){cover.title();$('status21').textContent='✓ Progress saved'}
    }else if(farmStore23.problem==='changed')showUnsaved24(true);
    else $('saveReason24').textContent=farmStore23.problem==='invalid'?farmStore23.message:'Still unable to save. Download a copy before you leave this window.'
   };
@@ -2187,43 +2274,64 @@ if(window.cover21){
  function toTitle(){
   cancelStart20();farmWorld.stop();dismissCue13();quietBarks20();
   const saved=flush();clear21();state='cover';g=null;runKind6='';relay6=null;overhead=false;
-  dialog.hidden=true;$('title').hidden=true;ambient.pause();clearInterval(mixTimer);titleMusic();
+  dialog.hidden=true;$('title').hidden=true;ambient.pause();clearInterval(mixTimer);cover.raceTheme=false;titleMusic();
   $('save21').hidden=true;cover.title();if(!saved)showUnsaved24();if(saved&&!farmStore23.problem){const el=$('status21');el.textContent='✓ Progress saved';setTimeout(()=>{if(el.textContent==='✓ Progress saved')el.textContent=''},1500)}else $('status21').textContent=farmStore23.message
  }
  home=function(){clear21();document.body.classList.remove('interior21');origin='farm';extra6.played21=Date.now();preferences21();goHome();flush();
   if(farmStore23.problem)toast21(farmStore23.message);else if(farmStore23.recovered)toast21('Your farm was recovered from a backup.')};
- // An unavailable friend must not strand another runner. Keep the original
- // menu intact, including a new player's unacknowledged Practice invitation.
- function missingRunnerRC(k){
-  const id=runnerPlatesRC[k],box=$('assetNotice11'),message=$('assetMessage11');
-  const retry=$('assetRetry11'),dismiss=$('assetDismiss11');
-  const finish=()=>{
-   retry.onclick=()=>location.reload();retry.disabled=false;
-   dismiss.onclick=()=>{box.hidden=true};box.hidden=true
-  };
-  assetNotice11();
-  message.textContent=runnerName19(k)+'’s picture didn’t load. Retry or dismiss to go back.';
-  retry.disabled=false;dismiss.onclick=finish;
-  retry.onclick=async()=>{
-   if(retry.disabled)return;
-   retry.disabled=true;message.textContent='Loading '+runnerName19(k)+'…';
-   const url=id+(id.includes('-')?'.png':'.webp');
-   const attempt=retry.onclick;
-   try{
-    const im=await loadImage11(artPathRC(url));
-    art[id]=im;failedPlatesRC.delete(id);
-    if(attempt===retry.onclick)finish()
-   }catch{
-    if(attempt!==retry.onclick)return;
-    message.textContent='Still missing. Check your connection or choose another friend.';retry.disabled=false
-   }
-  };
-  retry.focus({preventScroll:true})
+ // A transition owns its originating screen and save. No queued work can
+ // begin a race after navigation, profile changes, interruption or a retry.
+ function openPractice11(){
+  state='menu';dialog.hidden=true;practice6()
  }
  start=function(previous07){
-  if(ready&&failedPlatesRC.has(runnerPlatesRC[idx()])){cancelStart20();missingRunnerRC(idx());return}
-  if(ready){clear21();document.body.classList.remove('interior21');origin='farm';extra6.played21=Date.now()}
-  launch(previous07)
+  if(document.hidden||waitingStart25||state==='run')return;
+  const direct=state==='menu'&&origin==='title'&&dialog.hidden;
+  const player=idx(),look=wear15(player),farm=data(),source=state,slot=slot6;
+  const kind=runKind6,raceMode=mode,course=mission,sourceScene=scene;
+  const short=raceMode==='trial'&&course===10;
+  const plan=coursePlan11(short);
+  if(!short)plan.optional.push('world/mesh-hd/house-boards.webp',...leafFiles11);
+  const required=[...new Set([...runnerFiles11(player,look),...plan.required])];
+  const current=()=>!document.hidden&&state===source&&scene===sourceScene&&slot6===slot&&
+   data()===farm&&player===idx()&&look===wear15(player)&&kind===runKind6&&mode===raceMode&&course===mission;
+  function enter(){
+   // Reuse the verified coin surface for the HUD, including after a
+   // network retry. A broken DOM thumbnail must not outlive recovery.
+   if(!art.coin.isConnected){
+    art.coin.alt='Paw coins';$('paws').querySelector('img').replaceWith(art.coin)
+   }
+   ready=true;clear21();document.body.classList.remove('interior21');origin='farm';
+   extra6.played21=Date.now();launch(previous07);
+   if(state==='run')canvas.focus({preventScroll:true})
+  }
+  function prepare(){
+   const token=++pending20;
+   waitingStart25=true;cancelOrigin11=direct?toTitle:null;
+   waitBox11.hidden=false;waitBox11.dataset.direct=String(direct);
+   const retry=$('retryTrail11'),message=$('trailMessage11'),hint=$('trailHelp11');
+   message.textContent=kind==='practice'?'Getting Practice ready…':'Getting the trail ready…';
+   hint.textContent=kind==='practice'&&!farm.intro?'Jump over a bale and finish to earn 20 bonus coins and open your storybook.':'Follow the paw coins. Jump over hay. Carrots restore a heart.';
+   retry.hidden=true;retry.onclick=null;
+   if(!waitBox11.open)waitBox11.showModal();
+   $('cancelTrail24').focus({preventScroll:true});
+   const work=required.map(src=>loadImage11(src,5));
+   for(const src of plan.optional)loadImage11(src,2).catch(()=>{});
+   Promise.allSettled(work).then(results=>{
+    if(token!==pending20)return;
+    if(!current()){stopPendingRC(true);return}
+    if(results.some(r=>r.status==='rejected')){
+     message.textContent='The trail couldn’t load.';
+     hint.textContent='Check your connection and retry, or cancel to go back.';
+     retry.hidden=false;retry.focus({preventScroll:true});
+     retry.onclick=()=>{if(token===pending20&&current())prepare()};
+     return
+    }
+    enter()
+   })
+  }
+  if(required.every(src=>imageEntry11(src).status==='ready'))enter();
+  else prepare()
  };
  function back(){
   cancelStart20();const prev=history.pop();
@@ -2269,7 +2377,7 @@ if(window.cover21){
   if(inset25)body='<div class="pageScroll25">'+body+'</div>';
   oldModal21(name,body,actions);
   if(oldTop25)panel.querySelector('.pageScroll25').scrollTop=oldTop25;
-  if(name==='Farm menu'||name==='Welcome to the farm')panel.querySelector('.choices').style.display='none';
+  if(name==='Farm menu'||name==='Welcome to the farm'&&origin!=='title')panel.querySelector('.choices').style.display='none';
   if(name==='Your farm saves')$('saveDone')?.focus({preventScroll:true});
   if(history.some(p=>p.state==='paused'))music.pause();
   if(name==='Tortoise’s Challenges'){
@@ -2311,7 +2419,7 @@ if(window.cover21){
   page(name,(desc?'<div class="note21">'+desc+'</div>':'')+'<div class="grid21">'+entries.map(([id,label,fn,cls])=>'<button class="'+(cls||'')+'" id="'+id+'">'+icon07(id)+label+'</button>').join('')+'</div>',[homeB]);
   entries.forEach(([id,,fn])=>bind(id,fn))
  }
- const credits=()=>screen('A Dog Named Frog','<img src="frog-run.png?art=rc1" alt="" style="height:94px"><p>Story and book narration<br><b>Joshua A. Lanham</b></p><p>Big Barnyard Race illustrations<br><b>Kelly Chuong</b></p><p>Frog’s bark · Sirius<br>Farm guide · Synthesized voice</p><small>Farm Dash · Storybook Edition · Alpha 1</small>',[]);
+ const credits=()=>screen('A Dog Named Frog','<img src="frog-run.png?art=rc1" alt="" style="height:94px"><p>Story and book narration<br><b>Joshua A. Lanham</b></p><p>Big Barnyard Race illustrations<br><b>Kelly Chuong</b></p><p>Frog’s bark · Sirius<br>Farm guide · Synthesized voice</p><small>Frog’s Farm Dash</small>',[]);
  const openJournal=()=>{home();$('worldMap7').click()};
  function farmMenu(){
   farmWorld.save();screen('Farm menu','<div class="farmName07"><img alt="" src="'+avatar(profile.runner)+'"><div><b>'+profile.runner+'</b>Farm '+(slot6+1)+' · '+pages()+'/34 pages</div></div>',[
@@ -2349,8 +2457,13 @@ if(window.cover21){
   }
   pendingSlot25=null;overhead=false;home();offerWelcome25();return true
  }
- function offerWelcome25(){
-  if(!extra6.welcome25&&!extra6.runs&&!extra6.tutorial&&!data().intro&&!data().old&&!p.coins&&!best&&!v.wins&&p.open===1)intro21()
+ function needsWelcome25(){
+  return !extra6.welcome25&&!extra6.runs&&!extra6.tutorial&&!data().intro&&!data().old&&!p.coins&&!best&&!v.wins&&p.open===1
+ }
+ function offerWelcome25(){if(needsWelcome25())intro21()}
+ function welcomeFromTitle11(){
+  // Let a new guest choose Practice before committing bandwidth to the farm.
+  origin='title';document.body.classList.add('interior21');intro21()
  }
  function intro21(){
   // Exploring is a deliberate choice. Practice is only acknowledged by
@@ -2403,9 +2516,9 @@ if(window.cover21){
  }
  function settingsPage(which){
   const groups=['Sound','Gameplay','Accessibility','Game data'];
-  if(which===undefined)return screen('Settings','Farm '+(slot6+1)+' · Alpha 1',groups.map((n,i)=>['prefs21'+i,n,()=>settingsPage(i)]));
+  if(which===undefined)return screen('Settings','Farm '+(slot6+1),groups.map((n,i)=>['prefs21'+i,n,()=>settingsPage(i)]));
   if(which===3){
-   screen(groups[3],'Export a copy before moving devices. Restore replaces all three farms.<p>Online alpha · Keep your connection on.</p><small id="downloads24">Download counts unavailable.</small>', [
+   screen(groups[3],'Export a copy before moving devices. Restore replaces all three farms.<p>Stay online to load new trails and story pages.</p><small id="downloads24">Download counts unavailable.</small>', [
     ['manage21','Load game',()=>slots(false)],['backup21','Backups',profiles6],['about21','Credits',credits,'wide21']]);
    showDownloads24();return
   }
@@ -2490,14 +2603,9 @@ if(window.cover21){
  };
  window.addEventListener('keydown',e=>{
   if(state==='cover'||$('conflict23')?.open||alert24?.open){e.stopImmediatePropagation();return}
-  if(e.key==='Escape'&&!$('preparing20').hidden){e.preventDefault();e.stopImmediatePropagation();stopPendingRC(false);return}
-  // The modal normally keeps Tab inside the panel. Include its separate
-  // loading notice between Play practice and Follow the paw prints.
-  if(e.key==='Tab'&&waitingStart25&&scene==='Welcome to the farm'){
-   const from=document.activeElement?.id;
-   const to=from==='cancelTrail24'?(e.shiftKey?'quick22':'follow21'):
-    from===(e.shiftKey?'follow21':'quick22')?'cancelTrail24':null;
-   if(to){e.preventDefault();e.stopImmediatePropagation();$(to).focus();return}
+  if(waitingStart25){
+   if(e.key==='Escape'){e.preventDefault();stopPendingRC(false)}
+   e.stopImmediatePropagation();return
   }
   if(reading||dialog.hidden||$('confirm15')&&!$('confirm15').hidden)return;
   if(e.key!=='Escape'&&!(state==='paused'&&e.code==='KeyP'))return;
@@ -2511,7 +2619,7 @@ if(window.cover21){
   beforeReader(...args);$('leave7').textContent='‹ Back';
   const host=$('paper7');if(!host)return;
   const expand=make('button','expand21','Full page');expand.setAttribute('aria-label','Full page illustration');
-  $('spread7').after(expand);expand.onclick=()=>{shelf.classList.add('quiet21');host.focus()};
+  $('spread7').after(expand);
   host.setAttribute('aria-label','Swipe to turn pages. Tap to toggle controls.');
   // Keep captions and page controls visible until the reader explicitly hides controls.
   const wake=()=>{shelf.classList.remove('quiet21');expand.setAttribute('aria-pressed','false')};
@@ -2531,8 +2639,14 @@ if(window.cover21){
    if(Math.abs(dx)<44||Math.abs(dx)<1.6*Math.abs(dy))return;
    $(dx<0?'next7':'prev7').click();host.suppressUntil=performance.now()+300
   };
-  host.tabIndex=0;host.onclick=()=>{if(performance.now()<host.suppressUntil)return;if(shelf.classList.contains('quiet21'))wake();else expandPage()};shelf.onpointerdown=e=>{if(!host.contains(e.target))wake()};shelf.onkeydown=wake;
-  $('leave7').onclick=closeBook;wake()
+  host.tabIndex=0;host.onclick=()=>{if(performance.now()<host.suppressUntil)return;if(shelf.classList.contains('quiet21'))wake();else expandPage()};shelf.onpointerdown=e=>{if(!host.contains(e.target))wake()};
+  shelf.onkeydown=e=>{
+   if(e.target===host&&['Enter','Space'].includes(e.code)){
+    e.preventDefault();if(!e.repeat)host.click()
+   }else wake()
+  };
+  $('leave7').onclick=closeBook;wake();
+  if($('play7').disabled)$('leave7').focus()
  };
  closeBook=function(){
   saveBookmark23();stopBookLoads7();persist6();shelf.onpointerdown=shelf.onkeydown=null;
@@ -2561,13 +2675,26 @@ if(window.cover21){
  };
  cover.getMute=()=>muted;
  cover.setMute=value=>{muted=value;remember('frogMute',+muted);engaged20=true;if(!muted)unlock();soundState()};
+ cover.review=()=>!farmStore23.guest&&['changed','damaged','unavailable','invalid'].includes(farmStore23.problem);
  cover.open=action=>{
-  origin='title';document.body.classList.add('interior21');clear21();engaged20=true;unlocked=true;unlock();titleMusic();document.body.classList.toggle('large21',!!data().large21);document.body.classList.toggle('calm21',reduced);
-  if(action==='play'){
-   // Start the current empty farm in place so title settings survive.
-   if(slots6.some(cover.used)){slots(true);return}
-   extra6.played21=Date.now();persist6();overhead=false;home();intro21();return
+  // The read-only title is a preview, never a source of save authority.
+  // Revalidate after all scripts have loaded and before any play or write.
+  if(!farmStore23.guest)farmStore23.current();
+  if(cover.review()){
+   cover.title();showUnsaved24(true);return
   }
+  if(action==='review'||(action==='play'||action==='explore')&&slots6.some(cover.used)||
+     action==='continue'&&!cover.used(slots6[slot6])){
+   cover.title();$('status21').textContent='Choose a farm to continue.';return
+  }
+  if((action==='play'||action==='explore')&&!farmStore23.guest&&!persist6()){
+   cover.title();showUnsaved24(true);return
+  }
+  origin='title';document.body.classList.add('interior21');clear21();engaged20=true;unlocked=true;unlock();
+  if(!cover.raceTheme)titleMusic();
+  document.body.classList.toggle('large21',!!data().large21);document.body.classList.toggle('calm21',reduced);
+  if(action==='play'){overhead=false;openPractice11();return}
+  if(action==='explore'){overhead=false;intro21();return}
   if(action==='continue'){home();offerWelcome25();return}
   if(action==='new'||action==='load')slots(action==='new');
   if(action==='settings')settings();if(action==='guide')fieldGuide6();if(action==='credits')credits()

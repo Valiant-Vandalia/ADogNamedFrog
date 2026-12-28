@@ -112,7 +112,8 @@ export function homepageModuleChecks(html) {
     'book-one-link-scope': hrefsMatch(bookOne, [...oneFormats.map(([, , href]) => href), bookmarkMonday, bookOneReview]),
     'book-two-link-scope': hrefsMatch(bookTwo, ['big-barnyard-race.html', sequelJump, sequelKindle]),
     'outside-module-links': hrefsMatch(outsideBooks, [
-      '#main', '#top', '#book-one', '#big-barnyard-race', '#inside', '#true-story', '#author', '#books', 'farm-dash/',
+      '#main', '#top', '#book-one', '#big-barnyard-race', '#inside', '#true-story', '#author', '#books',
+      '/farm-dash/', '/farm-dash/', '/farm-dash/',
       'mailto:joshualanham55@gmail.com?subject=A%20Dog%20Named%20Frog%20school%20or%20library%20visit',
       '#book-one', '#big-barnyard-race', '#big-barnyard-race', '#top', contact
     ])
@@ -159,7 +160,7 @@ export function sequelPurchaseChecks(html) {
 export function sequelPageLinkChecks(html) {
   const module = bookSection(html, 'big-barnyard-race');
   return {
-    'sequel-module-links': hrefsMatch(module, [sequelJump, sequelKindle]),
+    'sequel-module-links': hrefsMatch(module, [sequelJump, sequelKindle, '/farm-dash/']),
     'page-link-set': hrefsMatch(pageBody(html).replace(module, ''), ['#main', './', './#book-one', './', contact]),
     'byline-jump': /<p class="sequel-byline">[^<]+<\/p>\s*<a\b[^>]*href="#book-two-formats"[^>]*>Choose a format<\/a>/.test(module)
   };
@@ -210,11 +211,16 @@ const editionsByPage = new Map([
 export function bookSchemaMatches(html, page) {
   const tags = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
   const multiple = page === 'homepage' || page === 'homepage-sequel';
-  if (tags.length !== (multiple ? 2 : 1)) return false;
-  const index = page === 'homepage-sequel' ? 1 : 0;
+  if (tags.length !== (multiple ? 3 : 1)) return false;
+  const index = page === 'homepage-sequel' ? 2 : 0;
   if (index) page = 'sequel';
   let book;
   try {
+    if (multiple) {
+      const site = JSON.parse(tags[1][1]);
+      if (site['@type'] !== 'WebSite' || site.url !== 'https://adognamedfrog.com/' ||
+          site.name !== 'A Dog Named Frog' || site.hasPart?.url !== 'https://adognamedfrog.com/farm-dash/') return false;
+    }
     book = JSON.parse(tags[index][1]);
   } catch {
     return false;

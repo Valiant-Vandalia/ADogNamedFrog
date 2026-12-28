@@ -678,13 +678,6 @@ const oldHit6=hit;
 hit=function(x){const before=g.hits,world=g.scroll+x,t=g.time,kind=g.obstacle9,retries=g.retries;oldHit6(x);if(g.hits>before){g.impact11={world,t,kind};g.penaltyCount=(g.penaltyCount||0)+1;const name9=({hay:'Hay',log:'Wide bale',crate:'Crate',pool:'Water',apple:'Falling bale'})[g.lastImpact9]||'Hit';if(g.retries===retries)feedback6(name9+(g.nonRanked||mode==='step'?' · streak reset':' · −1 heart'+(g.chain?' · ×'+g.mult:'') ),'bad',1.15);else $('feedback6').hidden=true}};
 const oldCross6=cross;
 cross=function(id,out=false){$('feedback6').hidden=true;oldCross6(id,out)};
-const originalSign6=sign;
-sign=function(){
- originalSign6();if(!g||!g.fork||$('fork').hidden)return;
- let o=g.fork,left=Math.max(0,(o.x-g.scroll)/Math.max(1,g.velocity||g.speed)),btn=$('fork');
- btn.querySelector('small').textContent=o.chosen?'Taking trail in '+left.toFixed(1)+'s · tap to cancel':v.forkAssist?'Optional detour · '+left.toFixed(1)+'s · tap to choose':'Optional detour · tap to choose';
- btn.setAttribute('aria-label',(o.chosen?'Cancel ':'Choose ')+sideNames[o.gate]+' in '+Math.ceil(left)+' seconds');
-};
 // A real trace of the player's best race, sampled by course distance and elapsed time.
 function trace6(){
  if(mode!=='cup'||g.assisted||!g.trace)return;

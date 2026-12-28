@@ -168,6 +168,9 @@
    }
    // A pad immediately before its pool provides the intended safe route.
    if(o.kind==='rail'&&o.railGoal20&&(o.landed20||o.h>170))continue;
+   // The required rail landing is also the way over this particular
+   // bale. Avoid asking for a second jump after committing to the rail.
+   if(o.underRail29&&(run.y>=116||run.items.some(r=>r.railGoal20&&r.x===o.x&&run.scroll<=r.x-radius(r))))continue;
    if(o.kind==='pool'&&o.bounce14&&
       (run.y>o.h*.68||run.items.some(p=>p.kind==='pad'&&!p.dead&&p.x>=run.scroll-52&&p.x<o.x&&o.x-p.x<260)))continue;
    if(d.type==='reward'&&!['pad','carrot'].includes(o.kind)&&!intro)continue;

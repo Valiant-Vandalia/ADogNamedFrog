@@ -314,6 +314,7 @@ function captionPlace13(){
  if(welcome&&root.inert===true){welcome.append(caption13);caption13.dataset.place='dialog'}
  else if(!$('modal').hidden){$('panel').append(caption13);caption13.dataset.place='dialog'}
  else{$('app').append(caption13);caption13.dataset.place=state==='home'?'home':'run'}
+ caption13.toggleAttribute('data-fork-cue',activeCue13.lesson===15);
  caption13.textContent=activeCue13.text;caption13.hidden=data().captions13===false;visibleLesson24()
 }
 // A farm owns its lessons. Only count captions that reached a visible frame

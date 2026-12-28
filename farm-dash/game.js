@@ -888,48 +888,88 @@ function phrase20(section){
 function gardenLine24(){
  return g.challenge24?.high==='carrot'?[440,1070,1700,2330,2960]:[610,1200,1740,2290,2830]
 }
-function extra(section,base,item,pick,row,obstacle,arc,spring,phrase){
+// Same controls and physical limits for every runner. Only standard racing
+// changes the lines. The established assist, walk and training routes stay intact.
+function fullLine29(){
+ return (mode==='run'||mode==='cup')&&!g.assisted
+}
+function challengeLine29(){
+ return mode==='trial'&&!g.assisted&&!g.practice25&&runKind6!=='relay'
+}
+function orchardLine29(phrase){
+ return fullLine29()?[1040,phrase===2?2070:1900]:[1010,2140]
+}
+function extra(section,base,item,pick,row,obstacle,arc,spring,phrase,wide){
+ const race=fullLine29(),challenge=challengeLine29();
  const z=route(section),gate=gateZones.indexOf(z);
  const walking=mode==='step'?245:(335+Math.min(155,section*19))*(g.assisted?.82:1)*(g.runner==='Tortoise'?.96:1);
  if(section*100>=g.limit)return;
 
  g.items.push({kind:'friend',art:friends[z],x:base+280,z});
  if(z===3){const [a,,b]=gardenLine24();pick(a,326,'basket');pick(b,305,'basket')}
- if(z===4)for(let x of (phrase===2?[920,2230]:[1010,2140]))pick(x,52,'apple');
+ if(z===4)for(const x of orchardLine29(phrase))pick(x,52,'apple');
  if(z===6){
   for(let x of [480,1420,2370]){pick(x,45,'baby');row(x,225,2)}
-  for(const x of [940,1880,2810]){
-   item('pool',x,phrase===3?188:151,50);FrogTrail14.shape(g.items.at(-1),walking);arc(x,phrase===2?216:198,1)
+  // Each pool is bracketed by a ground-level duckling rescue. Vary the
+  // gaps, never the count. The second leg shifts its crossing to the left.
+  const water=race?[890,1940,2780]:challenge&&section%2?[870,1810,2740]:[940,1880,2810];
+  for(const x of water){
+   item('pool',x,race?190:phrase===3?188:151,50);FrogTrail14.shape(g.items.at(-1),walking);arc(x,phrase===2?216:198,1)
   }
  }
  if(z===7){
   for(let x of [440,1510,2500]){item('puddle',x,224,63);row(x,53);row(x,231,2)}
-  for(let x of (phrase===1?[930,1760,2790]:phrase>=2?[1040,2110,2820]:[986,2020,2870])){
-   obstacle('crate',x);arc(x,phrase>=2&&x===2110?274:202,1)
+  // A precise landing between mud patch and obstacle recovers full speed.
+  const crates=race?[910,1880,2790]:challenge?[930,1990,2820]:[986,2020,2870];
+  for(const x of crates){
+   if(race&&x===1880)wide(x);else obstacle('crate',x);
+   arc(x,phrase>=2&&x===1880?274:202,1)
   }
  }
  if(z===8){
   // First Steps uses only half of Fence Line. Keep both optional rail
   // landings, then leave the final 15 m unobstructed for the ribbon.
   const short=mode==='trial'&&mission===0;
-  for(let i=0;i<(short?2:4);i++){let x=short?390+i*475:580+i*630,h=i%2?205:116;
-   item('rail',x,short?432:485,h);if(mode==='trial'&&mission===14)g.items.at(-1).railGoal20=true;
-   row(x,50,2);row(x,h+52,5)}
+  for(let i=0;i<(short?2:4);i++){
+   const x=short?390+i*475:race?535+i*675:580+i*630,h=i%2?205:116;
+   item('rail',x,short?432:race?415:485,h);if(mode==='trial'&&mission===14)g.items.at(-1).railGoal20=true;
+   if(challenge&&mission===14&&h===116){
+    // The marked low rail carries you safely over the bale. Let its
+    // landing cue lead this crossing and keep both ground coins visible.
+    obstacle('hay',x);g.items.at(-1).underRail29=true;
+    pick(x-211,50);pick(x+211,50)
+   }else row(x,50,2);
+   row(x,h+52,5)
+  }
   // Inter-rail hay leaves the upper route open and the ground route readable.
-  if(phrase>=2){obstacle('hay',895);if(phrase===3)obstacle('hay',2155)}
+  if(race){
+   // First two gaps are exposed. The last rail has a clear run to the fork.
+   obstacle('hay',873);obstacle('crate',1548);if(phrase!==1)obstacle('hay',2223)
+  }else if(challenge&&[2,7,19].includes(mission)){
+   obstacle('hay',895);if(mission===2)obstacle('crate',2155)
+  }
  }
  if(z===9){
-  for(let x of (phrase===3?[520,1410,2310]:phrase===1?[760,1690]:[695,1810])){item('log',x,78,62);g.items.at(-1).pair=true;item('log',x+78,78,62);g.items.at(-1).tail=true;FrogTrail14.shape(g.items.at(-2),walking);FrogTrail14.shape(g.items.at(-1),walking);arc(x+40,223);row(x+545)}
-  if(phrase!==3)row(2540,185)
+  const line=race?[550,phrase===1?1350:1560,2380]:[695,1810];
+  for(const x of line){wide(x+39);arc(x+40,223);row(x+545)}
+  if(!race)row(2540,185)
  }
  if(z===10){
-  for(let x of (mode==='cup'?[620,1340,2340]:phrase===1?[535,1250,2350]:phrase===2?[490,1560,2310]:[640,1450,2260])){obstacle('hay',x);arc(x,213,1);pick(x+322,64,'star')}
+  const night=race?[535,phrase===1?1330:1490,2300]:challenge&&section%2?[560,1520,2270]:[640,1450,2260];
+  for(const x of night){
+   if(race&&x===2300)wide(x);else obstacle('hay',x);
+   arc(x,213,1);pick(x+322,64,'star')
+  }
  }
  if(z===11){
   // At speed a low three-coin line between bales rewards a quick landing.
   // The same three coins form a crown on the alternate Meadow route.
-  for(let x of (mode==='cup'?[550,1360,2400]:phrase===3?[525,1260,1995,2730]:phrase===2?[505,1570,2360]:phrase===1?[635,1410,2650]:[580,1470,2480])){obstacle('hay',x);arc(x,mode==='cup'&&x===1360||phrase===3&&x===1260?274:215);const reward=x+Math.min(393,3010-x);
-   if(phrase===2&&x===1570)arc(reward,320,1);else row(reward)}
+  const meadow=race?[435,1295,2135,2950]:challenge&&section%2?[580,1320,2410]:[580,1470,2480];
+  for(const x of meadow){
+   obstacle('hay',x);arc(x,race&&x===1295?274:215,race?1:2);
+   const reward=x+Math.min(393,3070-x);
+   if(phrase===2&&x===1295)arc(reward,320,1);else row(reward)
+  }
  }
  if(gate>=0&&(mode==='run'||mode==='trial'&&mission===7)){
   let x=z===8?2900:z===1?3010:2930;
@@ -949,32 +989,173 @@ const tasks=[
  'Float up. Tap twice for the high stars.'
 ];
 const trailZones=[2,9,0,4,1,10];
+// One livery per fork. The invitation and the track marker share the same
+// landmark, palette and silhouette even if sound or animation is disabled.
+const forkLook29=[
+ ['#084551','#1cafa5','#aff8eb','pond','Pond'],
+ ['#163c2a','#539743','#e6fa99','hollow','Hollow'],
+ ['#582c12','#c5802b','#ffe8a5','track','Hayloft'],
+ ['#652219','#e76a26','#ffd592','orchard','Autumn'],
+ ['#062936','#14737b','#f4fc9c','woods','Fireflies'],
+ ['#211f51','#655cc3','#d6e9ff','moon','Moonlight']
+];
+// The tiny emblems are drawn in a 64-unit circle. Keep them independent of
+// network requests and crisp at the smallest landscape control size.
+const forkEmblem29=[
+ '<ellipse cx="32" cy="46" rx="27" ry="8" fill="#92f4ef"/><ellipse cx="32" cy="45" rx="23" ry="6" fill="#046978"/><path fill="#85d754" d="M8 39Q26 34 48 36L39 41H57Q39 57 8 39Z"/><path fill="#fd649a" d="M32 41Q12 42 7 22Q17 21 32 32Q46 20 57 22Q54 41 32 41Z"/><path fill="#ffd3dd" d="M32 41Q16 30 32 9Q48 30 32 41Z"/><path fill="#fff8da" d="M32 41Q18 39 15 15Q26 20 32 37Q36 20 49 15Q49 36 32 41Z"/><ellipse fill="#ffe171" cx="32" cy="37" rx="7" ry="4"/>',
+ '<path fill="#ffe9b7" d="M20 30L37 25Q35 40 43 48Q35 55 25 51Q28 42 20 30Z"/><ellipse fill="#b65b36" cx="25" cy="30" rx="17" ry="7"/><path fill="#fc6738" stroke="#ffd68c" stroke-width="2" d="M6 34Q2 18 18 10Q34 6 47 22Q48 26 42 26Q25 26 10 35Z"/><g fill="#fff6cf"><circle cx="17" cy="21" r="4"/><circle cx="30" cy="16" r="3"/><circle cx="36" cy="22" r="1.8"/></g><path fill="#c8ec65" d="M10 49L20 48L16 38L30 50L40 45L53 33L49 44L57 42Q45 63 10 49Z"/>',
+ '<path d="M25 16V10A7 7 0 1 1 39 10V16M18 25L21 49H43L46 25Z" fill="#ffbd39" stroke="#592114" stroke-width="4"/><path fill="#fffbd6" d="M32 47Q21 43 31 28Q44 43 32 47Z"/><path fill="#803724" stroke="#ffd478" stroke-width="2.5" d="M15 24V20L25 13H39L49 20V24ZM15 54L21 47H43L49 54Z"/><path d="M18 25L44 46M45 25L20 46" fill="none" stroke="#893d20" stroke-width="2"/>',
+ '<g transform="rotate(20 32 32)"><path d="M32 5L39 18L44 13L42 30L51 22L53 27L61 27L57 37L60 39L44 46L46 51L32 49L19 51L20 46L4 38L7 36L4 26L12 28L14 22L23 30L21 13L27 17Z" fill="#ff772c" stroke="#ffdd78" stroke-width="2"/><path d="M32 9V48L18 50L20 46L4 38L8 37L4 28L13 29L15 24L24 33L22 16L27 19Z" fill="#e84820"/><path d="M32 19V58M32 41L16 33M32 41L49 33" stroke="#fff6b3" stroke-width="2.4" fill="none"/></g>',
+ '<g transform="rotate(34 32 32)"><ellipse fill="#ffff9b" cx="32" cy="43" rx="10" ry="14"/><ellipse fill="#ffffff" cx="32" cy="47" rx="6" ry="7"/><path fill="#172f3b" d="M26 21L38 21L42 36Q32 31 22 36Z"/><path d="M32 21Q22 8 24 6M32 21Q41 8 40 6" fill="none" stroke="#fff9a1" stroke-width="2.5"/><path fill="#a0efea" stroke="#fffdda" stroke-width="2" d="M31 22Q2 9 10 40Q18 48 31 22ZM33 22Q62 9 54 40Q46 48 33 22Z"/><circle cx="32" cy="18" r="7" fill="#17313c"/></g>',
+ '<path fill="#ffde81" d="M39 8A24 24 0 1 0 55 41A22 22 0 0 1 39 8"/><path fill="#fff6c4" d="M39 8A23 23 0 0 0 15 44Q31 62 55 41A22 22 0 0 1 39 8"/><path fill="#fffdeb" d="M44 10L47 20L57 24L47 27L44 36L41 27L32 24L41 20Z"/>'
+];
+// This is a doorway, never a second set of jumpable platforms. It points to
+// the same destination and carries the same choice mark as the thumb control.
+function drawFork29(o,x,y){
+ const [base,tint,light,scene]=forkLook29[o.gate];
+ const t=reduced?0:g.time,ink='#5b3014',gold='#ffcb53';
+ ctx.translate(x,y+13);ctx.shadowBlur=0;
+ function shine(a,b,r){
+  ctx.beginPath();ctx.moveTo(a,b-r);
+  ctx.quadraticCurveTo(a+1,b-1,a+r*.8,b);ctx.quadraticCurveTo(a+1,b+1,a,b+r);
+  ctx.quadraticCurveTo(a-1,b+1,a-r*.8,b);ctx.quadraticCurveTo(a-1,b-1,a,b-r);
+  ctx.fillStyle='#fffad9';ctx.fill()
+ }
+ for(let i=0;i<10;i++){
+  const u=((i+.5)/10+t*.2)%1;
+  const a=-236+212*u,b=181-122*u-15*Math.sin(4*u),r=(i%3===1?11:5)*Math.sin(Math.PI*u);
+  trailGlow27(a,b,r*2.4+2,light+'cf');
+  shine(a,b,r)
+ }
+ trailGlow27(0,0,133,tint+'d6');
+ ctx.beginPath();ctx.moveTo(-51,61);ctx.lineTo(-51,-12);
+ ctx.arc(0,-12,51,Math.PI,2*Math.PI);ctx.lineTo(51,61);ctx.closePath();
+ ctx.lineJoin='round';
+ for(const [w,c] of [[18,ink],[13,gold],[8,'#fff6be'],[5,tint]]){
+  ctx.lineWidth=w;ctx.strokeStyle=c;ctx.stroke()
+ }
+ ctx.save();ctx.clip();ctx.fillStyle=base;ctx.fillRect(-51,-65,102,126);
+ if(hasArt23(scene)){
+  const im=art[scene],w=126*im.naturalWidth/im.naturalHeight;
+  ctx.globalAlpha=.78;ctx.drawImage(im,-w/2,-65,w,126);ctx.globalAlpha=1
+ }
+ const veil=ctx.createLinearGradient(0,-50,0,61);
+ veil.addColorStop(0,tint+'50');veil.addColorStop(1,base+'ef');
+ ctx.fillStyle=veil;ctx.fillRect(-51,-65,102,126);
+ trailGlow27(0,14,54,light+'f0');
+ const badge=badgeImage29(o.gate);
+ if(badge)ctx.drawImage(badge,-40,-28,80,80);
+ else picture(trinkets[o.gate],0,43,78,62);
+ ctx.restore();
+ trailOval27(0,-55,24,24,0,'#fff5be',ink,4);
+ trailOval27(0,-55,21,21,0,o.chosen?'#b6ffad':gold);
+ ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=5;ctx.strokeStyle=o.chosen?'#164832':ink;
+ ctx.beginPath();
+ if(o.chosen){ctx.moveTo(-11,-54);ctx.lineTo(-4,-47);ctx.lineTo(12,-64)}
+ else{ctx.moveTo(-9,-46);ctx.lineTo(9,-64);ctx.lineTo(-7,-64);ctx.moveTo(9,-64);ctx.lineTo(9,-48)}
+ ctx.stroke();
+ for(let i=0;i<6;i++){
+  const a=i*Math.PI/3+t*.7;
+  shine(73*Math.cos(a),83*Math.sin(a),7+5*Math.sin(i+4*t))
+ }
+}
+function forkChime29(id,chosen){
+ // A short timbre cue, sent through the standard effects bus so mute,
+ // pagehide and paused states cancel the whole sound, including its tail.
+ const notes=[
+  [[460,1140,.14],[720,1680,.17],[1050,1860,.14]],
+  [[630,550,.22],[921,860,.28],[1230,1180,.31]],
+  [[176,85,.14],[328,156,.18],[868,812,.25]],
+  [[210,435,.27],[515,820,.23],[741,1060,.26]],
+  [[1410,1560,.13],[2010,2180,.12],[1630,1720,.2]],
+  [[729,725,.52],[1458,1450,.48],[2190,2175,.46]]
+ ][id];
+ notes.forEach(([a,b,d],i)=>effect(a,b*(chosen?1.2:1),d,(i===0?.052:.036)*(id===4?.7:1),id===2?'triangle':'sine',i*(chosen?.055:.088)))
+}
+// Place the control wholly below the road, using the existing camera and
+// thumb positions. No layout reads on subsequent physics ticks.
+function dockFork29(btn,id){
+ const jump=getComputedStyle($('jump14')),dash=getComputedStyle($('dash'));
+ const bottom=parseFloat(jump.bottom)||12;
+ const deck=Math.floor(innerHeight*(1-ground/H));
+ const usable=deck-bottom-4,stack=usable-Math.max(parseFloat(jump.minHeight),parseFloat(dash.minHeight))-10;
+ const left=parseFloat(jump.left)||14,right=parseFloat(dash.right)||14;
+ const full=stack>=46&&innerWidth<645;
+ const gap=Math.max(left+Math.max(parseFloat(jump.width)||0,109),right+Math.max(parseFloat(dash.width)||0,106))+12;
+ const width=Math.floor(Math.min(386,innerWidth-2*(full?Math.max(left,right):gap)));
+ const height=Math.min(full?82:78,Math.max(44,full?stack:usable));
+ const short=width<286,mini=width<190,tiny=width<132;
+ const title=tiny?'Trail':mini?forkLook29[id][4]:short?sideNames[id].replace('The Forgotten ',''):sideNames[id];
+ const large=document.body.classList.contains('large21');
+ btn.style.setProperty('--size29',height+'px');
+ btn.style.width=Math.max(48,width)+'px';
+ btn.style.bottom=(full?deck-height-4:bottom+Math.max(0,Math.floor((usable-height)/2)))+'px';
+ btn.style.setProperty('--font29',Math.min(large?25:23,Math.round(height*.36),Math.max(13,(width-(mini?0:height*1.75)-28)/(title.length*.54)))+'px');
+ btn.dataset.dock=tiny?'tiny':mini?'mini':short?'short':height<60?'slim':'full';
+ btn.querySelector('.forkName29').textContent=title
+}
+function dressFork29(btn,id){
+ badgeImage29(id);
+ const [base,tint,light,scene]=forkLook29[id];
+ btn.style.setProperty('--base29',base);
+ btn.style.setProperty('--tint29',tint);
+ btn.style.setProperty('--light29',light);
+ btn.style.setProperty('--scene29','url('+scene+'.webp)');
+ btn.innerHTML='<span class="forkView29" aria-hidden="true"><svg viewBox="0 0 64 64">'+forkEmblem29[id]+'</svg></span>'+
+  '<span class="forkText29"><span class="forkName29"></span><small><span class="forkAction29"></span><span class="forkTime29"></span></small></span>'+
+  '<svg class="forkRing29" aria-hidden="true" viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" fill="none" stroke="#150f2077" stroke-width="4"/><circle class="forkArc29" cx="24" cy="24" r="21" fill="none" pathLength="100" stroke="#fff4b8" stroke-width="4" transform="rotate(-90,24,24)"/><circle class="forkOrb29" cx="24" cy="24" r="16"/><path class="forkMark29" d="M16 32L31 17M18 17H31V30" fill="none" stroke="#522d11" stroke-linejoin="round" stroke-linecap="round" stroke-width="4"/></svg>'+
+  '<span class="forkGlimmer29" aria-hidden="true"><em></em><em></em><em></em><em></em></span>';
+ btn.setAttribute('aria-description',tasks[id]+' Win eight stars for gold.');
+ btn.setAttribute('aria-keyshortcuts','S');
+ btn.dataset.gate=id;btn.dataset.key="";
+ dockFork29(btn,id)
+}
 function sign(){
  const btn=$('fork');
+ if(!g?.transition&&$('app').hasAttribute('data-fork-wipe'))$('app').removeAttribute('data-fork-wipe');
  if(!g||state!=='run'||g.side!=null||g.transition||g.wait){btn.hidden=true;return}
- let o=g.items.find(a=>a.kind==='gate'&&!a.dead&&a.gate===gateZones.indexOf(g.zone)&&a.x>=g.scroll);
+ const o=g.items.find(a=>a.kind==='gate'&&!a.dead&&a.gate===gateZones.indexOf(g.zone)&&a.x>=g.scroll);
  if(!o||!o.signaled&&o.x-g.scroll>Math.min(3100,(g.velocity||g.speed)*8.2)){btn.hidden=true;return}
- let x=o.x-g.scroll;
- if(!o.signaled){o.lead9=x;o.signaled=true;voice('path');pulse(12)}
- g.fork=o;btn.hidden=false;
- let key=o.gate+':'+!!o.chosen;
+ const x=o.x-g.scroll,chosen=!!o.chosen,id=o.gate;
+ if(!o.signaled){o.lead9=x;o.signaled=true;forkChime29(id,false);pulse(12)}
+ if(btn.hidden||g.fork!==o||btn.dataset.gate!==String(id)){
+  dressFork29(btn,id);btn.hidden=false
+ }
+ g.fork=o;
+ const key=id+':'+chosen,seconds=Math.ceil(x/Math.max(1,g.velocity||g.speed));
  if(btn.dataset.key!==key){
   btn.dataset.key=key;
-  const mark=o.chosen?'M4 12l5 5L20 6':'M5 19 19 5M6 5h13v13';
-  btn.innerHTML='<img src="'+trinkets[o.gate]+'.webp" alt=""><span><small>'+(o.chosen?'Upper path · tap to cancel':'Secret trail · tap to take')+'</small>'+sideNames[o.gate]+' · 8★</span>'+
-   '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+mark+'" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/></svg><i></i>';
-  btn.setAttribute('aria-description',tasks[o.gate]+' Win eight stars for gold.');
-  btn.setAttribute('aria-pressed',!!o.chosen)
+  btn.setAttribute('aria-pressed',String(chosen));
+  btn.querySelector('.forkMark29').setAttribute('d',chosen?'M15 24L21 30L33 18':'M16 32L31 17M18 17H31V30');
+  btn.dataset.time=''
  }
- btn.style.setProperty('--left',clamp(x/Math.max(1,o.lead9||x)*100,0,100)+'%')
+ const timer=seconds+':'+v.forkAssist;
+ if(btn.dataset.time!==timer){
+  btn.dataset.time=timer;
+  const compact=['tiny','short','mini'].includes(btn.dataset.dock);
+  btn.querySelector('.forkAction29').textContent=chosen?(compact?'Cancel':'Tap to cancel'):(compact?'Take':'Take the trail');
+  btn.querySelector('.forkTime29').textContent=(v.forkAssist||chosen)&&!compact?'  ·  '+seconds+'s':'';
+  btn.setAttribute('aria-label',(chosen?'Cancel ':'Choose ')+sideNames[id]+', '+seconds+' seconds left')
+ }
+ const arc=Math.ceil(clamp(x/Math.max(1,o.lead9||x)*100,0,100));
+ if(btn.dataset.arc!==String(arc)){btn.dataset.arc=arc;btn.style.setProperty('--arc29',arc+' 100')}
 }
 function selectPath(){
  if(state!=='run'||$('fork').hidden||!g.fork)return;
- paintDirty07=true;let o=g.fork;o.chosen=!o.chosen;voice(o.chosen?'path':'land');pulse(10);sign();if(typeof feedback6==='function')feedback6(o.chosen?tasks[o.gate]:'Main trail selected','neutral',1.6)
+ paintDirty07=true;const o=g.fork;
+ o.chosen=!o.chosen;
+ if(o.chosen)forkChime29(o.gate,true);else voice('land');
+ pulse(10);sign();
+ if(typeof feedback6==='function')feedback6(o.chosen?tasks[o.gate]:'Main trail selected','neutral',1.6)
 }
+addEventListener('resize',()=>{
+ const btn=$('fork');
+ if(!btn.hidden&&g?.fork){btn.hidden=true;sign()}
+});
 $('fork').onclick=selectPath;
 function cross(id,out=false){
- g.flow17=g.stumble17=0;g.transition={id,out,t:0,swapped:false,earned:g.trail27?.earned||0};$('tip').hidden=$('dash').hidden=$('fork').hidden=$('toast').hidden=true;g.message=0;
+ $('app').setAttribute('data-fork-wipe','');
+ g.line29=0;g.glint29=null;g.flow17=g.stumble17=0;g.transition={id,out,t:0,swapped:false,earned:g.trail27?.earned||0};$('tip').hidden=$('dash').hidden=$('fork').hidden=$('toast').hidden=true;g.message=0;
  g.fork=null;voice(out?'win':'path');pulse([15,45,14])
 }
 function travel(dt){
@@ -982,21 +1163,94 @@ function travel(dt){
  if(a.t>=1.0&&!a.swapped){a.swapped=true;if(a.out)exitSide();else enterSide(a.id)}
  if(a.t>=2.7){g.transition=null;statusBar()}
 }
+// The wipe covers exactly the existing scene handoff. Both halves use the
+// same screen-space emblem. Nothing here advances the clock or the RNG.
+// Decode each local badge once, at the first invitation. The illustrated
+// trinket remains available in browsers that restrict SVG image sources.
+const forkImages29=[];
+function badgeImage29(id){
+ if(!forkImages29[id]){
+  const badge=new Image();
+  badge.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(
+   '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 64 64">'+forkEmblem29[id]+'</svg>');
+  forkImages29[id]=badge
+ }
+ const im=forkImages29[id];
+ return im.complete&&im.naturalWidth?im:null
+}
+function ray29(x,y,r,color){
+ ctx.save();ctx.translate(x,y);ctx.fillStyle=color;
+ ctx.beginPath();
+ for(let n=0;n<4;n++){
+  ctx.moveTo(0,-r);ctx.quadraticCurveTo(0,0,r*.77,0);
+  ctx.lineTo(0,0);ctx.closePath();ctx.rotate(Math.PI/2)
+ }
+ ctx.fill();ctx.restore()
+}
+function seal29(x,y,r,fill,stroke,width=2){
+ ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill();
+ if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke()}
+}
 function curtain(){
  const a=g.transition;if(!a)return;
- let t=a.t,i=a.id;
- ctx.save();ctx.globalAlpha=clamp(Math.min(t/.57,(2.7-t)/.75),0,1);
- ctx.fillStyle='#43200c';ctx.fillRect(0,0,W,H);
- ctx.globalAlpha*=.55;let im=art[backgrounds[a.out?(g.keep?.zone??g.zone):trailZones[i]]],scale=Math.max(W/im.naturalWidth,H/im.naturalHeight)*(reduced?1:1+t*.025);
- ctx.drawImage(im,(W-im.naturalWidth*scale)/2,(H-im.naturalHeight*scale)/2,im.naturalWidth*scale,im.naturalHeight*scale);
- ctx.globalAlpha/=.55;let cy=H*.49;
- picture(trinkets[i],W/2,cy-45,116,94);
- label(a.out?(g.sideLoot===8?'Golden keepsake!':'Back to the farm'):sideNames[i],W/2,cy+13,'#ffe497',Math.min(38,W/15));
- const caption=a.out?g.sideLoot+' / 8   ·   +'+g.sideLoot*150+' points':tasks[i];
- label(caption,W/2,cy+65,'#fff7df',Math.min(26,Math.max(13,W/(caption.length*.58))));
+ const {t,id:i,out}=a,[base,tint,highlight]=forkLook29[i];
+ const ease=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
+ const opacity=ease(t/.34)*ease((2.7-t)/.52),clock=reduced?0:t;
+ const cx=W*.5,cy=H*.50,unit=Math.min(W/735,H/564,1.85);
+ ctx.save();
+ // Let the incoming illustration show around the edges, with a brief
+ // opaque interval at the point where the new ground is installed.
+ const edge=Math.hypot(W,H)*.5;
+ ctx.globalAlpha=opacity*(.38+.62*ease((.35-Math.abs(t-1))/.28));
+ ctx.fillStyle=base;ctx.fillRect(0,0,W,H);
+ ctx.globalAlpha=opacity;
+ const light=ctx.createRadialGradient(cx,cy,0,cx,cy,edge);
+ light.addColorStop(0,tint+'e8');light.addColorStop(.65,base+'99');light.addColorStop(1,'#0f1119cc');
+ ctx.fillStyle=light;ctx.fillRect(0,0,W,H);
+ ctx.translate(cx,cy);ctx.scale(unit,unit);
+ // A moving constellation, with clear air around the two text lines.
+ for(let k=0;k<32;k++){
+  const f=(k*.618+clock*.22)%1,theta=k*2.4+clock*.085;
+  const x=(187+330*f)*Math.sin(theta),y=(181+305*f)*Math.cos(theta);
+  ctx.globalAlpha=opacity*Math.sin(Math.PI*f);
+  if(i===3&&k%3===0){ctx.save();ctx.translate(x,y);ctx.rotate(theta+clock);picture('maple',0,13,35);ctx.restore()}
+  else if(i===0){seal29(x,y,4+10*f,'#b4ffe917',highlight+'91');seal29(x-2,y-3,2,highlight)}
+  else{if(i===4)trailGlow27(x,y,34,highlight+'9c');ray29(x,y,5+8*f,highlight)}
+ }
+ ctx.globalAlpha=opacity;
+ const rise=reduced?0:24*(1-ease(t/.42))-14*(1-ease((2.7-t)/.45));
+ ctx.translate(0,rise);
+ // Hand-set title and instructions, fitted with the actual loaded font.
+ function line(text,y,size,font,color,limit){
+  ctx.font='bold '+size+'px '+font;
+  const width=ctx.measureText(text).width;
+  if(width>limit)ctx.font='bold '+(size*limit/width)+'px '+font;
+  ctx.lineJoin='round';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.lineWidth=5;ctx.strokeStyle=base;ctx.strokeText(text,0,y+2);
+  ctx.fillStyle=color;ctx.fillText(text,0,y)
+ }
+ const cySeal=-109,score=g.sideLoot||0;
+ trailGlow27(0,cySeal,140,highlight+'77');
+ seal29(0,cySeal,81,'#573515','#ffdf8b',4);
+ seal29(0,cySeal-2,74,base,'#c58e39',3);
+ seal29(0,cySeal-2,65,tint,'#ffeab1',2);
+ const emblem=badgeImage29(i);
+ if(out&&score===8)star(0,cySeal,54,'#ffdf66');
+ else if(emblem)ctx.drawImage(emblem,-59,cySeal-61,118,118);
+ else if(hasArt23(trinkets[i]))picture(trinkets[i],0,cySeal+47,108,101);
+ else star(0,cySeal,49,highlight);
+ for(const s of [-1,1]){
+  ctx.beginPath();ctx.moveTo(s*95,cySeal);ctx.lineTo(s*234,cySeal);ctx.lineWidth=2;ctx.strokeStyle='#ffd87a';ctx.stroke();
+  ray29(s*248,cySeal,13,highlight);ray29(s*272,cySeal,6,highlight)
+ }
+ line(out?(score===8?'Golden keepsake!':'Back to the farm'):sideNames[i],19,58,'Georgia,serif','#fff3ca',667);
+ line(out?score+' of 8 stars   ·   +'+score*150+' points':tasks[i],85,35,'Farm,sans-serif',highlight,648);
  for(let j=0;j<8;j++){
-  star(W/2+38*(j-3.5),cy+112,16,a.earned&1<<j?'#ffdd4d':'#512c1ba6');
-  ctx.strokeStyle='#ffdf95';ctx.lineWidth=2;ctx.stroke()
+  const won=out&&!!(a.earned&1<<j),x=51*(j-3.5);
+  const glint=reduced?0:Math.max(0,1-Math.abs(t-.5-j*.11)*5);
+  if(won||glint)trailGlow27(x,151,34,won?'#ffdc6499':highlight+'51');
+  star(x,151,19+glint*4,won?'#ffdc54':base);
+  ctx.lineWidth=2.3;ctx.strokeStyle=won?'#fff4b9':'#ffe89c';ctx.stroke()
  }
  ctx.restore()
 }
@@ -1066,6 +1320,50 @@ function exitSide(){
 
 // Grade only a completed crossing. Measure the whole swept interval, including
 // both halves of a wide bale. A boosted collision can never score a clearance.
+// Only consecutive, manually centred clearances build this effect. It
+// never feeds into score, charge, medals, the jump solver or velocity.
+function notePrecision29(r,tier){
+ if(r.side!=null||r.nonRanked||r.assisted||mode==='step')return;
+ if(tier<2||!r.manualJump23){r.line29=0;r.glint29=null;return}
+ r.line29=(r.line29||0)+1;
+ r.glint29={at:r.time,level:r.line29,perfect:tier===3};
+ if(r.line29===3||r.line29===5){
+  effect(500,r.line29===3?1175:1590,.17,.032,'triangle',.06);
+  if(r.line29===5)effect(1420,2060,.23,.019,'sine',.16)
+ }
+}
+function paintPrecision29(y){
+ const q=g.glint29;
+ if(!q||g.side!=null||g.transition||g.wait||state!=='run')return;
+ const age=g.time-q.at,level=q.level;
+ if(age<0||age>1.15||(!q.perfect&&level<3))return;
+ const color=level>=5?'#abffed':'#ffde64';
+ ctx.save();ctx.translate(px,y-62);
+ if(!reduced&&level>=3&&!g.boost){
+  const span=level>=5?192:140;
+  ctx.globalAlpha=.85*clamp((1.15-age)*2,0,1);
+  const tail=ctx.createLinearGradient(-span,0,-35,0);
+  tail.addColorStop(0,color+'00');tail.addColorStop(.61,color+'88');tail.addColorStop(1,'#fffadc');
+  ctx.fillStyle=tail;
+  for(let j=0;j<(level>=5?3:2);j++){
+   const v=j*18-14,dy=clamp(g.v*.045,-35,35)+8*Math.cos(age*11+j);
+   ctx.beginPath();ctx.moveTo(-42,v-6);ctx.quadraticCurveTo(-115,v-4,-span,v+dy);
+   ctx.quadraticCurveTo(-115,v+12,-42,v+6);ctx.fill()
+  }
+ }
+ if(age<.58&&(q.perfect||level===3||level===5)){
+  ctx.globalAlpha=clamp((.58-age)*4,0,1);
+  for(let n=0;n<(reduced?1:3);n++){
+   const f=reduced?.2:Math.min(1,age*2.2),s=1-f*.25;
+   ctx.save();ctx.translate(-62-f*(26+18*n),-16-38*n+f*(36-38*n));
+   ctx.rotate(-.45+n*.28);ctx.scale(s,s);
+   seal29(0,3,8,'#7f461b',color,3);
+   for(let k=0;k<4;k++)seal29((k-1.5)*7,k===0||k===3?-5:-12,3.1,color);
+   ctx.restore()
+  }
+ }
+ ctx.restore()
+}
 function clearance17(o,x,r,contact){
  if(o.scored||o.dead)return;
  if(Number.isFinite(contact)){
@@ -1098,7 +1396,7 @@ function clearance17(o,x,r,contact){
  const single=q.extra===1&&!q.bounce20;
  const tier=q.min<5?0:single&&offset<=14?3:single&&offset<=40?2:q.min>=18?1:0;
  const precise=tier>=2,points=[20,40,75,100][tier]*(precise&&g.preciseLast17?g.mult:1);
- g.preciseLast17=precise;g.score+=points;
+ g.preciseLast17=precise;g.score+=points;notePrecision29(g,tier);
  if(tier===3&&g.manualJump23)g.perfect24=(g.perfect24||0)+1;
  if(tier===3&&!reduced)burst(0,g.y+30,7,'#ffda72',90);
  if(tier===1)effect(420,610,.055,.018);
@@ -1161,7 +1459,7 @@ function hit(x){
  if(mode==='cup'&&g.lateCues23===2&&!g.jumps&&g.time-(g.land8??-1)<.15)g.miss23='early';
  signalTiming23(g.miss23);
  g.manualJump23=false;g.shortBuffer23=false;
- g.lastImpact9=g.obstacle9;g.hurt=true;g.buffer=0;g.shortHop=false;g.lastCleanJump=false;g.hits++;g.stumble17=(mode==='cup'?.95:mode==='run'?.46:0)/g.pace26;g.impact19=g.time;g.flow17=0;dropChain(true);if(g.frenzy){g.frenzy=0;scoreMusic()}if(mode!=='step'&&!g.nonRanked)g.hp--;g.hit=(g.assisted?3.5:(g.runner==='Tortoise'?2.4:2.05)-.58*pressure9(g.m))/g.pace26;g.flash=reduced?0:.12;g.shake=reduced?0:.12;g.v=325;g.jumps=1;g.buffer=0;g.shortHop=false;
+ g.line29=0;g.glint29=null;g.lastImpact9=g.obstacle9;g.hurt=true;g.buffer=0;g.shortHop=false;g.lastCleanJump=false;g.hits++;g.stumble17=(mode==='cup'?.95:mode==='run'?.46:0)/g.pace26;g.impact19=g.time;g.flow17=0;dropChain(true);if(g.frenzy){g.frenzy=0;scoreMusic()}if(mode!=='step'&&!g.nonRanked)g.hp--;g.hit=(g.assisted?3.5:(g.runner==='Tortoise'?2.4:2.05)-.58*pressure9(g.m))/g.pace26;g.flash=reduced?0:.12;g.shake=reduced?0:.12;g.v=325;g.jumps=1;g.buffer=0;g.shortHop=false;
  burst(x,30,13,'#ffd68a',168);voice('hit');hud();
  if(g.hp<=0){$('fork').hidden=true;clearInterval(mixTimer);
   if(mode==='cup'){restartGate();return}
@@ -1327,7 +1625,18 @@ function populate(){
   const phrase=phrase20(section),mix=mode==='run'?patternNoise20(section,4)<.5:section%2;
   let lane=10;
   const offset=()=>mode==='run'&&!g.assisted?Math.round((patternNoise20(section,lane++)-.5)*(phrase?90:60)):0;
-  extra(section,base,item,pick,row,obstacle,arc,spring,phrase);
+  // A broad bale has two artwork pieces and a single graded crossing.
+  // Centre the coin crown on their seam. Keep a quick tap viable at every pace.
+  const wide=x=>{
+   const walking=mode==='step'?245:(335+Math.min(155,section*19))*(g.assisted?.82:1)*(g.runner==='Tortoise'?.96:1);
+   for(const d of [-39,39]){
+    item('log',x+d,78,62);
+    const half=g.items.at(-1);if(d<0)half.pair=true;else half.tail=true;
+    FrogTrail14.shape(half,walking)
+   }
+  };
+  const race=fullLine29();
+  extra(section,base,item,pick,row,obstacle,arc,spring,phrase,wide);
   switch(route(section)){
    case 0:{
     if(lap)row(342,lap%2?55:220);
@@ -1335,7 +1644,8 @@ function populate(){
     const high=lap>0&&lap%2===1;
     const a=lap?630+offset():920,b=lap?(phrase===1?1400:1700)+offset():1660,c=lap?2490+offset():2440;
     obstacle(lap?'crate':'hay',a);arc(a,high?295:202);
-    obstacle(mix?'crate':'log',b);arc(b,high?205:215,1);
+    if(race)wide(b);else obstacle(mix?'crate':'log',b);
+    arc(b,high?205:215,1);
     if(mode==='run'&&section===0){
      pick(2110,54,'carrot');
      if(g.assisted){row(c,55,5);row(2930)}
@@ -1348,13 +1658,16 @@ function populate(){
     break
    }
    case 1:{
-    const a=(phrase===1?495:655)+offset(),b=1590+offset(),c=(phrase===2?2480:2300)+offset();
-    obstacle('log',a);pick(a,208,'light');pick(a-95,144);pick(a+95,144);
-    row(a+465);pick(b,59,'light');
+    const a=(phrase===1?495:655)+offset(),b=1590+offset(),c=race&&(!lap||!phrase)?2540:(phrase===2?2480:2300)+offset();
+    if(race)wide(a);else obstacle('log',a);
+    pick(a,208,'light');pick(a-95,144);pick(a+95,144);
+    row(a+465);pick(race&&(!lap||!phrase)?b-130:b,59,'light');
     // On a later lap, choose the low firefly or a double-jump crown.
-    if(lap&&phrase){arc(b,326,1);pick(b+222,162)}else row(b,299,4);
+    if(lap&&phrase){arc(b,326,1);pick(b+222,162)}
+    else if(race){obstacle('crate',b+291);arc(b+291,216,1);pick(b-240,54)}
+    else row(b,299,4);
     obstacle('log',c);pick(c,310,'light');pick(c-137,197);pick(c+137,197);
-    if(lap)row(b+390,lap%2?55:212);break
+    if(lap)row(b+(race&&!phrase?575:390),lap%2?55:212);break
    }
    case 2:
     if(mode==='trial'&&(mission===3||mission===12)){
@@ -1364,34 +1677,39 @@ function populate(){
      obstacle('hay',bale);g.items.at(-1).pondBale20=true;arc(bale,214,1);
      spring(985);spring(1815);spring(2645)
     }else{
-     spring(490+offset());spring((phrase===2?1540:1460)+offset());spring(2460+offset())
+     // The last bounce leads straight to Hidden Pond. A short then long
+     // landing interval favours touching down on the next pad.
+     spring(490+offset());spring((race&&phrase!==2?1375:phrase===2?1540:1460)+offset());spring(2460+offset())
     }
     break;
    case 3:{
     const [first,a,middle,b,end]=gardenLine24();
     let x=(phrase===2?785:first)+offset();obstacle('crate',x);arc(x,210,1);
     for(let p of [a,b]){pick(p,305,'carrot');row(p,54,4)}
-    obstacle(mix?'log':'hay',middle);arc(middle,212,1);
+    if(race)wide(middle);else obstacle(mix?'log':'hay',middle);
+    arc(middle,212,1);
     const last=phrase===1?2590:end;obstacle('crate',last);arc(last,215,1);break
    }
-   case 4:
-    for(let x of [450,1570,2710]){
+   case 4:{
+    const fruit=orchardLine29(phrase);
+    for(let x of (race?[460,1480,2350]:[450,1570,2710])){
      item('pile',x,140,84);
      // Show the intended lower lane when collecting leaves is the objective.
      if(mode==='trial'&&mission===11)row(x+97,52,3);
      else row(x,222,4)
     }
-    for(let x of (phrase===2?[920,2230]:[1010,2140]))arc(x,217,1);
-    // After the first lap, the orchard can end with one more hop
-    // instead of an empty run-out. Keep every third stretch quieter.
-    if(lap&&phrase&&patternNoise20(section,27)>.4){
+    for(const x of fruit)arc(x,217,1);
+    if(race){
+     // Run through leaves to charge, then leap over the harvesting crate.
      obstacle('crate',2920);arc(2920,212,1)
     }
-    break;
+    break
+   }
    case 5:{
     let a=480+offset(),b=1190+offset();
-    obstacle(mix?'log':'crate',a);arc(a);spring(b);
-    let c=(phrase===1?2360:2200)+offset();obstacle(lap&&mix?'crate':'hay',c);arc(c,lap?296:227);row(2750,56,5);
+    if(race)wide(a);else obstacle(mix?'log':'crate',a);
+    arc(a);spring(b);
+    let c=(race?2370:2200)+offset();obstacle(lap&&mix?'crate':'hay',c);arc(c,lap?296:227);row(2750,56,5);
     if(mode==='run')item('ribbon',3192,110,185);
     break
    }
@@ -1425,11 +1743,12 @@ function landingSoon23(){
  if(g.v>=0)return false;
  const gravity=g.side===5?1020:1420;
  const eta=y=>(g.v+Math.sqrt(g.v*g.v+2*gravity*Math.max(0,g.y-y)))/(gravity*g.pace26);
- if(eta(0)<=.17)return true;
+ const window29=g.side==null&&(fullLine29()||challengeLine29())?.105:.17;
+ if(eta(0)<=window29)return true;
  // Count a descending contact with a rail as a landing too. Merely being
  // above the rail does not count if the runner will travel past it first.
  return g.items.some(o=>{if(o.dead||o.kind!=='rail'||o.h>g.y)return false;
-  const t=eta(o.h);return t<=.17&&Math.abs(sx(o)-(g.velocity||g.speed)*t)<o.w/2
+  const t=eta(o.h);return t<=window29&&Math.abs(sx(o)-(g.velocity||g.speed)*t)<o.w/2
  })
 }
 function deliberate23(){
@@ -1451,7 +1770,7 @@ function jump(buffered=false,event){
 
  if(buffered!==true)window.notePress24?.();
  if(g.jumps>=2){
-  // Queue only a tap within 170 ms of the predicted landing.
+  // Only queue an intentional press immediately before a predicted landing.
   if(g.buffer||!landingSoon23())return;
   g.buffer=.18;g.shortBuffer23=false;
   if(!buffered)phoneTiming06?.queue(pressed06);
@@ -1930,9 +2249,7 @@ function ornament(o,x){
   let y=ground-displayHeight23(o);
   ctx.save();ctx.shadowColor='#ffe342';ctx.shadowBlur=17;
   if(k==='gate'){
-   ctx.shadowBlur=0;
-   for(let j=0;j<4;j++){let a=x-j*85,b=y+j*58;if(hasArt23('rail'))ctx.drawImage(art.rail,a-46,b+42,92,14);else rescueArt23('rail',a,b+56,92,14);if(j)star(a,b,13,'#ffe16b')}
-   picture(trinkets[o.gate],x,y+25,78,61);label(o.chosen?'✓  Taking trail':'↗  Trail',x,y-49,'#fff5c3',22);
+   drawFork29(o,x,y);
    ctx.restore();return true
   }
   if(g.side===4){ctx.shadowColor='#faff65';ctx.shadowBlur=34}star(x,y,k==='gate'?30:21,k==='gate'?'#ffb516':'#fff786');ctx.restore()
@@ -1951,6 +2268,28 @@ function ornament(o,x){
  else return false;
  return true
 }
+// The next landscape is introduced at the existing 100 m marker. The
+// outlined arrow and fixed post keep it distinct from floating collectibles.
+const sectionInk29=['#984522','#0e4d55','#156578','#33592e','#933311','#922334',
+ '#15596a','#78452b','#5d3828','#27451e','#363468','#326031'];
+function waypost29(x,y,id){
+ ctx.save();ctx.translate(x,y);
+ ctx.fillStyle='#4b2d20';ctx.fillRect(-9,-220,18,212);
+ ctx.fillStyle='#bb713b';ctx.fillRect(-5,-202,10,190);
+ ctx.fillStyle='#f2b064';ctx.fillRect(-5,-202,3,190);
+ ctx.fillStyle='#774629';ctx.fillRect(-5,-202,10,20);
+ ctx.translate(0,-216);
+ ctx.beginPath();ctx.moveTo(-116,-24);ctx.lineTo(98,-24);ctx.lineTo(124,0);
+ ctx.lineTo(98,24);ctx.lineTo(-116,24);ctx.closePath();
+ ctx.lineJoin='round';ctx.lineWidth=13;ctx.strokeStyle='#4a291b';ctx.stroke();
+ ctx.lineWidth=6;ctx.strokeStyle='#ffd47c';ctx.stroke();
+ ctx.fillStyle=sectionInk29[id];ctx.fill();
+ for(const dx of [-104,97])seal29(dx,0,4,'#ffdd85','#593318',2);
+ ctx.fillStyle='#fff6cd';ctx.font='bold 22px Farm,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.fillText(names[id],-4,1,181);
+ picture(friends[id],0,-26,74);
+ ctx.restore()
+}
 function layers(front){
  const t=reduced?0:g.time;
  ctx.save();
@@ -1962,12 +2301,15 @@ function layers(front){
     for(let j=-3;j<=3;j++){ctx.fillStyle='#82451d';ctx.fillRect(pos+j*42-20,ground+7,40,15);ctx.fillStyle='#ffc36e';ctx.fillRect(pos+j*42-20,ground+7,40,4)}
    }
    shadow(pos,ground-12,32,.26);
-   ctx.fillStyle='#613f2a';ctx.fillRect(pos-7,ground-189,14,178);ctx.fillStyle='#b6773f';ctx.fillRect(pos-4,ground-189,6,176);
-   ctx.fillStyle='#593c25';ctx.fillRect(pos-112,ground-207,224,43);
-   ctx.fillStyle='#86552e';ctx.fillRect(pos-109,ground-204,218,36);
-   label(names[into]+' ›',pos,ground-178,'#fff2ba',22);
-   if([1,9].includes(into))picture('pond-frog-jump',pos,ground-205,74)
-   if([0,3,7,8,11].includes(into))picture('hen',pos,ground-205,63)
+   if(!g.assisted&&!g.nonRanked&&mode!=='step')waypost29(pos,ground,into);
+   else{
+    ctx.fillStyle='#613f2a';ctx.fillRect(pos-7,ground-189,14,178);ctx.fillStyle='#b6773f';ctx.fillRect(pos-4,ground-189,6,176);
+    ctx.fillStyle='#593c25';ctx.fillRect(pos-112,ground-207,224,43);
+    ctx.fillStyle='#86552e';ctx.fillRect(pos-109,ground-204,218,36);
+    label(names[into]+' ›',pos,ground-178,'#fff2ba',22);
+    if([1,9].includes(into))picture('pond-frog-jump',pos,ground-205,74)
+    if([0,3,7,8,11].includes(into))picture('hen',pos,ground-205,63)
+   }
   }
  }else{
   for(let j=0;j<g.follow;j++)picture('baby',px-69-j*27,ground+3-Math.abs(Math.sin(t*10+j))*14,40)
@@ -2771,6 +3113,7 @@ function draw(){
  const lift=reduced?0:gather?gather*window.run7.lift(step):
    g.y||g.runner===cast[3]?0:g.runner===cast[2]?25*Math.max(0,Math.sin(Math.PI*(g.runCycle%1)/.8)):11*Math.max(0,cycle);
  const y=ground-g.y-lift;
+ paintPrecision29(y);
  if(dog&&!reduced&&!air){
   ctx.save();ctx.translate(px+(g.coastRC||0),ground-g.y);
   window.run7.shade(ctx,step);ctx.restore()
@@ -2785,7 +3128,7 @@ function draw(){
    if(k===3&&g.boost)ctx.scale(1.04,.93);
  }
  if(!reduced&&!dog&&g.land){let k=g.land*(g.runner==='Blaze'?.42:g.runner===cast[2]?.94:.67);ctx.scale(1+k*.6,1-k)}if(g.hit&&!g.boost)ctx.globalAlpha=reduced?.82:.8+.14*Math.cos(g.time*9);
- if(g.flow17&&!g.boost&&!reduced){
+ if(g.flow17&&!g.boost&&!reduced&&!(g.line29>=3)){
   ctx.save();ctx.globalAlpha=Math.min(.75,g.flow17*1.6);ctx.strokeStyle='#ffe39c';ctx.lineWidth=3;ctx.lineCap='round';
   for(let n=0;n<3;n++){ctx.beginPath();ctx.moveTo(-78,-30-n*16);ctx.lineTo(-110-(n%2)*30,-30-n*16);ctx.stroke()}ctx.restore()
  }

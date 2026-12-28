@@ -19,7 +19,11 @@ const clone6=x=>JSON.parse(JSON.stringify(x));
 const default6={profile:{ribbons:0,runner:'Frog',paws:0,lights:0,longest:0},p:{open:1,master:0,gold:0,coins:0,flies:0,sets:0,leaps:0,barn:0,clean:0,dashes:0,speed:0,fast:0,snags:0,pads:0,pond:0,blocks:0,paths:0,safe:0,rumble:true,fx:75,step:false},v:{forkAssist:true,seen:0,secrets:0,score:0,streak:0,pads:0,babies:0,stars:0,perfect:0,carrots:0,wins:0,clock:0,medals:Array(20).fill(0),mode:'run',gentle:false,calm:reduced,volume:70,trial:0,skin:0},records:{version:5,entries:{},legacy:{distance:0,race:0}},best:0,extras:{daily:{},ghost:{},tutorial:false,visits:[],runs:0,relay:[]}};
 // Leave unrecognized slot and record fields attached to their own farm.
 // Only the known mutable sections are replaced from the active game.
+// Trail practice and a borrowed Tortoise run on a disposable game state.
+// Even a backup requested while paused must capture the player's own farm.
+let rehearsal28=null;
 function liveSlotRC(){
+ if(rehearsal28)return rehearsal28.original;
  const prior=slots6?.[slot6];
  return {...prior,profile,p,v,records:{...prior?.records,...records},best,extras:extra6}
 }
@@ -38,7 +42,8 @@ const counters24=(o,keys)=>record24(o)&&keys.split(' ').every(k=>nat24(o[k]));
 const medals24=a=>Array.isArray(a)&&a.length===20&&a.every(n=>nat24(n,3));
 const day24=key=>/^\d{4}[-/]\d{1,2}[-/]\d{1,2}$|^\d{1,2}[-/]\d{1,2}[-/]\d{4}$/.test(key);
 function validTrace24(trace){
- if(!record24(trace)||!finite24(trace.time)||trace.time<=0||!Array.isArray(trace.points)||
+ if(!record24(trace)||trace.pace26!==undefined&&
+    (!nat24(trace.pace26,300)||!nat24(trace.bestMedal20,3))||!finite24(trace.time)||trace.time<=0||!Array.isArray(trace.points)||
     trace.points.length<2||trace.points.length>6000)return false;
  let time=-1,distance=-1;
  for(const point of trace.points){
@@ -324,6 +329,7 @@ const farmStore23=(()=>{
 })();
 slots6=[snapshot6(),clone6(default6),clone6(default6)];
 function persist6(){
+ if(rehearsal28)return true;
  if(window.farmRestoring11||!window.readFarm23)return false;
  clearTimeout(saveTimer6);
  if(farmStore23.guest){slots6[slot6]=snapshot6();return false}
@@ -391,19 +397,20 @@ window.markLine24=function(){
 // Track cadence in constant space, even on an endless run. Buffered landings
 // do not count the same finger press twice. A deliberate double tap is fine.
 window.notePress24=function(){
- const n=g.pressCount24=(g.pressCount24||0)+1,delta=g.time-(g.lastPress24||0);
+ const now=g.courseTime26;
+ const n=g.pressCount24=(g.pressCount24||0)+1,delta=now-(g.lastPress24||0);
  // Practice has no press budget. Recognize a fresh attempt after a
  // break in rapid or evenly repeated taps, including a restart after spam.
  if(g.practice25){
   const rhythmic=g.metronome24&&n>=3&&delta<2.4&&Math.abs(delta-g.spacing24)<.055;
-  const rapid=n>Math.max(6,Math.ceil(g.time*1.15))&&delta<1.25;
+  const rapid=n>Math.max(6,Math.ceil(now*1.15))&&delta<1.25;
   g.calmPress25=!rhythmic&&!rapid
  }
- if(n===1)g.metronome24=g.time<2.25;
+ if(n===1)g.metronome24=now<2.25;
  if(n===2)g.spacing24=delta;
  if(n>=2&&(delta>=2.4||Math.abs(delta-g.spacing24)>=.055))g.metronome24=false;
- g.lastPress24=g.time;
- g.frequent24=!!(n>=4&&g.metronome24||n>Math.max(6,Math.ceil(g.time*1.15)))
+ g.lastPress24=now;
+ g.frequent24=!!(n>=4&&g.metronome24||n>Math.max(6,Math.ceil(now*1.15)))
 };
 function qualify24(){
  const legs=Object.values(g.line24);
@@ -413,7 +420,7 @@ function qualify24(){
  const practice=runKind6==='practice';
  // Practice already checks participation at each takeoff. The challenge
  // budget belongs to ranked routes, never to a learner at the ribbon.
- if(!practice)g.frequent24=!!(g.frequent24||g.inputs20>Math.max(5,Math.ceil(g.time*.82))||
+ if(!practice)g.frequent24=!!(g.frequent24||g.inputs20>Math.max(5,Math.ceil(g.courseTime26*.82))||
   g.inputs20>Math.ceil(jumpGoal20(mission)*1.7));
  const ok=practice?g.done&&g.practiceClear23:!g.frequent24&&timed.length>0&&g.inputs20>0;
  if(!ok)return false;
@@ -448,7 +455,7 @@ function bankable23(){
 function fieldGuide6(){
  // Take a snapshot before page() switches to the menu. A paused player
  // should see the rules of this run and return through the same history.
- const resting=!!g&&!powerAllowed24(),friendly=!!g&&(g.nonRanked||mode==='step');
+ const bank=g?.side!=null,resting=!!g&&!powerAllowed24(),friendly=!!g&&(g.nonRanked||mode==='step');
  const runner=g?.runner||profile.runner;
  const groups=[['Moves',''],['Rewards','Reward'],['Path','Neutral'],['Hazards','Hazard']];
  const fixed={
@@ -460,7 +467,7 @@ function fieldGuide6(){
   'carrot.webp':friendly?'Six power when your hearts are full.':fieldRules6[1][3],
   'coin.webp':'+1 coin, +1 power and points. Complete the arc for 35 extra points.'
  };
- if(resting)Object.assign(fixed,{
+ if(resting&&!bank)Object.assign(fixed,{
   'coin.webp':'One paw coin. Complete the arc for 35 extra points.',
   'carrot.webp':'Restores a missing heart.','pile.webp':'Run through the leaves for a ribbon.',
   'basket.webp':'100 points plus streak points.',light:'Catch the glowing fireflies for streak points.',
@@ -469,13 +476,13 @@ function fieldGuide6(){
  const picture=im=>im==='light'?'<span class="guideFirefly" aria-hidden="true">●</span>':
   im==='star'?'<span class="guideStar" aria-hidden="true">★</span>':'<img src="'+im+'" alt="">';
  const row=(im,title,copy)=>'<div class="guideRow">'+picture(im)+'<div><b>'+title+'</b>'+copy+'</div></div>';
- const power=resting?'Powers rest here. You can still jump twice.':
+ const power=bank?'Keep collecting power. Use it when you return to the farm.':resting?'Powers rest here. You can still jump twice.':
   'At 12 charges, tap your power or press D. '+skills[cast.indexOf(runner)].split(' · ')[1];
  const moves=row('hay.webp','Up and over','Tap Jump or press Space. Hold for height. Tap again in the air to jump twice.')+
   row('coin.webp','Follow the paw coins','Trace a whole arc for 35 extra points. A well-timed jump gives you a burst of speed in the race.')+
-  row(avatar(runner),resting?'No powers on this trail':skills[cast.indexOf(runner)].split(' · ')[0],power)+
+  row(avatar(runner),bank?'Save your power':resting?'No powers on this trail':skills[cast.indexOf(runner)].split(' · ')[0],power)+
   '<details class="rules20"><summary>How do I keep my coins?</summary><p>In Adventure and Challenges, time a jump over a hazard or reach a high pickup. Keep the coins from those stretches even if you miss the goal. Adventure banks them every 100 m and at the end of a run. In the race, coins go into your purse every 300 m.</p><p>In Practice, jump over a bale and finish. In One Step, jump or guard in two different 100 m stretches.</p></details>'+
-  '<details class="rules20"><summary>How do streaks work?</summary><p>Pickups start at 10 points. Chain 5, 10, 20 or 30 to multiply points up to five times. Chain 50 for six seconds of frenzy. A hit can drop your multiplier one level.</p><p>In Adventure, a centered jump extends a streak of five or more by up to half a second.</p></details>';
+  '<details class="rules20"><summary>How do streaks work?</summary><p>Pickups start at 10 points. Chain 5, 10, 20 or 30 to multiply points up to five times. Chain 50 for a Golden Paw Frenzy. It pulls in nearby coins and ordinary stars. Secret stars still need a clean catch. A hit can drop your multiplier one level.</p><p>In Adventure, a centered jump gives you a burst of speed and helps keep a streak of five or more going.</p></details>';
  const intro=['','Pick these up along the way.','No need to jump. Save your second jump for the next obstacle.',friendly?
   'A hit breaks your streak. You keep your hearts.':'A hit costs one heart. In Practice, Relay and One Step, it breaks your streak instead.'];
  page('Farm field guide','<div id="topics07" role="group" aria-label="Guide topics">'+
@@ -515,20 +522,23 @@ function relayPage6(){
  page('Family relay','<img class="vista" src="cards/208.webp" alt="The farm"><p>Two turns on the same 100 m Barnyard trail. Hand the device to the next player. Most points wins, then most coins, then fewest hits.</p><p class="note">Both use '+profile.runner+' and the same difficulty. No online account or extra purchase.</p>',[homeB,button('relayStart','Player 1',()=>{relay6={runner:profile.runner,gentle:v.gentle,turns:[]};runKind6='relay';mission=10;mode='trial';start()})])
 }
 // Compare what we actually display. A tie to a hundredth never erases a ghost.
-function runnerTime23(n){
- const values=[records.entries[recordKey(n,'cup',false)]?.seconds,extra6.ghost[n]?.time].filter(t=>Number.isFinite(t)&&t>0);
- return values.length?Math.min(...values):0
+// One personal ghost per runner. The first finish at this pace sets
+// a new benchmark. Earlier clocks do not grant a record or medal.
+function paceRecord26(n){
+ const ghost=extra6.ghost[n];
+ return ghost?.pace26===RACE_PACE26?ghost:undefined
 }
+function runnerTime23(n){return paceRecord26(n)?.time||0}
 function betterTime23(t,prior){
  return !prior||Math.round(t*100)<Math.round(prior*100)
 }
 function ghostFor23(runner){
- const prior=extra6.ghost[runner];
+ const prior=paceRecord26(runner);
  return validTrace24(prior)&&Math.round(prior.time*100)===Math.round(runnerTime23(runner)*100)?prior.points:null
 }
 function race6(){
  const runner=profile.runner,bestTime=runnerTime23(runner),personal=bestTime?'Your best · '+preciseTime17(bestTime):'Finish to save your first time.';
- const ghost=extra6.seven?.ghost===false?'Race ghost is off.':ghostFor23(runner)?'Race the shadow of your best run.':bestTime?'Match or beat your best to save a ghost.':'Your best run becomes your ghost.';
+ const ghost=extra6.seven?.ghost===false?'Race ghost is off.':ghostFor23(runner)?'Race the shadow of your best run.':'Beat the silver marker. Your time becomes your ghost.';
  page('Big Barnyard Race','<img class="vista" src="finish.webp" alt="The race route"><p>'+runner+' · 1,200 m</p><p><b>'+personal+'</b><br>'+ghost+'</p><div class="raceGoals20"><b>Gold</b> Under '+preciseTime17(thresholds[runner][0])+' with '+goldJumps20+' precision jumps<br><b>Silver</b> Under '+preciseTime17(thresholds[runner][1])+'<br><b>Bronze</b> Cross the ribbon</div><p class="note">Center one jump over a hazard for a burst of speed. Coins bank every 300 m. A third hit resets the stretch and adds five seconds.</p>',[homeB,button('raceStart','Race now',()=>{runKind6='';choose('cup')})])
 }
 function cabinet6(){
@@ -802,7 +812,11 @@ function resolveRun24(){
  if(mode==='cup'&&g.goalMet23&&g.trace?.length){
   g.trace.push([g.time,g.limit,Math.round(g.y)]);
   const tieWithoutTrace=!ghostFor23(g.runner)&&Math.round(g.time*100)===Math.round(g.best17*100);
-  if(g.trace.length>1&&(betterTime23(g.time,g.best17)||tieWithoutTrace))extra6.ghost[g.runner]={time:g.time,points:g.trace}
+  const previous=paceRecord26(g.runner),bestMedal20=Math.max(previous?.bestMedal20||0,raceRank(g.runner,g.time));
+  if(betterTime23(g.time,g.best17)||tieWithoutTrace){
+   const record={pace26:RACE_PACE26,time:g.time,points:g.trace,bestMedal20};
+   if(validTrace24(record))extra6.ghost[g.runner]=record
+  }else if(previous)previous.bestMedal20=bestMedal20
  }
  if(thisKind==='daily'&&g.played23){
   const key=g.claimDate7||date6(),old=extra6.daily[key];

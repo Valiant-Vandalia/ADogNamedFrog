@@ -696,3 +696,99 @@ body.large21 #app #panel.results20 #recapScroll24 #nextTrial21{display:flex;flex
 #app #preparing20 button{margin:0 6px;min-width:90px;min-height:44px;border-radius:13px}
 #app #retryTrail11{color:white;background:#205338}
 #app #preparing20 button:focus-visible{outline:3px solid #235c79;outline-offset:3px}
+
+/* The seeded Adventure rematch is always reachable below the scrollable report. */
+#app #panel.results20 .choices:has(#rematch07){
+ display:grid;grid-template-columns:48px minmax(0,1.18fr) minmax(0,1fr);align-items:stretch;gap:8px
+}
+#app #panel.results20 .choices #rematch07{
+ grid-column:2;grid-row:1;min-height:46px;min-width:0;padding:5px 4px;
+ font-size:clamp(15px,4.5vw,17px);line-height:1.1;overflow-wrap:normal
+}
+#app #panel.results20 #recapScroll24 #goal07:has(#replay)>:is(strong,small){grid-column:1}
+#app #panel.results20 #recapScroll24 #goal07 #replay{
+ grid-area:1/2/3/3;min-height:46px;background:#ffdf93;color:#423515;
+ border-color:#ffecb8;font-weight:750;padding:8px 11px;white-space:normal
+}
+#app #panel.results20 #recapScroll24 :is(button,summary):focus-visible{
+ outline:3px solid #176e83;outline-offset:1px
+}
+#app #panel.results20 #recapScroll24 #goal07 #replay:focus-visible{
+ outline-color:#fff;outline-offset:2px
+}
+#app #podium24 #good24{
+ display:flex;flex-wrap:wrap;align-items:center;gap:1px 15px;overflow:hidden;
+ font:650 14px/1.32 var(--type07);text-wrap:balance
+}
+#app #podium24 #good24 >span{display:block;position:relative;max-width:100%;overflow-wrap:anywhere}
+/* A separator in the flex gap disappears at each line break. */
+#app #podium24 #good24 >span+span::before{
+ content:"";position:absolute;left:-9px;top:.57em;width:3px;height:3px;
+ background:#966120;border-radius:50%
+}
+body.large21 #app #panel.results20 .choices #rematch07{margin-top:0}
+#app #podium24.celebrate26 #good24{color:var(--leaf07)}
+#app #panel.results20 #verdict24 h2{text-wrap:balance}
+#app #panel.results20 #goal07>strong{font-variant-numeric:tabular-nums}
+@media(max-width:360px){
+ #app #panel.results20 .choices:has(#rematch07){grid-template-columns:46px 1fr minmax(84px,1fr);gap:5px}
+ #app #panel.results20 #recapScroll24 #goal07 #replay{font-size:14px;padding-inline:8px}
+}
+body.large21 #app #panel.results20 #recapScroll24 #goal07 #replay{margin-top:6px}
+
+#app #panel.results20 #reward7>b{text-wrap:balance}
+#app #place,#app #points{text-wrap:balance}
+
+/* In landscape the high stars and the second jump share the upper third
+   of the canvas. Reuse the top HUD row instead of covering either one. */
+@media (orientation:landscape) {
+ #app[data-trail27] {
+  --cueCenter27:calc(50% + 60px);
+  --cueWidth27:min(440px, 100% - 440px)
+ }
+ #app[data-trail27]:has(#jump14:not([hidden])) :is(#coach14,#tip,#toast,#feedback6,#guideCaption13[data-place=run]){
+  top:var(--safeT)!important;left:var(--cueCenter27)!important;
+  max-width:var(--cueWidth27);text-wrap:balance
+ }
+}
+@media (orientation:landscape) and (max-height:555px) {
+ #app[data-trail27] :is(#points,#place){visibility:hidden!important}
+}
+@media (orientation:landscape) and (max-width:720px) {
+ #app[data-trail27] {
+  --cueCenter27:calc(50% + 22px);
+  --cueWidth27:max(115px, 100% - 338px)
+ }
+ #app[data-trail27] #paws{display:none}
+ #app[data-trail27] #coach14 strong{white-space:normal}
+ #app[data-trail27] #coach14{padding-inline:7px;text-align:center;align-items:center}
+ #app[data-trail27] #coach14:before{display:none}
+}
+
+/* The mode chooser stays two across on phones, with the return row outside
+   its scroll area. Use the same collectible art as the running course. */
+#app #panel .grid21.modes28{margin:5px 0;padding:4px 3px 7px}
+#app #panel .grid21.modes28 button{
+ justify-content:flex-start;align-items:center;gap:10px;min-width:0;
+ background:linear-gradient(125deg,#fffdf5,#fff8e6);min-height:68px;
+ text-align:left;padding:7px 10px;text-wrap:initial;font-size:16px;line-height:1.12
+}
+#app #panel .modes28 button img{width:42px;height:42px;object-fit:contain;flex:none;filter:drop-shadow(0 2px 1px #73401e27)}
+#app #panel .modes28 button small{display:block;margin-top:4px;color:#6c5138;font:550 13px/1.2 var(--type07);letter-spacing:0}
+#app #panel .modes28 #cup28{background:linear-gradient(120deg,#fff6d6,#ffe6a7);border-color:#d0a056}
+#app #panel .modes28 #adventure28{background:linear-gradient(120deg,#f6f9de,#e2edc0);border-color:#adbd83}
+#app #panel .modes28 button:hover{box-shadow:inset 0 0 0 1px #ac8143}
+@media(max-width:530px){
+ #app #panel .grid21.modes28{gap:7px}
+ #app #panel .grid21.modes28 button{flex-direction:column;justify-content:center;font-size:15px;text-align:center;gap:2px;padding:6px 3px}
+ #app #panel .modes28 button img{height:32px;width:36px}
+ #app #panel .modes28 button small{font-size:12px;margin-top:2px}
+}
+@media(orientation:landscape) and (max-height:450px){
+ #app #panel .grid21.modes28 button{padding:5px 6px;font-size:15px;min-height:52px;gap:6px}
+ #app #panel .modes28 button img{height:31px;width:32px}
+ #app #panel .modes28 button small{margin-top:2px;font-size:12px}
+}
+body.large21 #app #panel .grid21.modes28 button{font-size:18px;text-align:center}
+body.large21 #app #panel .modes28 button small{font-size:15px}
+#app #panel.results20 #recapModes28{min-height:46px;width:100%;margin-top:8px}

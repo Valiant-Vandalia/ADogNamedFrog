@@ -117,3 +117,8 @@
  #panel:has(.finish17) .v6Summary{clear:both;margin:5px 0}
  #panel:has(.finish17) .choices{padding:4px 0}
 }
+
+#raceLine[data-silver]::after{
+ content:"";position:absolute;top:0;bottom:0;left:clamp(2px,var(--silver26),100% - 2px);
+ width:4px;transform:translateX(-50%);background:#f2f9ff;box-shadow:0 0 0 1.5px #304862;
+}

@@ -8,11 +8,25 @@ const read=path=>readFileSync(resolve(root,path));
 const inventory=JSON.parse(read('site-files.json'));
 if(!Object.values(farmDashChecks(inventory)).every(Boolean))throw Error('Unsafe game inventory');
 const paths=inventory.filter(p=>p.startsWith('farm-dash/')).map(p=>p.slice(10)).sort();
-const html=read('farm-dash/index.html').toString();
+// The comparison builds are independent. A URL or a saved preference
+// cannot change the physics of an active race, rematch or relay.
+const cli=process.argv.slice(2);
+if(cli.length>1||cli.length===1&&!/^(?:--check|--pace=1[123]5)$/.test(cli[0]))
+ throw Error('Choose --check or --pace=115, --pace=125 or --pace=135');
+const script=read('farm-dash/game.js').toString();
+const current=script.match(/^const RACE_PACE26=(1[123]5);$/m)?.[1];
+if(!current)throw Error('Invalid race pace');
+const pace=cli[0]?.split('=')[1]||current;
+let html=read('farm-dash/index.html').toString();
+if(cli[0]?.startsWith('--pace=')){
+ const next=script.replace('const RACE_PACE26='+current+';', 'const RACE_PACE26='+pace+';');
+ html=html.replace(/\?v=m28-1[123]5\b/g,'?v=m28-'+pace);
+ if(next!==script)writeFileSync(resolve(root,'farm-dash/game.js'),next)
+}
 const clean=html.replace(/<meta name="farm-cache" content="[^"]*">/g,'');
 const runtime=new Map();
 for(const [,path,version] of html.matchAll(/(?:src|href)="([\w-]+\.(?:css|js|webmanifest))\?v=([\w.-]+)"/g)){
- if(!paths.includes(path)||version!=='fd1')throw Error('Unversioned or unknown runtime '+path);
+ if(!paths.includes(path)||version!=='m28-'+pace)throw Error('Unversioned or unknown runtime '+path);
  runtime.set(path,version)
 }
 const files=paths.filter(f=>!['sw.js','OFL.txt'].includes(f)&&!f.startsWith('story/'));

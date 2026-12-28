@@ -71,8 +71,10 @@ def earned_profile(ctx):
     """Generate a genuine closed pre-upgrade run with a first-time bonus."""
     tab = open_tab(ctx, url=args.before)
     tab.locator('#start23').tap()
-    tab.locator('[data-open=play]').tap()
-    tab.locator('#quick22').tap()
+    # The previous public release already had one-tap Practice.
+    if tab.locator('#action11').count() == 0:
+        tab.locator('[data-open=play]').tap()
+        tab.locator('#quick22').tap()
     tab.wait_for_function("typeof state!=='undefined'&&state==='run'&&g.time>0", timeout=40000)
     while True:
         tab.wait_for_function("""state!=='run'||(!g.jumps&&g.items.some(o=>

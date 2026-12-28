@@ -66,11 +66,13 @@ window.installFarmPolish14=function(bridge){
  coach.setAttribute('aria-live','polite');coach.setAttribute('aria-atomic','true');app.append(jumpButton,coach);
  let lastCue='',nextCueAt=0;
  function hideTrail14(){
+  app.removeAttribute('data-trail27');
   jumpButton.hidden=true;coach.hidden=true;lastCue='';nextCueAt=0;clearJump23()
  }
  const jumpLabel=jumpButton.querySelector('b');
  function trailUI14(){
   if(state!=='run'||!g||g.transition){hideTrail14();return}
+  app.toggleAttribute('data-trail27',g.side!=null);
   if(jumpButton.hidden)jumpButton.hidden=false;
   if(jumpButton.dataset.air!==String(g.jumps))jumpButton.dataset.air=String(g.jumps);
   const label=g.wait>0?(g.queued?'Queued':g.wait<=jumpWindow07()?'Jump':'Ready'):g.jumps===1?'Double jump':g.jumps>=2?(g.buffer?'Queued':landingSoon23()?'Queue jump':'Landing'):'Jump';
@@ -90,9 +92,9 @@ window.installFarmPolish14=function(bridge){
   if(c?.kind==='carrot'&&!c.high24&&powerAllowed24())c.effect=g.hp<3?'+1 heart':g.boost?'Power active':g.charge>=12?'Power full':'+'+Math.min(6,12-g.charge)+' power';
   if(c?.type==='reward'&&!c.high24&&(!$('feedback6').hidden||!$('toast').hidden)){coach.hidden=true;lastCue='';return}
   if(c?.type==='reward'&&!c.high24&&g.m>40&&g.seen17?.has(c.kind)){coach.hidden=true;lastCue='';return}
-  const key=[c.kind,c.action,c.effect].join('|');
+  const key=[c.kind,c.action,c.title,c.effect].join('|');
   if(key!==lastCue){
-   coach.dataset.item=c.kind;coach.dataset.kind=c.type;coach.dataset.prompt=c.action==='Jump'||c.action==='Jump again'?'jump':'watch';coach.replaceChildren();
+   coach.dataset.item=c.kind;coach.dataset.kind=c.type;coach.dataset.prompt=c.go27||c.action==='Jump'||c.action==='Jump again'?'jump':'watch';coach.replaceChildren();
    const action=document.createElement('strong'),text=document.createElement('span');
    action.textContent=c.high24&&c.action==='Jump again'?'Jump again for the '+c.title.toLowerCase():c.action+' · '+c.title;text.textContent=c.effect;
    coach.append(action);if(c.effect)coach.append(text);

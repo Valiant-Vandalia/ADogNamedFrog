@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { extname, relative, resolve, sep } from 'node:path';
 import process from 'node:process';
 import {
-  amazonHrefs, approvedAmazonHref, bookOneHardcoverBarnesNoble, bookSchemaMatches, farmDashChecks, homepageModuleChecks,
+  homeGifts, raceGifts, amazonHrefs, approvedAmazonHref, bookOneHardcoverBarnesNoble, bookSchemaMatches, farmDashChecks, homepageModuleChecks,
   sequelCopyChecks, sequelPageLinkChecks, sequelPurchaseChecks, soldOutFormatsMatch
 } from './book-contract.mjs';
 
@@ -158,9 +158,9 @@ async function auditLocal() {
   record('public:external-links', [index, preorder, sequel].every(html => [...html.matchAll(/<a\b[^>]*>/gi)].every(([tag]) => {
     const href = attr(tag, 'href');
     if (!/^(?:https?:)?\/\//i.test(href ?? '')) return true;
-    return amazonLinks.includes(href) || href === 'https://www.wsaz.com/2022/11/07/bookmark-monday-dog-named-frog/'
+    return (html === index && homeGifts.includes(href)) || (html === sequel && raceGifts.includes(href)) || amazonLinks.includes(href) || href === 'https://www.wsaz.com/2022/11/07/bookmark-monday-dog-named-frog/'
       || (html === index && href === bookOneHardcoverBarnesNoble);
-  })), 'approved Amazon, WSAZ, and homepage Barnes & Noble links');
+  })), 'approved book, press and Fourthwall gift links');
 
   record('homepage:json-ld', bookSchemaMatches(index, 'homepage'), 'three Book One editions with the Barnes & Noble hardcover URL and paperback page count');
   record('preorder:json-ld', bookSchemaMatches(preorder, 'preorder'), 'three Book One editions with the Amazon hardcover URL and paperback page count');
@@ -215,12 +215,25 @@ async function auditLocal() {
   record('assets:references', missing.length === 0, missing.length ? `missing: ${missing.join(', ')}` : `${refs.size} local references resolve`);
 
   const imageTags = [...publicHtml.matchAll(/<img\b[^>]*>/gi)].map(match => match[0]);
+  const giftImages = new Set([
+  "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/783e9bff-f88f-4041-8f6e-3cbfdcd59704.webp",
+  "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/4c5f20d4-a566-4163-a403-71e37ff74052.webp",
+  "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/712517b5-7d76-457d-a3ac-3c59544ad651.webp",
+  "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/2689efcb-78d9-4cdc-8731-57fc714cd2e5.webp",
+  "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/3ebf2622-cc60-4388-897e-8f8576e737a7.webp",
+  "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/5817959b-b140-4fa7-a7b1-7082ca63322c.webp",
+  "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/d373a223-ee3a-46fc-b6b8-83896a622f74.webp"
+]);
   const dimensionProblems = [];
   for (const tag of imageTags) {
     const rawSrc = attr(tag, 'src');
     const src = localReference(rawSrc);
     const width = Number(attr(tag, 'width'));
     const height = Number(attr(tag, 'height'));
+    if (giftImages.has(rawSrc)) {
+      if (width !== 1536 || height !== 2048) dimensionProblems.push('Fourthwall product image expected 1536x2048');
+      continue;
+    }
     if (rawSrc && rawSrc.startsWith('data:')) {
       if (!width || !height) dimensionProblems.push('embedded image: missing declared dimensions');
       continue;

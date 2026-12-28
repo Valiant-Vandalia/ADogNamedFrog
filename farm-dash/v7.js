@@ -2,8 +2,7 @@
 (()=>{
 const make=(tag,id,html='')=>{const el=document.createElement(tag);el.id=id;el.innerHTML=html;return el},
  bind=(id,fn)=>$(id).onclick=()=>{click();fn()},idx=()=>Math.max(0,cast.indexOf(profile.runner)),
- noteArt=[230,203,209,113,211,210,226,232,202,229,105,109,201,214,110,114,112,120,104,221,116,213,216,218,208,224,222,204,234,220],
- pic=n=>n>4?'cards/'+noteArt[Math.min(n,34)-5]+'.webp':'story/'+String(n).padStart(2,'0')+'.webp',
+ pic=n=>'story/'+String(n>=0&&n<=4?n:0).padStart(2,'0')+'.webp',
  coin='<img class="gold7" alt="paw coins" src="coin.webp">',
  levels=[0];for(let n=2;n<=34;n++)levels.push(levels.at(-1)+(n<=5?15:n<=12?30:n<=22?45:n<=30?60:75));
 const legacyGoods=[
@@ -170,9 +169,106 @@ function updateGoal20(){
 window.updateGoal20=updateGoal20;
 const lifetime=()=>p.coins+data().bonus,wallet=()=>lifetime()-window.FarmWardrobe15.cost(data().ward15.owned);
 function pages(){let d=data();return Math.max(d.old,d.intro||lifetime()>=15?levels.filter(n=>n<=lifetime()).length:0)}
+// Send only progress for the selected farm. No dates, save files, names or run IDs.
+function storyProof(){
+ const d=data(),a=d.claims;
+ const bits=(prefix,n,offset=0)=>{let mask=0;for(let i=0;i<n;i++)if(a[prefix+(i+offset)]===1)mask|=1<<i;return mask};
+ return {
+  edition:1,coins:p.coins,bonus:d.bonus,runs:extra6.runs,
+  best:Math.max(0,...Object.values(d.stats).map(x=>x.coins)),streak:v.streak,
+  medals:v.medals.slice(),paid:v.medals.map((_,i)=>bits('medal'+i+'-',3,1)),
+  trails:v.secrets,stars:d.stars.slice(),master:p.master,wins:v.wins,
+  awards:[a.practice||0,bits('finish',4),bits('master',4),bits('trail',6),bits('stars',6),a.story||0],
+  daily:Object.keys(a).filter(k=>k.startsWith('daily')).length,
+  intro:!!d.intro,legacy:d.old,cards:[profile.longest,v.pads,v.seen,v.babies,profile.lights]
+ }
+}
+
+// Only ask for content that the selected farm has earned. No name, save file,
+// cookie or durable identifier is needed. Keep decoded URLs local to this tab.
+window.FrogReader=(()=>{
+ const endpoint='https://frog-farm-storybook.lanhamal.chatgpt.site/v1';
+ const sizes={"5":[189806,83139],"6":[74034,63987],"7":[118196,49875],"8":[152356,75075],"9":[203714,49539],"10":[186296,82803],"11":[110968,93219],"12":[199074,69699],"13":[103140,93891],"14":[84304,40803],"15":[133848,42483],"16":[86558,76755],"17":[84872,41811],"18":[139556,69699],"19":[63162,45843],"20":[66430,73731],"21":[79966,67011],"22":[83178,67011],"23":[120456,73731],"24":[121052,60963],"25":[66908,52899],"26":[67544,76083],"27":[198318,38451],"28":[95324,50547],"29":[127016,49875],"30":[111724,62643],"31":[64520,47187],"32":[124274,62979],"33":[212754,52899],"34":[174642,22659],"35":[97876,29043],"movie":9978228,"captions":4217};
+ let active=null;
+ function session(){
+  const owner=data();
+  if(active?.owner===owner)return active;
+  if(active){
+   active.controller?.abort();
+   for(const url of active.urls)URL.revokeObjectURL(url)
+  }
+  active={owner,items:new Map(),urls:[],controller:typeof AbortController==='function'?new AbortController():null};
+  return active
+ }
+ function object(s,b){
+  if(s!==active||s.owner!==data())throw Error('Farm changed');
+  const url=URL.createObjectURL(b);s.urls.push(url);return url
+ }
+ function bytes(raw,len,mime){
+  if(typeof raw!=='string'||raw.length!==4*Math.ceil(len/3))throw Error('Missing media');
+  const bin=atob(raw);if(bin.length!==len)throw Error('Incomplete page');
+  const buf=new Uint8Array(len);
+  for(let i=0;i<len;i++)buf[i]=bin.charCodeAt(i);
+  return new Blob([buf],{type:mime})
+ }
+ async function read(s,asset,page){
+  // Repeat transient transport failures only. A denied page stays denied.
+  for(let attempt=0;;attempt++){
+   try{return await transfer(s,asset,page)}
+   catch(e){
+    if(!e.retryable&&e.name!=='TypeError'||attempt>=2||active!==s||s.owner!==data())throw e;
+    await new Promise(resolve=>setTimeout(resolve,350*(attempt+1)));
+    if(active!==s||s.owner!==data())throw Error('Farm changed')
+   }
+  }
+ }
+ async function transfer(s,asset,page){
+  const movie=asset==='movie',controller=new AbortController(),abort=()=>controller.abort();
+  const timer=setTimeout(abort,movie?55000:18000);
+  s.controller?.signal.addEventListener('abort',abort,{once:true});
+  try{
+   const response=await fetch(endpoint,{method:'POST',mode:'cors',credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer',signal:controller.signal,
+     headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({asset,page,proof:storyProof()})});
+   const mime=asset==='page'?'application/json':movie?'video/mp4':'text/vtt';
+   if([500,502,503,504].includes(response.status))throw Object.assign(Error('Connection interrupted'),{retryable:true});
+   if(!response.ok||response.status!==200||!response.headers.get('Content-Type')?.toLowerCase().startsWith(mime))throw Error('Story unavailable');
+   if(asset==='page')return await response.json();
+   const blob=await response.blob();
+   if(blob.size!==sizes[asset])throw Error('Incomplete movie');
+   return blob
+  }finally{clearTimeout(timer);s.controller?.signal.removeEventListener('abort',abort)}
+ }
+ function use(key,need,fn){
+  if(pages()<need)return Promise.reject(Error('Locked'));
+  const s=session();
+  if(!s.items.has(key)){
+   const result=fn(s).catch(error=>{s.items.delete(key);throw error});
+   s.items.set(key,result)
+  }
+  return s.items.get(key)
+ }
+ return {
+  page(n){
+   if(!Number.isInteger(n)||n<5||n>35)return Promise.reject(Error('Page'));
+   return use(n,Math.min(n,34),async s=>{
+    const result=await read(s,'page',n);
+    if(result.page!==n||typeof result.text!=='string'||!result.text||result.text.length>500)throw Error('Page mismatch');
+    const im=bytes(result.image,sizes[n][0],'image/webp'),audio=bytes(result.audio,sizes[n][1],'audio/mpeg');
+    return {image:object(s,im),audio:object(s,audio),text:result.text}
+   })
+  },
+  movie(){
+   return use('movie',34,async s=>{
+    const [video,captions]=await Promise.all([read(s,'movie'),read(s,'captions')]);
+    return {video:object(s,video),captions:object(s,captions)}
+   })
+  }
+ }
+})();
+
 function progress(){
  const n=pages(),remaining=levels[n]-lifetime();
- return n===34?'All 30 Farm Notes collected':!n?'Clear a bale in practice for page one':remaining+' more coin'+(remaining===1?'':'s')+' for page '+(n+1)
+ return n===34?'Complete · Watch the movie':!n?'Clear a bale in practice for page one':remaining+' more coin'+(remaining===1?'':'s')+' for page '+(n+1)
 }
 function awardOnce(key,n){let d=data();if(!d.claims[key]){d.claims[key]=1;d.bonus+=n;return n}return 0}
 let reading=false,overhead=false,focus=0,arrived=false,lastMove=0,selection=-1,walkTimer=0;
@@ -425,7 +521,7 @@ end=function(){
  const n=pages(),earned=n>before,gift=d.welcome19?.[0];
  const start=n?levels[n-1]:0,goal=levels[n]||0;
  const bar=n>0&&n<34?'<progress aria-label="Coins toward page '+(n+1)+'" max="'+(goal-start)+'" value="'+Math.max(0,lifetime()-start)+'"></progress>':'<br>';
- const headline=earned?(n===34?'All 34 pages are yours!':before+1===n?'You opened page '+n+'!':'You opened pages '+(before+1)+'–'+n+'!'):high?'New coin record!':n+' of 34 pages';
+ const headline=earned?(n===34?'Your whole book is ready!':before+1===n?'You opened page '+n+'!':'You opened pages '+(before+1)+'–'+n+'!'):high?'New coin record!':n+' of 34 pages';
  const reward=make('div','reward7','<b>'+headline+'</b>'+bar+'<span>'+progress()+'</span><div></div>');
  function extra(label,fn,id=''){
   const el=make('button',id,label);el.className='wood';el.onclick=fn;reward.lastChild.append(el);return el
@@ -452,16 +548,16 @@ end=function(){
  }
  choices.before(reward);
  if(earned){
-  const cover=make('img','unlock8');cover.src=pic(before+1);cover.alt='Page '+(before+1);reward.prepend(cover);paper();
-  extra(before>=4?'Farm Note '+(before-3):'Read page '+(before+1),()=>reader(before+1),'readNow23').classList.add('prize21')
+  const cover=make('img','unlock8');bookThumbnail(cover,before+1);cover.alt='Page '+(before+1);reward.prepend(cover);paper();
+  extra('Read page '+(before+1),()=>reader(before+1),'readNow23').classList.add('prize21')
  }
  if(kind!=='relay'){
-  if(n===34&&!earned)extra('Farm Notes',()=>reader(5));
+  if(n===34)extra('Watch the story',movie);
   else if(!gift&&!earned&&mode!=='cup'&&mode!=='trial'){
    const look=next15();
    if(look)extra('Try '+look.name,()=>shop(look.id))
   }
-  say(earned&&n<=4&&n===before+1?36:g.record9?28:g.goalMet23?29:runner===3?35:g.hits>=2?74:31,false);
+  say(n===34&&earned?40:earned&&n===before+1?36:g.record9?28:g.goalMet23?29:runner===3?35:g.hits>=2?74:31,false);
   // Keep the result caption with the heading until the player leaves this page.
   // A timed removal here would move the replay button under a tapping finger.
   if(activeCue13&&!caption13.hidden){
@@ -635,7 +731,7 @@ let proximity8=1;function syncAudio(){
  ambient.volume=data().amb*(activeCue13&&!prompts.paused?.00055:.0025)*level;if(ambient.paused)ambient.play().catch(()=>{})
 }
 for(const ev of ['pointerdown','keydown'])addEventListener(ev,()=>{unlocked=true;syncAudio();if(state==='home'&&!window.cover21?.started)say(extra6.runs?2:70,true)},{once:true,capture:true});
-document.addEventListener('visibilitychange',()=>{if(window.farmRestoring11)return;if(document.hidden){saveBookmark23();persist6();narr.pause();if($('play7'))status7();$('movie7')?.pause()}syncAudio()});
+document.addEventListener('visibilitychange',()=>{if(window.farmRestoring11)return;if(document.hidden){waiting7=null;saveBookmark23();persist6();narr.pause();if($('play7'))status7();$('movie7')?.pause()}syncAudio()});
 // Never leave a bark running under page narration or an interrupted session.
 function quietBarks20(){window.cover21?.silenceBark?.();for(const clip of barks)if(!clip.paused)clip.pause()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)quietBarks20()});
@@ -753,63 +849,148 @@ const dedication23=[
 function pageText23(){
  const el=$('caption7');if(!el||!reading)return;
  const ms=sourcePage===0?narr.currentTime*1000:0;
- const words=current?cues7[current][2]:dedication23.findLast(line=>line[0]<=ms)?.[1]||dedication23[0][1];
+ const words=current>4?(activePage7?.text||''):current?cues7[current][2]:dedication23.findLast(line=>line[0]<=ms)?.[1]||dedication23[0][1];
  if(el.textContent!==words){el.textContent=words;el.scrollTop=0}
 }
 narr.addEventListener('timeupdate',pageText23);
 narr.addEventListener('seeked',pageText23);
-function lastPage(){return Math.min(pages(),34)}
-function closeBook(){$('app').inert=false;narr.pause();cancelAnimationFrame(frame7);$('movie7')?.pause();shelf.replaceChildren();shelf.hidden=true;reading=false;home()}
-function showPage(n){
- current=clamp(Number.isInteger(n)?n:0,0,lastPage());let d=data();
- const changed=d.page!==current;
- if(changed){d.pageSeconds23=0;d.page=current}
- d.read=Math.max(d.read,Math.min(current,34));
- if(changed)queue6();
- const note=current>4;
- if(note){narr.pause();sourcePage=-1;flow=false;$('flow7').textContent='Read on'}
- for(const id of ['play7','repeat7','flow7','big7','spread7','readProgress14']){
-  const control=$(id);if(control)control.hidden=note
+
+function lastPage(){const n=pages();return n===34?35:n}
+let readerTurn7=0,activePage7=null,waiting7=null,loadState7='';
+function stopBookLoads7(){
+ ++readerTurn7;waiting7=null;activePage7=null;loadState7='';flow=false;
+ sourcePage=-1;narr.onloadedmetadata=null;narr.onended=null
+}
+function earnedPage7(n){
+ // Check both sides of the asynchronous request. A farm can change in the meantime.
+ const owner=data();
+ return Promise.resolve().then(()=>{
+  if(n<5||n>lastPage()||owner!==data())throw Error('Page not available');
+  return window.FrogReader.page(n)
+ }).then(value=>{
+  if(owner!==data()||n>lastPage()||!value?.image||!value.audio||!value.text)throw Error('Page not ready');
+  return value
+ })
+}
+function bookThumbnail(img,n){
+ if(!img)return;
+ img.src=pic(n);
+ if(n<=4||n>lastPage())return;
+ earnedPage7(n).then(page=>{if(img.isConnected!==false)img.src=page.image}).catch(()=>{})
+}
+function readerImages7(a,b,records,ticket){
+ const host=$('paper7');
+ const pg=i=>'<img class="'+(current===i?'current':'')+'" alt="'+(i===0?'Front cover':i===35?'Back cover':'Page '+i)+'"'+
+   (i<=4?' src="'+pic(i)+'"':'')+'>';
+ host.innerHTML=pg(a)+(b?pg(b):'');
+ const imgs=host.querySelectorAll('img');
+ for(let j=0;j<imgs.length;j++){
+  const img=imgs[j],i=j?b:a;
+  img.onerror=()=>{
+   if(ticket!==readerTurn7||!reading)return;
+   const retry=make('button','','Reload illustration');
+   retry.onclick=e=>{e.stopPropagation();showPage(current)};img.replaceWith(retry)
+  };
+  if(i>4)img.src=records.get(i).image
  }
- shelf.classList.toggle('noteAlpha',note);
- let a=current>0&&!note&&spread&&innerWidth>innerHeight?current-(current%2===0?1:0):current;
- let pg=i=>'<img class="'+(current===i?'current':'')+'" alt="'+(i===0?'Front cover':i>4?'Farm Note '+(i-4):'Page '+i)+'" src="'+pic(i)+'">';
- $('paper7').innerHTML=pg(a)+(a>0&&a<4&&spread&&innerWidth>innerHeight&&a<lastPage()?pg(a+1):'');
- for(const img of $('paper7').querySelectorAll('img'))img.onerror=()=>{
-  const retry=make('button','','Reload illustration');retry.onclick=e=>{e.stopPropagation();showPage(current)};img.replaceWith(retry)
- };
+}
+function remotePages7(a,b,ticket){
+ const owner=data(),which=current,host=$('paper7');
+ const valid=()=>ticket===readerTurn7&&reading&&owner===data()&&current===which&&$('paper7')===host;
+ loadState7='loading';
+ host.innerHTML='<span role="status" style="align-self:center">Opening page '+which+'…</span>';
+ host.setAttribute('aria-busy','true');status7();
+ const ids=b?[a,b]:[a];
+ Promise.all(ids.map(i=>earnedPage7(i))).then(values=>{
+  if(!valid())return;
+  const records=new Map(ids.map((n,i)=>[n,values[i]]));
+  activePage7=records.get(which);loadState7='';
+  readerImages7(a,b,records,ticket);host.setAttribute('aria-busy','false');
+  markRead7();pageText23();status7();
+  const pending=waiting7;waiting7=null;
+  if(pending&&document.hidden!==true)speak(pending.restart)
+ }).catch(()=>{
+  if(!valid())return;
+  loadState7='error';waiting7=null;flow=false;
+  $('flow7').textContent='Read on';status7();host.setAttribute('aria-busy','false');
+  host.innerHTML='<div style="align-self:center;text-align:center;padding:8px"><div role="status" style="margin-bottom:10px">Check your connection to open this page.</div><button id="retryPage7">Try again</button></div>';
+  $('retryPage7').onclick=e=>{e?.stopPropagation?.();showPage(current)}
+ })
+}
+function markRead7(){
+ const d=data(),read=Math.max(d.read,Math.min(current,34));
+ if(read!==d.read){d.read=read;queue6()}
+}
+
+function closeBook(){stopBookLoads7();$('app').inert=false;narr.pause();cancelAnimationFrame(frame7);$('movie7')?.pause();shelf.replaceChildren();shelf.hidden=true;reading=false;home()}
+function showPage(n){
+
+ const old=current,ticket=++readerTurn7;
+ current=clamp(Number.isInteger(n)?n:0,0,lastPage());
+ const d=data(),changed=d.page!==current;
+ if(changed){d.pageSeconds23=0;d.page=current;queue6()}
+ if(old!==current){activePage7=null;waiting7=null}
+ const a=current>0&&current<35&&spread&&innerWidth>innerHeight?current-(current%2===0?1:0):current;
+ const b=a>0&&a<34&&spread&&innerWidth>innerHeight&&a<lastPage()?a+1:0;
+ $('paper7').setAttribute('aria-busy','false');
+ loadState7='';
+ if(current>4)remotePages7(a,b,ticket);
+ else{
+  readerImages7(a,b,null,ticket);markRead7();status7()
+ }
  if(!reduced&&changed)$('paper7').animate?.([{opacity:.35,transform:'translateX(8px)'},{opacity:1,transform:'none'}],{duration:210,easing:'ease-out'});
  pageText23();
- $('caption7').hidden=!note&&!textMode;
- $('num7').textContent=note?'Farm Note '+(current-4)+' / 30':current?'Page '+current+' / 34':'Front cover';
+ $('caption7').hidden=!textMode;
+ $('num7').textContent=current===35?'Back cover':current?'Page '+current+' / 34':'Front cover';
  $('prev7').disabled=!current;$('next7').disabled=current>=lastPage();$('goto7').value=current;
 }
 function status7(){
  const off=muted||data().narr===0;
+ const locked=!!loadState7&&!activePage7;
+ $('play7').disabled=locked;
+ if(locked){
+  const label=loadState7==='loading'?'Wait…':'Listen';
+  $('play7').textContent=label;$('play7').setAttribute('aria-label',label);
+  $('repeat7').disabled=$('flow7').disabled=true;return
+ }
  $('play7').textContent=off?'Unmute':narr.paused?'Listen':'Pause';
  $('play7').setAttribute('aria-label',off?'Unmute and listen to this page':narr.paused?'Listen to this page':'Pause narration');
  $('repeat7').disabled=$('flow7').disabled=off
 }
 function speak(restart){
- if(current>4)return;
+ if(current>4&&!activePage7){if(loadState7==='loading')waiting7={restart};return}
  if(muted||!data().narr){status7();return}
  if(sourcePage!==current||narr.error){
-  sourcePage=current;narr.src='story/'+current+'.mp3';
+  sourcePage=current;narr.onloadedmetadata=null;
+  narr.src=current>4?activePage7.audio:'story/'+current+'.mp3';
   const offset=data().pageSeconds23;
-  if(!restart&&Number.isFinite(offset)&&offset>0&&offset<cues7[current][1]-cues7[current][0])narr.currentTime=offset
+  if(!restart&&Number.isFinite(offset)&&offset>0){
+   const wanted=current;
+   const seek=()=>{if(sourcePage===wanted&&current===wanted&&offset<narr.duration)narr.currentTime=offset};
+   if(current<=4&&offset<cues7[current][1]-cues7[current][0])narr.currentTime=offset;
+   else if(current>4){if(narr.readyState>=1)seek();else narr.onloadedmetadata=()=>{narr.onloadedmetadata=null;seek()}}
+  }
  }
- if(restart||narr.ended)narr.currentTime=0;
+ if(restart||narr.ended){narr.onloadedmetadata=null;narr.currentTime=0}
  narr.muted=muted;narr.volume=data().narr/100;
- narr.play().then(()=>{if($('play7'))status7()}).catch(e=>{if($('play7')&&e.name!=='AbortError')$('play7').textContent='Retry audio'})
+ const started=current,voice=narr.src;
+ narr.play().then(()=>{if($('play7'))status7()}).catch(e=>{
+  if(!reading||!$('play7')||current!==started||voice!==narr.src||e.name==='AbortError')return;
+  flow=false;waiting7=null;$('flow7').textContent='Read on';status7();
+  if(e.name!=='NotAllowedError')$('play7').textContent='Retry audio'
+ });
+ // Stay one page ahead for continuous narration without fetching a locked page.
+ if(flow&&started>=4&&started<lastPage())earnedPage7(started+1).catch(()=>{})
 }
 function enterBook23(){
+ stopBookLoads7();
  dismissCue13();reading=true;quietBarks20();$('app').inert=true;state='reading';music.pause();ambient.pause();$('author').pause();$('modal').hidden=true;$('title').hidden=true;shelf.hidden=false
 }
 function reader(n=data().page){
  enterBook23();
- shelf.innerHTML='<header><button id="leave7">‹ Farm</button><b id="num7"></b><select aria-label="Go to page" id="goto7">'+Array.from({length:lastPage()+1},(_,i)=>'<option value="'+i+'">'+(i>4?'Farm Note '+(i-4):i?'Page '+i:'Cover')+'</option>').join('')+'</select><button id="big7" aria-label="Toggle page captions">CC</button><button id="spread7">Spread</button></header><div id="paper7"></div><p id="caption7"></p><footer><button id="prev7" aria-label="Previous page">‹</button><button id="play7">Listen</button><button id="repeat7">Replay</button><button id="flow7">Read on</button><button id="next7" aria-label="Next page">›</button></footer>';
+ shelf.innerHTML='<header><button id="leave7">‹ Farm</button><b id="num7"></b><select aria-label="Go to page" id="goto7">'+Array.from({length:lastPage()+1},(_,i)=>'<option value="'+i+'">'+(i===35?'Back cover':i?'Page '+i:'Cover')+'</option>').join('')+'</select><button id="big7" aria-label="Toggle page captions">CC</button><button id="spread7">Spread</button></header><div id="paper7"></div><p id="caption7"></p><footer><button id="prev7" aria-label="Previous page">‹</button><button id="play7">Listen</button><button id="repeat7">Replay</button><button id="flow7">Read on</button><button id="next7" aria-label="Next page">›</button></footer>';
  flow=false;sourcePage=-1;textMode=data().captions13!==false;showPage(n);status7();$('leave7').onclick=closeBook;
- function turn(i){narr.pause();sourcePage=-1;paper();showPage(i);status7();if(flow)speak(true)}
+ function turn(i){narr.pause();sourcePage=-1;waiting7=null;paper();showPage(i);status7();if(flow)speak(true)}
  $('prev7').onclick=()=>turn(current-1);$('next7').onclick=()=>turn(current+1);$('goto7').onchange=e=>turn(+e.target.value);
  $('big7').setAttribute('aria-pressed',textMode);$('big7').onclick=()=>{textMode=!textMode;$('big7').setAttribute('aria-pressed',textMode);showPage(current)};
  $('spread7').onclick=()=>{spread=!spread;showPage(current);$('spread7').setAttribute('aria-pressed',spread)};
@@ -819,8 +1000,41 @@ function reader(n=data().page){
   if(narr.paused)speak(false);else{narr.pause();saveBookmark23();status7()}
  };
  $('repeat7').onclick=()=>speak(true);$('flow7').onclick=()=>{flow=!flow;$('flow7').textContent=flow?'Auto ✓':'Read on';if(flow)speak(false)};
- narr.onended=()=>{if(!reading||!$('play7')||sourcePage!==current||!narr.ended)return;data().pageSeconds23=0;queue6();if(flow&&current<4&&current<lastPage()){showPage(current+1);speak(true)}else{flow=false;$('flow7').textContent='Read on';status7()}};$('play7').focus()
+ narr.onended=()=>{if(document.hidden===true||!reading||!$('play7')||sourcePage!==current||!narr.ended)return;data().pageSeconds23=0;queue6();if((flow||current===34)&&current<lastPage()){sourcePage=-1;showPage(current+1);speak(true)}else{flow=false;$('flow7').textContent='Read on';status7()}};$('play7').focus()
 }
+
+function movie(){
+ if(pages()<34)return;
+ setBookOrigin23();enterBook23();shelf.classList.remove('quiet21');shelf.onpointerdown=shelf.onkeydown=null;
+ const owner=data();
+ function open(){
+  const ticket=++readerTurn7;
+  shelf.innerHTML='<header><button id="leave7">‹ Back</button>Storytime with Joshua A. Lanham</header><div role="status" id="filmStatus7" style="text-align:center;margin:auto">Opening your movie…</div><video hidden id="movie7" controls playsinline preload="metadata"><track kind="captions" label="English" srclang="en"></video>';
+  const video=$('movie7'),status=$('filmStatus7');
+  const valid=()=>reading&&ticket===readerTurn7&&owner===data()&&pages()===34&&$('movie7')===video;
+  $('leave7').onclick=closeBook;$('leave7').focus();
+  const failed=()=>{
+   if(!valid())return;
+   video.hidden=true;status.hidden=false;status.innerHTML='<p>Check your connection to watch the movie.</p><button id="retryMovie7">Try again</button>';
+   $('retryMovie7').onclick=open
+  };
+  Promise.resolve().then(()=>window.FrogReader.movie()).then(film=>{
+   if(!valid())return;
+   if(!film?.video||!film.captions)return failed();
+   const captions=data().readCaptions14??data().captions13??true;
+   video.onerror=failed;
+   video.muted=muted||!data().narr;video.volume=data().narr/100;
+   const track=video.querySelector('track');
+   track.default=captions;track.src=film.captions;
+   video.src=film.video;
+   if(video.textTracks?.length)video.textTracks[0].mode=captions?'showing':'disabled';
+   status.hidden=true;video.hidden=false;
+   if(document.hidden!==true)video.play().catch(()=>{})
+  }).catch(failed)
+ }
+ open()
+}
+
 async function download24(button,label,files,open,bytes){
  if(button.disabled)return;
  button.disabled=true;button.textContent='Checking files…';
@@ -869,14 +1083,14 @@ function showDownloads24(){
  port.onmessage=e=>{
   clearTimeout(timeout);port.close();
   const {core,book,looks}=e.data;
-  el.textContent='Files on this device · Game '+core+' · Preview '+book+' · Wardrobe '+looks
+  el.textContent='Files on this device · Game '+core+' · Opening pages '+book+' · Wardrobe '+looks
  };
  try{worker.postMessage('farm-files-24',[channel.port2])}catch{port.close()}
 }
 function library(){
- const n=pages(),d=data(),pos=clamp(d.page,0,n);
- const title=i=>i>4?'Farm Note '+(i-4):i?'Page '+i:'Open book';
- page('Storybook Shed','<div class="volume7" style="--stack19:'+Math.ceil(n/4)+'px"><img src="'+pic(pos)+'" alt="Bookmark"><div><b>A Dog Named Frog · Preview</b><p>Four pages read by Joshua A. Lanham, then 30 illustrated Farm Notes.</p><p>'+n+' of 34 pages · '+lifetime()+' lifetime coins</p><progress aria-label="Pages earned" max="34" value="'+n+'"></progress><p>'+progress()+'</p></div></div><p class="note">Swipe to turn pages. Spending coins keeps your pages safe.</p>',[homeB,['gallery7','Art collection','wood',()=>book()],button('readBtn',pos?'Resume · '+title(pos):title(0),()=>reader(pos)),...(n>d.read?[button('new7',d.read>=4?title(d.read+1):'Read page '+(d.read+1),()=>reader(d.read+1))]:[])])
+ const n=pages(),d=data(),pos=clamp(d.page,0,lastPage());
+ page('Storybook Shed','<div class="volume7" style="--stack19:'+Math.ceil(n/4)+'px"><img id="bookmark7" src="'+pic(pos)+'" alt="Bookmark"><div><b>'+(n===34?'Your storybook is complete!':'A Dog Named Frog')+'</b><p>Read by Joshua A. Lanham</p><p>'+n+' of 34 pages · '+lifetime()+' lifetime coins</p><progress aria-label="Pages earned" max="34" value="'+n+'"></progress><p>'+progress()+'</p></div></div><p class="note">Swipe to turn pages. Use Read on for continuous narration. Keep an internet connection for later pages and the movie.</p>',[homeB,['gallery7','Art collection','wood',()=>book()],button('readBtn',pos===35?'Back cover':pos?'Resume · p. '+pos:'Open book',()=>reader(pos)),...(n>d.read?[button('new7','Read page '+(d.read+1),()=>reader(d.read+1))]:[]),...(n===34?[button('watch7','Watch movie',movie)]:[])]);
+ if(pos>4)bookThumbnail($('bookmark7'),pos)
 }
 // Articulated cutouts from the book. Coordinates are local pivots on each original plate.
 const pieces=['frog','blaze'].map((name,i)=>Array.from({length:i?5:8},(_,k)=>image('parts/'+name+(k||'-clean')+'.webp')));
@@ -1306,7 +1520,7 @@ function sheetStyle15(item){
 async function cacheWardrobe15(k,button){
  if(!mediaWorkerRC()){button.disabled=true;button.textContent='Online play only';return}
  const files=wardrobe15.forCharacter(k).flatMap(o=>Array.from({length:k===2?3:1},(_,p)=>'wardrobe16/'+o.id+'-'+p+'.webp'));
- await download24(button,'Wardrobe',files,()=>caches.open('frog-dash-alpha-01'))
+ await download24(button,'Wardrobe',files,()=>caches.open('frog-dash-alpha-01book'))
 }
 function shop(itemId=null,filter=null,note='',classic=false){
  const cat=wardrobe15,wasOpen=!!$('shop15')&&!$('modal').hidden;
@@ -1576,7 +1790,7 @@ function journey19(){
    for(let k=0;k<4;k++)mastery(k).forEach(([a,x,n],j)=>{
      if(!(p.master&1<<(3*k+j)))list.push(q('master'+k+'-'+j,a,x,n,j===2&&k!==2?1:(k===1||k===2)&&j===1?2:0,masteryTips07[k][j],k,k===1&&j===1?8:k===2&&j===1?12:-1))
    });
-   if(pages()<34)list.push(q('pages','Collect all 34 pages',pages(),34,0,progress()));
+   if(pages()<34)list.push(q('pages','Complete your storybook',pages(),34,0,progress()));
    if(missing>=0)list.push(q('explore','Find every secret trail',count(v.secrets),6,0,secretHint));
    if(won()<20)list.push(medals(20));
    list.push(q('record','Beat your best race time',0,1,1,runnerTime23(profile.runner)?profile.runner+'’s best · '+preciseTime17(runnerTime23(profile.runner))+'.':'Race the clock with '+profile.runner+'.'),q('today','Today’s challenge',0,1,9,trials[dayId6()][0]));
@@ -1689,7 +1903,7 @@ const zones=[
  ['Challenge Barn','Challenges',0,challenges,'pig','Twenty trails to master.'],
  ['Tortoise’s Pond','One Step',2,step6,'tortoise','Take a quieter 400 m walk.'],
  ['Practice Patch','Practice',6,practice6,'duck','Learn to jump and collect.'],
- ['Storybook Shed','Storybook',8,library,'story/00','Read along and find Farm Notes.'],
+ ['Storybook Shed','Storybook',8,library,'story/00','Read along with Joshua.'],
  ['General Store','Store',0,()=>shop(),'rooster','Try a new look.'],
  ['Farmhouse','Friends',11,()=>runners(),'frog-run','Pick your racing friend.'],
  ['Trophy Fence','Trophies',5,fence,'coin','See your best runs.'],
@@ -2321,7 +2535,7 @@ if(window.cover21){
   $('leave7').onclick=closeBook;wake()
  };
  closeBook=function(){
-  saveBookmark23();persist6();shelf.onpointerdown=shelf.onkeydown=null;
+  saveBookmark23();stopBookLoads7();persist6();shelf.onpointerdown=shelf.onkeydown=null;
   $('app').inert=false;narr.pause();cancelAnimationFrame(frame7);$('movie7')?.pause();shelf.replaceChildren();shelf.classList.remove('quiet21');shelf.hidden=true;reading=false;
   if(!readerState?.modal){home();return}
   state=readerState.state;dialog.hidden=false;

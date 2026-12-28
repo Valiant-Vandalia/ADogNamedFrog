@@ -150,7 +150,7 @@ window.installFarmPolish14=function(bridge){
   $('big7').addEventListener('click',()=>{data().readCaptions14=bridge.textMode;queue6()});
   $('caption7').setAttribute('aria-label','Page text');
   const controls=make('div','readProgress14','<label for="readSeek14">Page audio</label><input id="readSeek14" type="range" min="0" max="1000" value="0" disabled><span id="readTime14"></span>');
-  $('read7').querySelector('footer').before(controls);controls.hidden=bridge.current>4;
+  $('read7').querySelector('footer').before(controls);
   const slider=$('readSeek14');
   slider.addEventListener('pointerdown',()=>{seeking14=true});
   for(const ev of ['pointerup','pointercancel','blur'])slider.addEventListener(ev,()=>{seeking14=false;progress14()});

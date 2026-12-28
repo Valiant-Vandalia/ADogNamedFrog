@@ -266,7 +266,7 @@ test('the opening illustration, book plates and full-page reader retain the orig
   assert.match(js, /typeof reader.showModal === 'function'/);
 });
 
-test('Farm Dash ships the working script bundle and only the four narrated pages after the cover', async () => {
+test('Farm Dash keeps the opening pages local and requests earned media through the reader', async () => {
   const { Script } = await import('node:vm');
   const files = new Set(JSON.parse(await read('site-files.json')));
   const game = name => read('farm-dash/' + name);
@@ -283,10 +283,14 @@ test('Farm Dash ships the working script bundle and only the four narrated pages
     if (filename.startsWith('farm-dash/') && filename.endsWith('.js')) new Script(await read(filename), { filename });
   }
   const entries = JSON.parse(cueScript.match(/^const cues7=(\[.*\]);\s*$/)[1]);
-  assert.equal(entries.length, 35);
-  assert.ok(entries.slice(0, 5).every(([a,b]) => b > a));
-  assert.ok(entries.slice(5).every(([a,b,text]) => a === 0 && b === 0 && text.length > 0));
-  assert.equal(new Set(entries.slice(5).map(entry => entry[2])).size, 30);
+  assert.equal(entries.length, 5);
+  assert.ok(entries.every(([a,b]) => b > a));
+  const reader = await game('v7.js');
+  assert.ok(reader.includes('https://frog-farm-storybook.lanhamal.chatgpt.site/v1'));
+  assert.match(reader, /FrogReader\.page\(n\)/);
+  assert.match(reader, /FrogReader\.movie\(\)/);
+  assert.doesNotMatch(reader, /Farm Note|OAI-Sites-Authorization|FARM_SOURCE/);
+  assert.match(index, /alpha1-storybook/);
   assert.doesNotMatch(worker + await game('v7.js'), /story\/(?:movie\.mp4|captions\.vtt)/);
   assert.match(index, /href="\.\.\/#books"/);
 });

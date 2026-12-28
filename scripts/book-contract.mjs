@@ -112,6 +112,7 @@ export function homepageModuleChecks(html) {
     'book-one-link-scope': hrefsMatch(bookOne, [...oneFormats.map(([, , href]) => href), bookmarkMonday, bookOneReview]),
     'book-two-link-scope': hrefsMatch(bookTwo, ['big-barnyard-race.html', sequelJump, sequelKindle]),
     'outside-module-links': hrefsMatch(outsideBooks, [
+      '#gift-shop', ...homeGifts,
       '#main', '#top', '#book-one', '#big-barnyard-race', '#inside', '#true-story', '#author', '#books',
       '/farm-dash/', '/farm-dash/', '/farm-dash/',
       'mailto:joshualanham55@gmail.com?subject=A%20Dog%20Named%20Frog%20school%20or%20library%20visit',
@@ -157,11 +158,28 @@ export function sequelPurchaseChecks(html) {
   };
 }
 
+export const homeGifts = [
+  "https://adognamedfrog-shop.fourthwall.com/",
+  "https://adognamedfrog-shop.fourthwall.com/collections/the-big-barnyard-race",
+  "https://adognamedfrog-shop.fourthwall.com/products/frog-friend-adult-embroidered-cap",
+  "https://adognamedfrog-shop.fourthwall.com/products/the-big-barnyard-race-youth-tee",
+  "https://adognamedfrog-shop.fourthwall.com/products/pond-pasture-eight-sticker-sheet",
+  "https://adognamedfrog-shop.fourthwall.com/products/one-more-page-11-oz-ceramic-mug"
+];
+export const raceGifts = [
+  "https://adognamedfrog-shop.fourthwall.com/",
+  "https://adognamedfrog-shop.fourthwall.com/collections/the-big-barnyard-race",
+  "https://adognamedfrog-shop.fourthwall.com/products/the-big-barnyard-race-youth-tee",
+  "https://adognamedfrog-shop.fourthwall.com/products/the-big-barnyard-race-book-tote",
+  "https://adognamedfrog-shop.fourthwall.com/products/the-big-barnyard-race-race-day-mug",
+  "https://adognamedfrog-shop.fourthwall.com/products/the-big-barnyard-race-neck-and-neck-sticker"
+];
+
 export function sequelPageLinkChecks(html) {
   const module = bookSection(html, 'big-barnyard-race');
   return {
     'sequel-module-links': hrefsMatch(module, [sequelJump, sequelKindle, '/farm-dash/']),
-    'page-link-set': hrefsMatch(pageBody(html).replace(module, ''), ['#main', './', './#book-one', './', contact]),
+    'page-link-set': hrefsMatch(pageBody(html).replace(module, ''), ['#main', './', './#book-one', './', contact, ...raceGifts]),
     'byline-jump': /<p class="sequel-byline">[^<]+<\/p>\s*<a\b[^>]*href="#book-two-formats"[^>]*>Choose a format<\/a>/.test(module)
   };
 }

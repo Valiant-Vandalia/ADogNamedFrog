@@ -93,3 +93,115 @@ if (slideshow) {
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); else start(); });
   start();
 }
+
+// KDP specified UTC for print. Kindle has a date but no confirmed hour.
+const race = document.querySelector('#big-barnyard-race');
+if (race) {
+  const launch = Date.parse('2026-12-31T00:00:00Z');
+  const status = race.querySelector('.format-status[data-release-url]');
+  const kindle = race.querySelector('[data-race-kindle]');
+  const label = race.querySelector('[data-race-label]');
+  const promo = document.querySelector('[data-race-promo]');
+  let wakeup;
+  let currentLink;
+  let released;
+
+  function syncEdition(url) {
+    // A malformed, unrelated JSON-LD block must not disable purchases.
+    for (const tag of document.querySelectorAll('script[type="application/ld+json"]')) {
+      let book;
+      try { book = JSON.parse(tag.textContent); } catch { continue; }
+      if (book?.['@id'] !== 'https://adognamedfrog.com/big-barnyard-race.html#book') continue;
+      if (!Array.isArray(book.workExample)) continue;
+      const print = book.workExample.find(edition => edition?.isbn === '9798983435025'
+        && edition.bookFormat === 'https://schema.org/Paperback');
+      if (!print) continue;
+      if (url) print.url = url;
+      else delete print.url;
+      tag.textContent = JSON.stringify(book);
+    }
+  }
+
+  function updateRace() {
+    clearTimeout(wakeup);
+    const remaining = launch - Date.now();
+    const live = remaining <= 0;
+    // Recheck after clock corrections, including while the tab stays open.
+    wakeup = setTimeout(updateRace, live ? 60000 : Math.min(remaining, 60000));
+    if (released === live) return;
+    released = live;
+
+    if (promo) promo.textContent = live ? 'Shop Book Two · The Big Barnyard Race' : 'Book Two · Coming December 31, 2026';
+    if (label) label.textContent = live ? 'Published ' : 'Coming ';
+    if (kindle) kindle.textContent = live ? 'Kindle on Amazon' : 'Pre-order Kindle';
+    if (!status) return;
+    if (!live) {
+      status.textContent = 'December 31 at 00:00 UTC';
+      if (currentLink) {
+        currentLink.replaceWith(status);
+        currentLink = undefined;
+        syncEdition();
+      }
+      return;
+    }
+
+    const url = status.dataset.releaseUrl;
+    if (url !== 'https://www.amazon.com/dp/B0HXLWRSBV') {
+      status.textContent = 'Find by ISBN 9798983435025';
+      return;
+    }
+    const link = document.createElement('a');
+    link.className = 'format-link';
+    link.href = url;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.textContent = 'Paperback on Amazon';
+    status.replaceWith(link);
+    currentLink = link;
+    syncEdition(url);
+  }
+
+  updateRace();
+  window.addEventListener('pageshow', updateRace);
+  window.addEventListener('focus', updateRace);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) clearTimeout(wakeup);
+    else updateRace();
+  });
+}
+
+// The printed artwork remains in the page when native dialogs are unavailable.
+const reader = document.querySelector('.page-reader');
+if (reader && typeof reader.showModal === 'function') {
+  const pages = [...document.querySelectorAll('.story-image img')];
+  const previous = reader.querySelector('[data-prev]');
+  const next = reader.querySelector('[data-next]');
+  let current = 0;
+  function showPage(index) {
+    if (!pages[index]) return;
+    current = index;
+    const image = pages[index].cloneNode();
+    image.loading = 'eager';
+    reader.querySelector('.reader-art').replaceChildren(image);
+    reader.querySelector('[aria-live]').textContent = 'Illustration ' + (index + 1) + ' of ' + pages.length;
+    previous.disabled = index === 0;
+    next.disabled = index === pages.length - 1;
+    if (document.activeElement?.disabled) (index === 0 ? next : previous).focus();
+  }
+  pages.forEach((image, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.setAttribute('aria-label', 'Enlarge illustration ' + (index + 1) + '. ' + image.alt);
+    button.setAttribute('aria-haspopup', 'dialog');
+    image.replaceWith(button);
+    button.append(image);
+    button.addEventListener('click', () => { showPage(index); reader.showModal(); });
+  });
+  previous.addEventListener('click', () => showPage(current - 1));
+  next.addEventListener('click', () => showPage(current + 1));
+  reader.querySelector('[data-close]').addEventListener('click', () => reader.close());
+  reader.addEventListener('keydown', event => {
+    if (event.key === 'ArrowRight') showPage(current + 1);
+    if (event.key === 'ArrowLeft') showPage(current - 1);
+  });
+}

@@ -119,12 +119,15 @@ async function auditLocal() {
   const publicHtml = index + preorder + sequel;
   const amazonLinks = amazonHrefs(publicHtml + game + notFound);
   record('public:amazon-links', amazonLinks.length > 0 && amazonLinks.every(approvedAmazonHref), `${amazonLinks.length} Amazon links use approved book destinations`);
-  record('public:paperback-release-scope', !/B0HXLWRSBV|\bdata-release-url\b/i.test(preorder + game + notFound + scriptJs + tuneJs), 'sequel paperback release data appears only on the two sequel surfaces');
+  const otherMarkup = preorder + game + notFound + tuneJs;
+  record('public:paperback-release-scope', !/B0HXLWRSBV|\bdata-release-url\b/i.test(otherMarkup)
+    && !/B0HXLWRSBV|\bdata-release-url\s*=/i.test(scriptJs.replace("if (url !== 'https://www.amazon.com/dp/B0HXLWRSBV')", '')),
+    'only the two sequel surfaces and exact destination guard may name the paperback');
   for (const [check, ok] of Object.entries(homepageModuleChecks(index))) {
     record(`homepage:${check}`, ok, 'approved homepage links and Book One format rows');
   }
   for (const [check, ok] of Object.entries(sequelPageLinkChecks(sequel))) {
-    record(`sequel:${check}`, ok, 'approved Book Two page links, including the header, footer, and Kindle jump');
+    record(`sequel:${check}`, ok, 'approved Book Two page links, including the header, footer, and format jump');
   }
   record('preorder:book-one-formats', soldOutFormatsMatch(preorder), 'sold-out panel has three correctly labeled format links');
   for (const [page, html] of [['homepage', index], ['sequel', sequel]]) {
@@ -143,6 +146,9 @@ async function auditLocal() {
   record('preorder:sold-out-copy', preorder.includes('All 25 signed hardcovers are spoken for'), 'sold-out notice carries the approved copy');
   record('public:no-christmas', !/christmas/i.test(publicHtml), 'no Christmas wording on any public book page, any case');
   const stylesheetVersion = html => html.match(/href="styles\.css\?v=([0-9a-z]+)"/i)?.[1];
+  const scriptVersion = html => html.match(/<script src="script\.js\?v=([0-9a-z]+)" defer><\/script>/i)?.[1];
+  record('public:release-script', Boolean(scriptVersion(index)) && scriptVersion(index) === scriptVersion(sequel),
+    'both Book Two surfaces load the same versioned release script');
   record('public:asset-version', Boolean(stylesheetVersion(index)) && stylesheetVersion(index) === stylesheetVersion(sequel) && Boolean(stylesheetVersion(preorder)), 'both redesigned pages use the same versioned stylesheet and preorder keeps its versioned reference');
   const section = preorder.match(/<section\b[^>]*id="signed-hardcover"[^>]*>([\s\S]*?)<\/section>/)?.[1] ?? '';
   record('public:no-ordering', ![index, preorder, sequel, game, notFound].some(page => /<form\b/i.test(page)) && !/entry\.\d+|forms\.gle|docs\.google\.com\/forms/.test(publicHtml + game + notFound + scriptJs + tuneJs), 'no form or Google Forms destination on any public page or script');
@@ -158,7 +164,8 @@ async function auditLocal() {
 
   record('homepage:json-ld', bookSchemaMatches(index, 'homepage'), 'three Book One editions with the Barnes & Noble hardcover URL and paperback page count');
   record('preorder:json-ld', bookSchemaMatches(preorder, 'preorder'), 'three Book One editions with the Amazon hardcover URL and paperback page count');
-  record('sequel:json-ld', bookSchemaMatches(sequel, 'sequel'), 'sequel release date, both print ISBNs, and Kindle pre-order URL');
+  record('homepage:sequel-json-ld', bookSchemaMatches(index, 'homepage-sequel'), 'separate Book Two metadata');
+  record('sequel:json-ld', bookSchemaMatches(sequel, 'sequel'), 'sequel release date, both print ISBNs, and Kindle URL');
 
   record('game:noindex', /name="robots" content="noindex, nofollow, noarchive"/.test(game), 'retired route is no-index');
   record('game:redirect', /http-equiv="refresh" content="0;url=\.\/"/.test(game) && /window\.location\.replace\("\.\/"\)/.test(game), 'retired route returns to homepage');

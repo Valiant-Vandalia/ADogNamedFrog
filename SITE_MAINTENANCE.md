@@ -127,3 +127,19 @@ At Joshua Lanham's direction, the site now focuses solely on the signed hardcove
 ## 2026-12-25 — Book One hardcover retailer swap
 
 The homepage hardcover card and its structured data now point to [Barnes & Noble](https://www.barnesandnoble.com/w/a-dog-named-frog-joshua-a-lanham/1151645486), where the hardcover was in stock at its $26.99 list price. Amazon’s hardcover listing (ASIN 1088264654) showed no cover image and was available only from a third-party seller at $36. The homepage purchase note names both retailers. Restore the Amazon URL on the homepage when Amazon sells the hardcover directly again and displays its cover image.
+
+## 2026-12-27 — Book Two release patch for review
+
+The print release for ISBN 9798983435025 is scheduled for 2026-12-31 00:00 UTC (December 30, 7 p.m. EST). Both pages read the paperback destination from the existing release marker. No second scheduled source edit is required. The Kindle listing stays linked throughout. KDP confirmed its date only, so the post-release label names the retailer without promising immediate delivery. Keep hardcover unlinked pending separate confirmation.
+
+Run `npm run check` locally. To inspect both release states, run `python3 -m http.server 8000 --bind 127.0.0.1` from the repository root after the build and open `http://127.0.0.1:8000/tests/book-two-layout.html`. The test clock runs only in the preview frames. Check for 36 passing results. Stop the local server with Ctrl+C. This test stays outside the production allowlist.
+
+Verify that the paperback URL opens the correct title, paperback format, ISBN and purchase option in the intended market. The URL comes from the repository. The scheduled release email confirms the ISBN and time. Confirm Kindle separately and check the US list prices. A missing or incorrect listing warrants holding the affected link. The client clock cannot detect retailer delays. Without scripting, visitors see the date, paperback ISBN, hardcover note and Kindle link.
+
+### Rollback
+
+Before committing, reverse the unchanged diff with `git apply --reverse --check /path/to/Frog-Storybook-v3.patch` followed by `git apply --reverse /path/to/Frog-Storybook-v3.patch` and `npm run check`. Stop if the reverse check reports a conflict. For a merged single release commit, create a rollback branch from current main and run `git revert <release-commit>` (use `git revert -m 1 <merge-commit>` for a true merge after confirming parent 1 is main). Recheck locally and review the diff. A full revert restores pre-release copy, so after launch prefer a targeted correction for a retailer delay. Pushing main deploys Pages and requires separate authorization.
+
+## Storybook presentation · v3 review
+
+The homepage opens with the original sunny farm. Book covers remain with their own purchase panels. The four interior pages open in a native dialog when supported. Verify keyboard focus, Previous, Next, Escape, mobile orientation, menu and both release states before publication. This cumulative patch includes v2 and applies to the same unmodified base. No new public files or dependencies.

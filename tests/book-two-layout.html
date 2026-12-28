@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Book Two layout checks</title>
+<h1>Book Two layout checks</h1>
+<p id="summary">Running against the local build…</p>
+<pre id="report"></pre>
+<iframe title="Local release preview" height="720"></iframe>
+<script type="module">
+  // Serve the repository root locally after npm run build. No retailer requests.
+  const frame = document.querySelector('iframe');
+  const report = document.querySelector('#report');
+  const summary = document.querySelector('#summary');
+  const base = new URL('../_site/', location.href);
+  const checks = [];
+  const expect = (ok, message) => { if (!ok) throw Error(message); };
+
+  async function check(path, source, width, live) {
+    frame.width = width;
+    const cutoff = Date.UTC(2026, 11, 31);
+    const loaded = new Promise(resolve => { frame.onload = resolve; });
+    // Only the preview frame gets a simulated clock.
+    const now = live ? cutoff : cutoff - 86400000;
+    frame.srcdoc = source.replace('<head>', `<head><base href="${base}"><script>Date.now = () => ${now}<\/script>`);
+    await loaded;
+    const doc = frame.contentDocument;
+    await doc.fonts.ready;
+    const race = doc.querySelector('#big-barnyard-race');
+    const panel = race.querySelector('#book-two-formats');
+    const buttons = panel.querySelectorAll('a');
+    expect(buttons.length === (live ? 2 : 1), 'incorrect number of retailers');
+    expect(buttons[buttons.length - 1].href === "https://www.amazon.com/dp/B0HXM2VKH4", "wrong Kindle link");
+    expect(buttons[buttons.length - 1].textContent === (live ? "Kindle on Amazon" : "Pre-order Kindle"), "stale Kindle label");
+    expect([...buttons].every(a => a.target === "_blank" && a.relList.contains("noopener")), "retailer link safety");
+    expect(buttons[0].href === 'https://www.amazon.com/dp/' + (live ? 'B0HXLWRSBV' : 'B0HXM2VKH4'), 'wrong format');
+    expect(!panel.querySelector('li:nth-child(2) a'), 'unconfirmed hardcover link');
+    expect(doc.documentElement.scrollWidth <= width, 'horizontal scrolling');
+    expect(race.querySelector('.book-art img').naturalWidth > 0, 'cover missing');
+    const actions = [...race.querySelectorAll("a")];
+    if (path === 'index.html') actions.push(doc.querySelector('.announcement a'));
+    for (const action of actions) {
+      action.focus({preventScroll: true});
+      action.scrollIntoView({block: 'center', behavior: 'instant'});
+      const r = action.getBoundingClientRect();
+      expect(doc.activeElement === action, 'focus missed ' + action.textContent);
+      expect(r.height >= 44 && r.width >= 44 && r.left >= 0 && r.right <= width, 'size or clipping ' + action.textContent);
+      expect(action.contains(doc.elementFromPoint(r.x + r.width/2, r.y + r.height/2)), 'obscured ' + action.textContent);
+    }
+    const [first, second] = [...panel.querySelectorAll('li')].map(li => li.getBoundingClientRect());
+    expect(width <= 600 ? first.bottom <= second.top : first.right <= second.left, 'format grid');
+  }
+
+  try {
+    for (const path of ['index.html', 'big-barnyard-race.html']) {
+      const response = await fetch(new URL(path, base));
+      expect(response.ok, 'Run npm run build and serve the repository root');
+      const source = (await response.text()).replaceAll('loading="lazy"', 'loading="eager"');
+      for (const width of [320, 375, 390, 430, 600, 601, 780, 820, 1440]) {
+        for (const live of [false, true]) {
+          const label = [path, width, live ? 'release' : 'before'].join(' / ');
+          try {
+            await check(path, source, width, live);
+            checks.push(true);
+            report.textContent += 'PASS ' + label + '\n';
+          } catch (error) {
+            checks.push(false);
+            report.textContent += 'FAIL ' + label + ' — ' + error.message + '\n';
+          }
+        }
+      }
+    }
+    summary.textContent = checks.filter(Boolean).length + ' of ' + checks.length + ' passed';
+  } catch (error) { summary.textContent = error.message; }
+</script>
+</html>

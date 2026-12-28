@@ -87,7 +87,7 @@ export function homepageModuleChecks(html) {
       linksMatch(rows.find(([heading]) => heading === format)?.[1] ?? '', { [label]: href })
     ) && bookOne.includes('Choose Kindle under Format options on the Amazon page'),
     'book-one-link-scope': hrefsMatch(bookOne, [...oneFormats.map(([, , href]) => href), bookmarkMonday, bookOneReview]),
-    'book-two-link-scope': hrefsMatch(bookTwo, ['big-barnyard-race.html', sequelKindle]),
+    'book-two-link-scope': hrefsMatch(bookTwo, ['big-barnyard-race.html', sequelJump, sequelKindle]),
     'outside-module-links': hrefsMatch(outsideBooks, [
       '#main', '#top', '#book-one', '#big-barnyard-race', '#inside', '#true-story', '#author', '#books',
       'mailto:joshualanham55@gmail.com?subject=A%20Dog%20Named%20Frog%20school%20or%20library%20visit',
@@ -112,7 +112,7 @@ export function sequelPurchaseChecks(html) {
   const hardcoverHeading = 'Hardcover <span>$26.99</span>';
   const kindleHeading = 'Kindle <span>$4.99</span>';
   const row = heading => rows.find(([label]) => label === heading)?.[1] ?? '';
-  const paperback = row(paperbackHeading).match(/^<span\b[^>]*>Available December 31<\/span>$/i)?.[0] ?? '';
+  const paperback = row(paperbackHeading).match(/^<span class="format-status" [^>]*>Find by ISBN 9798983435025<\/span>$/i)?.[0] ?? '';
   const hardcover = row(hardcoverHeading);
   const markers = html.match(/\sdata-release-url(?=\s|=|\/?>)/gi) ?? [];
   const [scheduledUrl] = attributeValues(paperback, 'data-release-url');
@@ -123,9 +123,13 @@ export function sequelPurchaseChecks(html) {
       && markers.length === 1
       && attributeValues(paperback, 'href').length === 0
       && !attributeValues(html, 'href').some(href => /B0HXLWRSBV/i.test(href)),
-    'hardcover-status': /^<span\b[^>]*>Available December 31<\/span>$/i.test(hardcover)
+    'hardcover-status': /^<span class="format-status">Check back for hardcover<\/span>$/.test(hardcover)
       && !/\s(?:href|data-release-url)(?=\s|=|\/?>)/i.test(hardcover),
-    'kindle-preorder': linksMatch(row(kindleHeading), { 'Pre-order Kindle': sequelKindle })
+    'kindle-link': linksMatch(row(kindleHeading), { 'Kindle on Amazon': sequelKindle })
+      && /<a [^>]* data-race-kindle>/.test(row(kindleHeading)),
+    'format-jump': module.includes('<a class="format-link sequel-jump" href="#book-two-formats">Choose a format</a>')
+      && attributeValues(html, 'id').filter(id => id === sequelJump.slice(1)).length === 1
+      && /<div class="purchase-panel" id="book-two-formats" tabindex="-1"[^>]*>\s*<ul class="format-cards"/.test(module)
   };
 }
 
@@ -134,9 +138,7 @@ export function sequelPageLinkChecks(html) {
   return {
     'sequel-module-links': hrefsMatch(module, [sequelJump, sequelKindle]),
     'page-link-set': hrefsMatch(pageBody(html).replace(module, ''), ['#main', './', './#book-one', './', contact]),
-    'kindle-jump': /<p class="sequel-byline">[^<]+<\/p>\s*<a\b[^>]*href="#book-two-formats"[^>]*>Pre-order the Kindle edition<\/a>/.test(module)
-      && attributeValues(html, 'id').filter(id => id === sequelJump.slice(1)).length === 1
-      && /<div\b[^>]*class="purchase-panel"[^>]*id="book-two-formats"[^>]*>\s*<ul class="format-cards"/.test(module)
+    'byline-jump': /<p class="sequel-byline">[^<]+<\/p>\s*<a\b[^>]*href="#book-two-formats"[^>]*>Choose a format<\/a>/.test(module)
   };
 }
 
@@ -160,7 +162,7 @@ export function sequelCopyChecks(html) {
       && /^h[23]$/.test(parts[0]?.[1] ?? '')
       && parts.slice(1).every(([, tag]) => tag === 'p')
       && isDeepStrictEqual(parts.map(([, , copy]) => copy.replace(/\s+/g, ' ').trim()), sequelStory),
-    'sequel-release-date': /<p class="eyebrow">Book Two - Coming <time datetime="2026-12-31">December 31, 2026<\/time><\/p>/.test(module)
+    'sequel-release-date': /<p class="eyebrow">Book Two · <span data-race-label><\/span><time datetime="2026-12-31">December 31, 2026<\/time><\/p>/.test(module)
   };
 }
 
@@ -171,8 +173,8 @@ const bookOneEditions = hardcoverUrl => [
   edition('EBook', { url: bookOneShared })
 ];
 const bookTwoEditions = [
-  edition('Paperback', { isbn: '979-8-9834350-2-5' }),
-  edition('Hardcover', { isbn: '979-8-9834350-3-2' }),
+  edition('Paperback', { isbn: '9798983435025' }),
+  edition('Hardcover', { isbn: '9798983435032' }),
   edition('EBook', { url: sequelKindle })
 ];
 
@@ -183,15 +185,25 @@ const editionsByPage = new Map([
 ]);
 
 export function bookSchemaMatches(html, page) {
-  const text = html.match(/<script type="application\/ld\+json">\s*([\s\S]*?)\s*<\/script>/)?.[1];
+  const tags = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
+  const multiple = page === 'homepage' || page === 'homepage-sequel';
+  if (tags.length !== (multiple ? 2 : 1)) return false;
+  const index = page === 'homepage-sequel' ? 1 : 0;
+  if (index) page = 'sequel';
   let book;
   try {
-    book = JSON.parse(text);
+    book = JSON.parse(tags[index][1]);
   } catch {
     return false;
   }
   if (book?.['@type'] !== 'Book' || !Array.isArray(book.workExample) || book.workExample.length !== 3) return false;
 
+  if (page === 'sequel') {
+    const url = 'https://adognamedfrog.com/big-barnyard-race.html';
+    if (book.name !== sequelTitle || book.url !== url || book['@id'] !== url + '#book'
+      || book.image !== 'https://adognamedfrog.com/assets/big-barnyard-race-cover.webp'
+      || 'offers' in book || 'availability' in book) return false;
+  }
   const expected = editionsByPage.get(page);
   return Boolean(expected) && expected.every(approved => book.workExample.some(actual => isDeepStrictEqual(actual, approved)))
     && (page === 'sequel' ? book.datePublished === '2026-12-31' : !('datePublished' in book));

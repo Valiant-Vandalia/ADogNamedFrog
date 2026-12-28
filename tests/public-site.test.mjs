@@ -77,20 +77,23 @@ test('sequel link and format contracts reject header and footer purchases and a 
   assert.equal(homepageModuleChecks(extraBookOneRow)['book-one-formats'], false);
 });
 
-test('both sequel surfaces enforce the print release and Kindle pre-order paths', async () => {
+test('both sequel surfaces enforce the scheduled print and Kindle paths', async () => {
   const paths = ['index.html', 'big-barnyard-race.html', 'preorder.html', 'game.html', '404.html'];
   const [index, sequel, ...otherPages] = await Promise.all(paths.map(read));
   const amazonLinks = amazonHrefs([index, sequel, ...otherPages].join(''));
   assert.ok(amazonLinks.length > 0 && amazonLinks.every(approvedAmazonHref), 'all Amazon hrefs must use approved destinations');
-  const scripts = await Promise.all(['script.js', 'frog-tune.js'].map(read));
-  assert.doesNotMatch([...otherPages, ...scripts].join(''), /B0HXLWRSBV|\bdata-release-url\b/i);
+  assert.doesNotMatch(otherPages.join('') + await read('frog-tune.js'), /B0HXLWRSBV|\bdata-release-url\b/i);
+  const script = await read('script.js');
+  const guard = "if (url !== 'https://www.amazon.com/dp/B0HXLWRSBV')";
+  assert.ok(script.includes(guard));
+  assert.doesNotMatch(script.replace(guard, ''), /B0HXLWRSBV|\bdata-release-url\s*=/i);
   for (const [path, html] of [[paths[0], index], [paths[1], sequel]]) {
     for (const [check, ok] of Object.entries({ ...sequelPurchaseChecks(html), ...sequelCopyChecks(html) })) {
       assert.ok(ok, `${path}: ${check}`);
     }
   }
   for (const [check, ok] of Object.entries(sequelPageLinkChecks(sequel))) assert.ok(ok, check);
-  assert.ok(bookSchemaMatches(sequel, 'sequel'), 'sequel schema must describe both print editions and the Kindle pre-order');
+  assert.ok(bookSchemaMatches(sequel, 'sequel'), 'sequel schema must describe both print editions and the Kindle link');
 });
 
 test('approved sequel copy rejects identical drift on both pages', async () => {
@@ -125,8 +128,8 @@ test('book schema rejects missing or cross-book URLs and unapproved edition iden
 test('Book Two paperback release marker belongs only on the unlinked paperback status', async () => {
   const html = await read('big-barnyard-race.html');
   const marker = 'data-release-url="https://www.amazon.com/dp/B0HXLWRSBV"';
-  const status = '<span class="format-status">Available December 31</span>';
-  const duplicate = html.replace(status, `<span class="format-status" ${marker}>Available December 31</span>`);
+  const status = '<span class="format-status">Check back for hardcover</span>';
+  const duplicate = html.replace(status, `<span class="format-status" ${marker}>Check back for hardcover</span>`);
   const moved = duplicate.replace(` ${marker}`, '');
   const href = html.replace('<footer>', '<footer><a href="https://www.amazon.com/dp/B0HXLWRSBV">Paperback</a>');
   for (const invalid of [duplicate, moved, href, html.replace(marker, '')]) {
@@ -228,4 +231,19 @@ test('legacy GitHub Pages builds exclude retained internal source', async () => 
   for (const path of ['assets/game', 'assets/production', 'frog-quest.js', 'tests', 'vendor', 'SITE_MAINTENANCE.md']) {
     assert.match(config, new RegExp(`- ${path.replace('.', '\\.').replace('/', '\\/')}`));
   }
+});
+
+test('the opening illustration, book plates and full-page reader retain the original artwork', async () => {
+  const [home, sequel, js] = await Promise.all(['index.html','big-barnyard-race.html','script.js'].map(read));
+  assert.match(home, /class="farm-scene">\s*<img src="assets\/art-sunny-farm.webp"/);
+  assert.match(home, /class="book-art">\s*<img src="assets\/book-cover.jpg"/);
+  for (const page of [home, sequel]) {
+    assert.match(page, /class="book-art">\s*<img src="assets\/big-barnyard-race-cover.webp"/);
+    assert.match(page, /styles.css\?v=20261231b/);
+    assert.match(page, /script.js\?v=20261231b/);
+  }
+  assert.deepEqual([...home.matchAll(/class="story-image"><img src="assets\/original-(\w+).webp"/g)].map(m => m[1]),
+    ['family', 'pond', 'courage', 'name']);
+  assert.match(home, /<dialog class="page-reader"[\s\S]*?data-close[\s\S]*?data-prev[\s\S]*?data-next/);
+  assert.match(js, /typeof reader.showModal === 'function'/);
 });

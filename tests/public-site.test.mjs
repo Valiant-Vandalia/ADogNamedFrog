@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
   amazonHrefs, approvedAmazonHref, bookOneHardcoverAmazon, bookOneHardcoverBarnesNoble,
-  bookSchemaMatches, homepageModuleChecks,
+  bookSchemaMatches, farmDashChecks, homepageModuleChecks,
   sequelCopyChecks, sequelPageLinkChecks, sequelPurchaseChecks, soldOutFormatsMatch
 } from '../scripts/book-contract.mjs';
 
@@ -29,7 +29,10 @@ test('homepage keeps each book’s purchase paths in its own module', async () =
     assert.ok(ok, check);
   }
   const hero = html.match(/<section class="series-hero"[\s\S]*?<\/section>/)[0];
-  assert.deepEqual([...hero.matchAll(/href="([^"]+)"/g)].map(match => match[1]), ['#books']);
+  assert.deepEqual([...hero.matchAll(/href="([^"]+)"/g)].map(match => match[1]), ['#books', 'farm-dash/']);
+  const play = hero.match(/<a [^>]*href="farm-dash\/"[^>]*>([\s\S]*?)<\/a>/)[1];
+  assert.match(play, /<span>Play Frog’s Farm Dash<\/span>\s*<small>Alpha 1<\/small>/);
+  assert.match(play, /<svg [^>]*aria-hidden="true"/);
   const finalCta = html.match(/<section class="final-cta"[\s\S]*?<\/section>/)[0];
   assert.deepEqual([...finalCta.matchAll(/href="([^"]+)"/g)].map(match => match[1]), ['#book-one', '#big-barnyard-race']);
   assert.ok(html.indexOf('id="big-barnyard-race"') < html.indexOf('id="true-story"'));
@@ -199,9 +202,10 @@ test('nested 404 pages return visitors to the site root', async () => {
   assert.doesNotMatch(html, /href="\.\/"/);
 });
 
-test('production artifact is an explicit book-site allowlist', async () => {
+test('production artifact keeps the book site and Farm Dash on an explicit allowlist', async () => {
   const files = JSON.parse(await read('site-files.json'));
-  assert.equal(files.length, 26);
+  assert.equal(files.filter(path => !path.startsWith('farm-dash/')).length, 26);
+  for (const [check, ok] of Object.entries(farmDashChecks(files))) assert.ok(ok, check);
   for (const path of ['preorder.html', 'frog-tune.js', 'assets/preorder-art/portrait-frog.svg', 'assets/preorder-art/sunny-valley-backdrop.svg']) assert.ok(files.includes(path));
   assert.ok(files.includes('index.html'));
   assert.ok(files.includes('big-barnyard-race.html'));
@@ -211,6 +215,20 @@ test('production artifact is an explicit book-site allowlist', async () => {
   for (const path of files) {
     assert.doesNotMatch(path, /(?:^|\/)(?:tests|scripts|vendor|production|game)(?:\/|$)|frog-quest|GAME_PROGRESS|WEEKLY_SITE_WORKFLOW/i);
   }
+});
+
+test('Farm Dash excludes diagnostics and all story material beyond the cover and four-page preview', async () => {
+  const files = JSON.parse(await read('site-files.json'));
+  for (const extra of ['story/05.webp', 'story/5.mp3', 'story/movie.mp4', 'story/captions.vtt',
+    'story/00.webp', 'story/00.webp.bak', 'check-rc1.html', '../test.js', 'Story/05.webp']) {
+    const checks = farmDashChecks([...files, 'farm-dash/' + extra]);
+    assert.ok(Object.values(checks).includes(false), extra);
+  }
+  const withoutPage = files.filter(path => path !== 'farm-dash/story/04.webp');
+  assert.equal(farmDashChecks(withoutPage)['preview-only'], false);
+  const manifest = JSON.parse(await read('farm-dash/manifest.webmanifest'));
+  assert.equal(manifest.scope, './');
+  assert.equal(manifest.start_url, './');
 });
 
 test('homepage navigation works without JavaScript and the preorder mobile bar keeps its scroll trigger', async () => {
@@ -246,4 +264,29 @@ test('the opening illustration, book plates and full-page reader retain the orig
     ['family', 'pond', 'courage', 'name']);
   assert.match(home, /<dialog class="page-reader"[\s\S]*?data-close[\s\S]*?data-prev[\s\S]*?data-next/);
   assert.match(js, /typeof reader.showModal === 'function'/);
+});
+
+test('Farm Dash ships the working script bundle and only the four narrated pages after the cover', async () => {
+  const { Script } = await import('node:vm');
+  const files = new Set(JSON.parse(await read('site-files.json')));
+  const game = name => read('farm-dash/' + name);
+  const [index, worker, cueScript] = await Promise.all(['index.html', 'sw.js', 'cues.js'].map(game));
+  const known = JSON.parse(worker.match(/^const known=(\[.*\]);$/m)[1]);
+  for (const url of known) {
+    assert.match(url, /^\.\//);
+    assert.ok(files.has('farm-dash/' + url.slice(2).split('?')[0]), url);
+  }
+  for (const [, url] of index.matchAll(/(?:src|href)="([^"]+\.(?:css|js)(?:\?[^"]*)?)"/g)) {
+    assert.ok(known.includes('./' + url), url);
+  }
+  for (const filename of files) {
+    if (filename.startsWith('farm-dash/') && filename.endsWith('.js')) new Script(await read(filename), { filename });
+  }
+  const entries = JSON.parse(cueScript.match(/^const cues7=(\[.*\]);\s*$/)[1]);
+  assert.equal(entries.length, 35);
+  assert.ok(entries.slice(0, 5).every(([a,b]) => b > a));
+  assert.ok(entries.slice(5).every(([a,b,text]) => a === 0 && b === 0 && text.length > 0));
+  assert.equal(new Set(entries.slice(5).map(entry => entry[2])).size, 30);
+  assert.doesNotMatch(worker + await game('v7.js'), /story\/(?:movie\.mp4|captions\.vtt)/);
+  assert.match(index, /href="\.\.\/#books"/);
 });

@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 
-import { access, readFile } from 'node:fs/promises';
+import { access, readFile, readdir } from 'node:fs/promises';
 import { constants as fsConstants } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { extname, resolve } from 'node:path';
+import { extname, relative, resolve, sep } from 'node:path';
 import process from 'node:process';
 import {
-  amazonHrefs, approvedAmazonHref, bookOneHardcoverBarnesNoble, bookSchemaMatches, homepageModuleChecks,
+  amazonHrefs, approvedAmazonHref, bookOneHardcoverBarnesNoble, bookSchemaMatches, farmDashChecks, homepageModuleChecks,
   sequelCopyChecks, sequelPageLinkChecks, sequelPurchaseChecks, soldOutFormatsMatch
 } from './book-contract.mjs';
 
@@ -113,7 +113,7 @@ async function auditLocal() {
   record('homepage:canonical', /<link rel="canonical" href="https:\/\/adognamedfrog\.com\/">/.test(index), 'canonical homepage URL');
   record('homepage:description', /<meta name="description" content="[^"]+">/.test(index), 'meta description present');
   record('homepage:og-image-alt', /<meta property="og:image:alt" content="Cover of A Dog Named Frog by Joshua Allen Lanham">/.test(index), 'social image has descriptive alternative text');
-  record('homepage:book-only', !/Frog(?:'|’)?s Quest|game\.html|frog-quest|fishing game/i.test(index), 'no retired game promotion');
+  record('homepage:no-retired-game', !/Frog(?:'|’)?s Quest|game\.html|frog-quest|fishing game/i.test(index), 'no retired game promotion');
   record('homepage:current-email', /mailto:joshualanham55@gmail\.com/.test(index) && !/ADogNamedFrog@VandaliaVirtual\.com/i.test(index), 'current public contact only');
 
   const publicHtml = index + preorder + sequel;
@@ -178,9 +178,20 @@ async function auditLocal() {
   record('404:root-link', /<a href="\/">Return home<\/a>/.test(await readText('404.html')), 'nested missing pages return to the homepage');
   record(
     'publish:allowlist',
-    publishFiles.length === 26 && ['preorder.html', 'big-barnyard-race.html', 'assets/big-barnyard-race-cover.webp', 'frog-tune.js', 'assets/preorder-art/portrait-frog.svg', 'assets/preorder-art/sunny-valley-backdrop.svg'].every(path => publishFiles.includes(path)) && !publishFiles.some(path => /(?:^|\/)(?:tests|scripts|vendor|production|game)(?:\/|$)|frog-quest|GAME_PROGRESS|WEEKLY_SITE_WORKFLOW/i.test(path)),
+    publishFiles.filter(path => !path.startsWith('farm-dash/')).length === 26 && ['preorder.html', 'big-barnyard-race.html', 'assets/big-barnyard-race-cover.webp', 'frog-tune.js', 'assets/preorder-art/portrait-frog.svg', 'assets/preorder-art/sunny-valley-backdrop.svg'].every(path => publishFiles.includes(path)) && !publishFiles.some(path => /(?:^|\/)(?:tests|scripts|vendor|production|game)(?:\/|$)|frog-quest|GAME_PROGRESS|WEEKLY_SITE_WORKFLOW/i.test(path)),
     `${publishFiles.length} explicit production files; internal source excluded`
   );
+  for (const [check, ok] of Object.entries(farmDashChecks(publishFiles))) {
+    record(`farm-dash:${check}`, ok, 'public game files and cover and four narrated pages');
+  }
+  // Guard branch-based Pages builds too. Nothing extra should live in the public game folder.
+  const gameFiles = new Set(publishFiles.filter(path => path.startsWith('farm-dash/')));
+  const entries = await exists('farm-dash')
+    ? await readdir(resolve(root, 'farm-dash'), { recursive: true, withFileTypes: true }) : [];
+  const sources = entries.filter(entry => !entry.isDirectory());
+  const exact = sources.length === gameFiles.size && sources.every(entry =>
+    entry.isFile() && gameFiles.has(relative(root, resolve(entry.parentPath, entry.name)).split(sep).join('/')));
+  record('farm-dash:allowlist-match', exact, 'game folder matches the explicit release list');
   record(
     'publish:legacy-pages-exclusions',
     ['assets/game', 'assets/production', 'frog-quest.js', 'tests', 'vendor', 'SITE_MAINTENANCE.md'].every(path => pagesConfig.includes(`- ${path}`)) && !(await exists('.nojekyll')),
@@ -232,20 +243,24 @@ async function auditLocal() {
 
 async function auditLive() {
   const base = 'https://adognamedfrog.com';
-  const routes = ['/', '/preorder.html', '/big-barnyard-race.html', '/robots.txt', '/sitemap.xml', '/game.html'];
+  const routes = ['/', '/preorder.html', '/big-barnyard-race.html', '/robots.txt', '/sitemap.xml', '/game.html', '/farm-dash/'];
   for (const route of routes) {
     try {
       const response = await fetch(`${base}${route}`, { redirect: 'manual' });
       const body = await response.text();
       record(`live:${route}`, response.status === 200, `HTTP ${response.status}`);
-      if (route === '/') record('live:homepage-book-only', !/Frog(?:'|’)?s Quest|game\.html|frog-quest|fishing game/i.test(body), 'no retired game promotion');
+      if (route === '/') {
+        record('live:homepage-no-retired-game', !/Frog(?:'|’)?s Quest|game\.html|frog-quest|fishing game/i.test(body), 'no retired game promotion');
+        record('live:homepage-farm-dash', body.includes('href="farm-dash/"'), 'game link present');
+      }
       if (route === '/game.html') record('live:game-noindex', /noindex, nofollow, noarchive/.test(body), 'retired route remains no-index');
     } catch (error) {
       record(`live:${route}`, false, error.message);
     }
   }
 
-  for (const route of ['/frog-quest.js', '/GAME_PROGRESS.md', '/tests/public-site.test.mjs', '/assets/game/environment/v3/barnyard.webp']) {
+  for (const route of ['/frog-quest.js', '/GAME_PROGRESS.md', '/tests/public-site.test.mjs', '/assets/game/environment/v3/barnyard.webp',
+    '/farm-dash/check-rc1.html', '/farm-dash/story/movie.mp4', '/farm-dash/story/captions.vtt', '/farm-dash/story/05.webp', '/farm-dash/story/5.mp3']) {
     try {
       const response = await fetch(`${base}${route}`, { redirect: 'manual' });
       record(`live:private:${route}`, response.status === 404, `HTTP ${response.status}`);
@@ -254,7 +269,8 @@ async function auditLive() {
     }
   }
 
-  for (const route of ['/index.html', '/preorder.html', '/big-barnyard-race.html', '/assets/big-barnyard-race-cover.webp', '/frog-tune.js', '/styles.css', '/script.js']) {
+  for (const route of ['/index.html', '/preorder.html', '/big-barnyard-race.html', '/assets/big-barnyard-race-cover.webp', '/frog-tune.js', '/styles.css', '/script.js',
+    '/farm-dash/index.html', '/farm-dash/sw.js', '/farm-dash/game.js', '/farm-dash/manifest.webmanifest', '/farm-dash/story/04.webp', '/farm-dash/story/4.mp3']) {
     try {
       const [local, response] = await Promise.all([readFile(resolve(root, route.slice(1))), fetch(`${base}${route}`)]);
       const remote = Buffer.from(await response.arrayBuffer());

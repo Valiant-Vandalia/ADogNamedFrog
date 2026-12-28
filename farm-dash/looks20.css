@@ -1,0 +1,69 @@
+/* Keep the canvas unobstructed, with navigation and try-on controls below the artwork. */
+#panel:has(#shop15){width:min(1070px,100%);scroll-padding-block:6px 72px}
+#panel:has(#shop15) .choices{z-index:4;bottom:-1px;padding:8px 0 3px;border-top:1px solid #bb9867}
+#shop15 .wardLayout15{grid-template-columns:minmax(270px,43%) minmax(0,1fr);gap:clamp(10px,1.4vw,18px)}
+#shop15 .stage15{display:flex;flex-direction:column;gap:7px;padding:10px;position:static;border-color:#b58a55;background:linear-gradient(158deg,#fff5d9,#f2ddaf);box-shadow:0 2px 0 #a5723e38,inset 0 0 0 3px #fff7df}
+#shop15 .stageArt15{background:radial-gradient(ellipse at center 43%,#ffffeb 4%,#f9e7bd 62%,#debe85 115%);border-color:#ba935b}
+#shop15 .stageArt15:before{display:none}
+#shop15 #fit15{width:min(100%,47vh);width:min(100%,47dvh);height:auto;aspect-ratio:320/258}
+#shop15 .switch20{display:flex;align-items:center;justify-content:center;gap:5px;width:100%}
+#shop15 .cycle16{position:static;flex:0 0 44px;margin:0;box-shadow:0 2px 0 #70452144}
+#shop15 .lookInfo15{flex:1 1 auto;min-width:0;text-align:center;padding:1px}
+#shop15 .lookInfo15 h3{margin:2px 0;font-size:clamp(18px,2vw,23px);text-wrap:balance;overflow-wrap:anywhere}
+#shop15 .lookInfo15 small{color:#60452c;font-weight:700}
+#shop15 .unlock20,#receipt20{margin:0;font:600 14px/1.3 system-ui;color:#62401d}
+#shop15 .pose15,#shop15 .stageActions15{display:grid;width:100%;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin:0}
+#shop15 .stageActions15{grid-template-columns:minmax(0,1fr) minmax(86px,30%)}
+#shop15 .stageActions15 button,#shop15 .pose15 button,#shop15 .filters15 button,#shop15 select,#shop15 #offlineWard15,#shop15 .quiet15,#shop15 .confirm15 button{min-height:44px;min-width:44px;padding:7px 8px;margin:0;line-height:1.15;text-wrap:balance}
+#shop15 #pose20{width:100%;max-width:none;background:#fff8e6;padding-left:10px;text-align:center}
+#shop15 #compare20{font-size:14px}
+#shop15 #act15{white-space:normal;font:700 15px/1.18 system-ui}
+#shop15 #act15:disabled{opacity:1;background:#e6cc9c;color:#624623;border:1px solid #a67f4b;box-shadow:none;text-shadow:none}
+#shop15 .confirm15{margin:0;scroll-margin-bottom:68px}
+#shop15 #yes15{margin-right:5px}
+#shop15 #no15{margin-top:4px}
+#shop15 #receipt20:empty,#shop15 #undoArea15:empty{display:none}
+#shop15 #receipt20{color:#385033;font-weight:700}
+#shop15 #undoArea15{margin:0}
+#shop15 .filters15{gap:4px}
+#shop15 .filters15 button{flex:1 1 auto;font-size:13px}
+#shop15 #offlineWard15{display:block;width:100%;margin:10px 0 0;font-size:14px}
+#shop15 .tier15{justify-content:space-between;gap:6px;margin:7px 0}
+#shop15 #tier15{flex:1 1 auto;min-width:0}
+#shop15 .grid15{max-height:min(53vh,575px);grid-template-columns:repeat(auto-fill,minmax(112px,1fr));align-content:start}
+#shop15 .look15[aria-pressed=true]{background:#e5edce;border-color:#385333}
+#shop15 button:focus-visible,#shop15 select:focus-visible{outline:3px solid #8a4418;outline-offset:-3px}
+#shop15 .char15[aria-pressed=true]:focus-visible,#shop15 button[aria-pressed=true]:focus-visible{outline-color:#e4ae4a}
+#shop15 .catalogHeader15{border-bottom:1px solid #c29860;padding-bottom:6px;margin-bottom:8px}
+#shop15 .catalogHeader15 span{font-weight:700;color:#5c452d}
+@media(min-height:900px) and (min-width:761px){
+ #shop15 .stage15{position:sticky;top:0}
+}
+@media(max-width:760px){
+ #shop15 .wardLayout15{grid-template-columns:minmax(0,1fr)}
+ #shop15 .stage15{padding:8px}
+ #shop15 #fit15{width:min(100%,44dvh)}
+ #shop15 .characters15{gap:4px}
+ #shop15 .grid15{max-height:none;overflow:visible;grid-template-columns:repeat(3,minmax(0,1fr));scrollbar-gutter:auto;padding:0;gap:6px}
+ #shop15 .filters15 button{padding:6px 5px;font-size:12px}
+ #panel:has(#shop15)>h2{font-size:clamp(21px,5.7vw,29px);margin:0 0 6px;line-height:1.1}
+ #panel:has(#shop15)>h2:before,#panel:has(#shop15)>h2:after{display:none}
+}
+@media(max-width:380px){
+ #shop15 .grid15{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #shop15 .lookInfo15 small{font-size:11px;letter-spacing:0}
+ #shop15 .lookInfo15 h3{font-size:17px}
+ #shop15 #compare20,#shop15 #pose20,#shop15 #act15{font-size:13px}
+ #shop15 .filters15{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+ #shop15 .filters15 button{grid-column:span 2}
+ #shop15 .filters15 button:nth-child(n+4){grid-column:span 3}
+}
+@media(orientation:landscape) and (max-height:520px) and (min-width:550px){
+ #shop15 .wardLayout15{grid-template-columns:minmax(240px,42%) minmax(0,1fr)}
+ #shop15 #fit15{width:min(100%,51dvh);height:auto}
+ #shop15 .grid15{max-height:none;overflow:visible;grid-template-columns:repeat(auto-fill,minmax(94px,1fr));scrollbar-gutter:auto}
+ #shop15 .char15{min-height:44px}
+ #shop15 .stage15{padding:6px}
+ #shop15 .stageActions15 button,#shop15 .pose15 button,#shop15 #pose20{font-size:13px}
+ #shop15 .lookInfo15 h3{font-size:17px}
+}

@@ -1,0 +1,97 @@
+/* Living Farm Edition — book-art world, quiet material palette. */
+:root{--ink:#332b20;--cream:#fbf1d9;--moss:#364b29;--rust:#883e2b;--gold:#dbb66e;--line:#a48a63}
+#title{background:#223b28!important;overflow:hidden}
+#title:before,#lens,#leaves,#board{display:none!important}
+#hub6{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,330px);background:#283d2a;color:var(--cream);padding:clamp(10px,2vw,22px);gap:clamp(10px,2vw,22px);font-family:Farm,Georgia,serif;touch-action:none}
+#hub6 *{box-sizing:border-box}
+#farmViewport{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;border:2px solid #b39562;border-radius:19px;box-shadow:0 10px 32px #101b16a0;isolation:isolate;background:#648343}
+#farmViewport:before{content:"";position:absolute;inset:0;background:url(farm-hub.webp) center/cover;filter:blur(18px) brightness(.6);transform:scale(1.1)}
+#farmWorld{position:relative;flex:none;aspect-ratio:1838/2225;max-width:100%;max-height:100%;width:auto;height:100%;background:url(farm-hub.webp) center/100% 100% no-repeat;touch-action:none;isolation:isolate}
+#farmWorld:after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 30px #3e361c52;pointer-events:none;z-index:20}
+.farmSign{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;gap:2px;z-index:5;min-width:74px;max-width:145px;min-height:33px;padding:5px 8px;color:#fff5df;background:#583823ee;border:1px solid #efd5a0;border-radius:7px;box-shadow:0 2px 0 #2e281d,0 4px 10px #25231466;line-height:1.04;font-size:clamp(12px,1.45vw,16px);text-align:center;text-shadow:0 1px #27180d;white-space:nowrap}
+.farmSign:active{transform:translate(-50%,-100%) scale(.97)!important}
+.farmSign[data-kind=play]{background:#35552df5}
+.farmSign[data-kind=race]{background:#883c2cf7}
+.farmSign.isNear{outline:3px solid #ffe7a0;outline-offset:2px;z-index:7}
+.farmSign small{font:11px system-ui,sans-serif;color:#f8dba5;display:none}
+.farmSign.isNear small{display:block}
+.farmSign:after{content:"";position:absolute;width:5px;height:13px;bottom:-13px;background:#64402a;border:1px solid #cba269;z-index:-1}
+#hubAvatar{position:absolute;width:clamp(43px,10%,84px);height:clamp(43px,10%,84px);transform:translate(-50%,-100%);pointer-events:none;z-index:12;display:grid;place-items:end center}
+#hubAvatar:before{content:"";width:72%;height:16%;border-radius:50%;background:#392d1b55;position:absolute;bottom:-3%;filter:blur(1px)}
+#hubActor{width:100%;height:100%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 2px 1px #2722156b);transform-origin:50% 100%;position:relative}
+#hubAvatar.moving #hubActor{animation:hubStride .32s infinite alternate ease-in-out}
+#hubAvatar[data-runner="2"].moving #hubActor{animation:hubHop .48s infinite ease-in-out}
+#hubAvatar[data-runner="3"].moving #hubActor{animation:hubTrot .52s infinite alternate ease-in-out}
+@keyframes hubStride{to{translate:0 -7%;rotate:-4deg}}@keyframes hubHop{50%{translate:0 -25%}}@keyframes hubTrot{to{rotate:3deg;translate:0 -3%}}
+#hubTarget{position:absolute;transform:translate(-50%,-50%);width:22px;height:12px;border-radius:50%;border:2px solid #fff6bd;box-shadow:0 0 0 3px #68482090;pointer-events:none;z-index:3}
+#hubSide{display:flex;flex-direction:column;justify-content:center;gap:12px;min-height:0;overflow-y:auto;touch-action:pan-y;padding:6px 0;color:var(--cream)}
+.hubBrand{display:flex;flex-direction:column;align-items:flex-start;border-bottom:1px solid #c8b07b55;padding-bottom:12px}
+.hubBrand strong{font-size:clamp(28px,3.3vw,46px);letter-spacing:-.045em;line-height:.95;color:#ffe6a7;text-shadow:0 2px #16251a}
+.hubBrand p{font:italic 15px Georgia,serif;margin:7px 0 0;color:#d9cda7}
+.hubCard{background:#f9efd8;color:#3c2e22;border:1px solid #d1ae74;border-radius:13px;padding:12px;box-shadow:0 5px 14px #10211344}
+.hubCard h2{font-size:20px;margin:0 0 4px;color:#503724;letter-spacing:0}
+.hubCard p{font:14px/1.35 system-ui,sans-serif;margin:5px 0 10px}
+#hubRunner{display:grid;grid-template-columns:48px 1fr auto;align-items:center;gap:9px;padding:9px}
+#hubRunner img{width:48px;height:48px;object-fit:contain}
+#hubRunner b{font-size:18px}#hubRunner small{font:12px system-ui,sans-serif;display:block}
+.hubButton{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:9px 12px;border:1px solid #b79a67;border-radius:9px;background:#f6e8c9;color:#493721;font:bold 15px Farm,Georgia,serif;box-shadow:0 2px 0 #141d1831}
+.hubButton.primary6{background:#39522e;color:#fff5db;border-color:#263f23;width:100%;font-size:18px;min-height:46px}
+.hubButton:disabled{opacity:.52}
+#hubQuick{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#hubQuick button{min-height:38px;font-size:14px;padding:5px 7px}
+#hubNote{font:13px/1.35 system-ui,sans-serif;color:#f2e5c5;margin:0}
+#hubControls{position:absolute;bottom:12px;left:12px;display:grid;grid-template:repeat(2,41px)/repeat(3,41px);gap:3px;z-index:30;touch-action:none}
+#hubControls button{color:#fff7e1;font:700 20px system-ui;background:#352c22ca;border:1px solid #e4d3a2;border-radius:11px;touch-action:none;box-shadow:0 1px 2px #0007}
+#hubControls button:first-child{grid-column:2}
+#hubControls button:nth-child(2){grid-column:1;grid-row:2}#hubControls button:nth-child(3){grid-column:2;grid-row:2}#hubControls button:nth-child(4){grid-column:3;grid-row:2}
+#hubTop{position:absolute;top:12px;left:12px;display:flex;gap:5px;z-index:30}
+#hubTop button{background:#362a20e8;color:#fff6dd;border-color:#e2c18a;min-height:40px;font-size:13px}
+#hub6 .hubCounter{font:13px system-ui,sans-serif;color:#f3e9c8;margin:0}
+#hub6 .hubTopButtons{display:flex;gap:6px}
+#hub6 .hubTopButtons button{flex:1}
+#app:has(#title:not([hidden]))>.bar{z-index:4;display:none}
+#app:has(#title:not([hidden])) #field{visibility:hidden}
+#field{touch-action:none}
+#panel{background:#fbf1db;border:1px solid #ad854b;box-shadow:0 10px 40px #1a1b1690,inset 0 0 0 5px #fdf8e9;border-radius:17px;color:#3c2d20;max-height:calc(100dvh - 28px);overflow:auto;touch-action:pan-y;width:min(520px,94vw)}
+.panel .choices{flex-wrap:wrap;position:sticky;bottom:0;background:#fbf1db;padding-top:8px}
+.panel h2{color:#4c3122;font-size:clamp(24px,4vmin,36px);line-height:1.12}
+.panel .wood,.panel .round,.panel .primary{font-size:16px;background:#ead8b3;color:#4c3522;box-shadow:none;border:1px solid #b99b66;text-shadow:none;-webkit-text-stroke:0;border-radius:9px;min-height:44px}
+.panel .primary{background:#40592e;color:#fff7e0;border-color:#314729}
+.panel .primary:after{display:none}
+.panel .note{font:14px/1.4 system-ui,sans-serif}
+.panel .result{color:#41602c;font-size:42px}
+#modal{background:#22291fc2}
+#app .bar .round{background:#ecdfc0;color:#4a3927;border:1px solid #b69863;border-radius:12px;box-shadow:0 3px 8px #151d19a0;text-shadow:none}
+#hud .stat{background:#3c3628e8;border:1px solid #ecd4a2;box-shadow:0 2px 6px #30241d7a;border-radius:12px;text-shadow:none}
+#progress{background:#322e23;border:1px solid #e1c894}
+#fork{background:#4c3b24f2;color:#fff4d9;border:2px solid #e4c485;border-radius:11px;box-shadow:0 4px 12px #30211177}
+#fork[aria-pressed=true]{background:#3d562e}
+#feedback6{position:absolute;z-index:2;top:calc(var(--safeT) + var(--btn) + 44px);left:50%;transform:translateX(-50%);padding:6px 12px;max-width:86vw;white-space:normal;text-align:center;border:1px solid #e2c891;border-radius:10px;color:#fff8df;background:#3a4d2fdd;font:600 clamp(14px,2.2vmin,20px) system-ui,sans-serif;pointer-events:none}
+#feedback6.bad{background:#833e2ce8}
+#feedback6.neutral{background:#54412ced}
+#lesson6{display:grid;gap:8px;text-align:left}
+.guideRow{display:grid;grid-template-columns:50px 1fr;align-items:center;gap:9px;padding:8px;border:1px solid #d8bf91;background:#fff8e7;border-radius:9px;font:14px/1.3 system-ui,sans-serif}
+.guideRow img{width:48px;height:42px;object-fit:contain}.guideRow b{display:block;color:#3c502b;font:700 16px Farm,Georgia,serif}.guideRow.bad b{color:#91412d}.guideRow.neutral b{color:#7a532b}
+.v6Summary{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}.v6Summary>div{background:#f1e3c4;border:1px solid #d1b681;border-radius:8px;padding:8px 4px;display:flex;flex-direction:column;gap:2px}.v6Summary b{font-size:22px}.v6Summary small{font:12px system-ui}
+#hub6 .hubButton:focus-visible,.farmSign:focus-visible{outline:3px solid #fff7b8;outline-offset:2px}
+@media(max-width:760px){#hub6{padding:0;gap:0;grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"map" "controls";padding-bottom:env(safe-area-inset-bottom)}#farmViewport{grid-area:map;border-radius:0;border:0}#hubSide{grid-area:controls;padding:9px 12px;gap:6px;overflow:visible;display:grid;grid-template-columns:1fr 1fr;align-items:center}#hubSide .hubBrand{grid-column:1/-1;padding:0;border:0;flex-direction:row;align-items:baseline;justify-content:space-between;gap:8px}#hubSide .hubBrand strong{font-size:23px}#hubSide .hubBrand p{font-size:12px;white-space:nowrap;margin:0}#hubRunner{padding:4px;grid-template-columns:34px 1fr;gap:4px}#hubRunner img{width:34px;height:34px}#hubRunner b{font-size:15px}#hubRunner small{font-size:11px}#hubRunner button{grid-column:1/-1;min-height:28px;padding:3px}#hubDestination{padding:7px}#hubDestination h2{font-size:17px}#hubDestination p{display:none}#hubDestination .hubButton{min-height:38px;font-size:15px}#hubQuick{grid-column:1/-1;grid-template-columns:repeat(4,1fr);gap:4px}#hubQuick button{min-height:34px;font-size:12px;padding:4px}#hubNote,.hubCounter,#hubSide .hubTopButtons{display:none!important}#farmWorld{max-width:100%;max-height:100%;width:min(100%,calc((100dvh - 190px) * .826));height:auto;aspect-ratio:1838/2225} .farmSign{font-size:12px;min-width:63px;padding:4px 5px;min-height:29px}.farmSign small{font-size:10px}#hubTop{top:max(7px,env(safe-area-inset-top));left:7px}#hubControls{bottom:8px;left:8px;grid-template:repeat(2,36px)/repeat(3,36px)}#hubControls button{font-size:17px}#feedback6{top:calc(var(--safeT) + var(--btn) + 70px)}}
+@media(max-height:500px) and (orientation:landscape){#hub6{grid-template-columns:1fr 245px;padding:6px;gap:7px}#hubSide{gap:5px;padding:0;justify-content:flex-start}.hubBrand strong{font-size:26px}.hubBrand p{font-size:12px}.hubCard{padding:7px}#hubRunner img{width:34px;height:34px}#hubRunner{grid-template-columns:34px 1fr auto;padding:5px}#hubRunner button{min-height:35px;font-size:12px}#hubQuick button{min-height:31px;font-size:12px}#hubDestination p,#hubNote,.hubCounter{display:none}.farmSign{font-size:11px;min-width:60px;padding:4px}.farmSign small{display:none!important}}
+.signShort{display:none}
+#points,#place,#tip{background:#392e21e8;border:1px solid #d5bb87;color:#fff4da;border-radius:9px;text-shadow:none;font-weight:600}
+#dash{border-radius:12px;color:#fff5d7;box-shadow:0 3px 9px #2622188a;font-size:clamp(17px,3.2vmin,31px)}
+#dash:after{display:none}
+#hud #fill{transition:width .12s linear}
+#hub6 .hubButton{touch-action:manipulation}
+@media(max-width:760px){.signFull{display:none}.signShort{display:inline}.farmSign{min-width:56px;max-width:92px;min-height:32px;font-size:12px;white-space:normal;line-height:1.06}#hubTop button{font-size:12px;padding:7px;min-height:36px}#hubQuick{grid-template-columns:repeat(5,1fr)}#hubQuick button{min-height:36px;font-size:12px;padding:3px}#hub6 .hubBrand p{font-size:11px}}
+@media(max-width:360px){#hubQuick{grid-template-columns:repeat(3,1fr)}#hubSide .hubBrand strong{font-size:20px}.farmSign{min-width:51px;font-size:11px}#hubControls{grid-template:repeat(2,32px)/repeat(3,32px)}}
+@media(max-height:500px) and (orientation:landscape){.signFull{display:none}.signShort{display:inline}.farmSign{font-size:11px;min-height:25px;min-width:43px}}
+#hubMobileHint{display:none}
+#title.sky1 #farmWorld:after{background:#cb5e2340;mix-blend-mode:multiply}
+#title.sky2 #farmWorld:after{background:#35496a6e;mix-blend-mode:multiply}
+#farmWorld:focus-visible{outline:2px solid #fbe2a2;outline-offset:-2px}
+@media(max-width:760px){#hubMobileHint{display:block;position:absolute;top:max(49px,calc(env(safe-area-inset-top) + 44px));left:50%;transform:translateX(-50%);max-width:96%;width:max-content;padding:4px 7px;background:#352c22df;border:1px solid #dbc18b;border-radius:7px;font:11px system-ui;color:#fff5db;z-index:22;pointer-events:none}}
+.guideFirefly,.guideStar{display:grid;place-items:center;width:48px;height:42px;font-size:28px;color:#be9710;text-shadow:0 0 10px #ffd65f}
+.guideFirefly{color:#9cb82d;text-shadow:0 0 12px #e2e859}
+#routes65{grid-column:1/-1;flex:none}#routes65 summary{cursor:pointer;text-align:center;padding:10px 16px;min-height:40px}#routes65[open] #hubQuick{margin-top:6px}#hubSide{justify-content:safe center}#hubNote{font-size:14px;line-height:1.45}#hub6 :focus-visible{outline:3px solid #ffe492;outline-offset:2px}
+@media(max-width:760px){#routes65[open] #hubQuick{position:absolute;bottom:54px;left:8px;right:8px;padding:12px;border-radius:16px;background:#263d29;z-index:55;grid-template-columns:repeat(3,1fr)}#hubQuick button{min-height:44px;font-size:14px}}
+@media(max-width:760px) and (max-height:500px) and (orientation:landscape){#hub6{grid-template-areas:"map controls";grid-template-rows:minmax(0,1fr);grid-template-columns:1fr min(38vw,245px)}#hubSide{display:flex;align-items:stretch;overflow-y:auto;justify-content:flex-start}#hubSide>*{flex-shrink:0}#routes65[open] #hubQuick{position:static;grid-template-columns:1fr 1fr;padding:0}}

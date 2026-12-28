@@ -1,0 +1,125 @@
+/* V20 · one set of touch, paper, type and focus rules shared by the farm and race. */
+#app{--paper20:#fff7df;--ink20:#352b1f;--pine20:#284738;--clover20:#41633b;--wheat20:#e4c387;--shade20:0 5px 15px #39281733}
+#app button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#app button:focus-visible,#app summary:focus-visible,#app input:focus-visible{outline:3px solid #176e83;outline-offset:2px}
+#app button:active:not(:disabled){filter:brightness(.92)}
+#panel:not(:has(#shop7)),#farm7 #worldRoutes7 section{
+ color:var(--ink20);border-radius:23px;border:2px solid #a57441;
+ background:linear-gradient(145deg,#fffbec,#fff0cf);box-shadow:0 0 0 3px #f3d39f,0 12px 42px #2e190f63;
+ scrollbar-color:#c9a46a transparent;scrollbar-width:thin
+}
+#panel:not(:has(#shop7)) h2,.routesHead7 h2{color:var(--pine20);font-family:Georgia,serif;line-height:1.15;text-wrap:balance;letter-spacing:-.03em}
+#app #panel:not(:has(#shop7)) button,#farm7 header button,#farm7 #worldEnter7,#farm7 #worldCloseRoutes7,#farm7 #guide7,#app #jump14,#app #dash,#app .round{min-height:44px;min-width:44px}
+#panel:not(:has(#shop7)) .choices{gap:9px;align-items:center;justify-content:center}
+#app #panel:not(:has(#shop7)) .choices button{white-space:normal;line-height:1.1;overflow-wrap:anywhere}
+#app #panel:not(:has(#shop7)) .primary,#app #plan19 #take19,#app #quest19 #walk19,#app #welcome19 .primary{
+ color:#fff9e7;background:linear-gradient(#507344,#365a36);box-shadow:inset 0 1px #a7bc7e,0 3px #254632;
+ border:1px solid #2f4a28;border-radius:12px;text-shadow:0 1px 1px #243418
+}
+#app #panel:not(:has(#shop7)) .wood,#welcome19 .wood{background:#f9e8bc;color:#543619;border:1px solid #d1a568;box-shadow:0 2px #b88950;border-radius:12px;text-shadow:none}
+#app #panel:not(:has(#shop7)) .note{color:#584731;line-height:1.35}
+#panel .quest{color:#443620}
+#panel .list button[id^=trial]{font:650 16px/1.25 system-ui;text-align:left;margin:0 0 4px;border:1px solid #dcc292;background:#fffaed;border-radius:12px;color:#3f3223;text-shadow:none;box-shadow:none;padding:10px 11px}
+#panel .list button[id^=trial]:has(.rank:not(.r0)){background:#eef2dc;border-color:#b7c493}
+#panel .list button[id^=trial] .rank{font:700 13px system-ui;min-width:62px;text-align:center;padding:6px;border-radius:8px}
+#panel .list button[id^=trial] .r0{background:#385a3b;color:white}
+#panel .raceGoals20,#panel .tasks,.rules20{font:550 15px/1.55 system-ui;padding:12px 15px;text-align:left;border-radius:12px;background:#f4e4bd;border:1px solid #d9b679;color:#443020}
+.raceGoals20 b{color:#304b2e}
+#panel .rules20{padding:0 10px;margin:12px 0}
+.rules20 summary{cursor:pointer;padding:11px 2px;min-height:44px;font-weight:700;color:#304b2e}
+#panel .rules20 p{font:500 15px/1.4 system-ui}
+#panel #lesson6{max-height:none;overflow:visible}
+#lesson6 .guideRow{grid-template-columns:60px 1fr;padding:11px;font:500 15px/1.38 system-ui;color:#3f352a;border-radius:12px}
+#lesson6 .guideRow img{width:57px;height:55px;object-fit:contain}
+#lesson6 .guideRow.bad{background:#ffebd8}
+#lesson6 .guideRow.neutral{background:#fbf1cc}
+#lesson6 .guideRow:not(.neutral):not(.bad){background:#eef2db}
+#app #panel:has(#lesson6) .choices{position:sticky;bottom:0;background:var(--paper20);padding:10px 0}
+#farm7 #quest19{top:calc(max(9px,env(safe-area-inset-top)) + 57px);box-shadow:var(--shade20);padding:5px 8px 6px 5px;gap:6px;border-color:#cba469;background:#fff4d9f7}
+#farm7 #journal19{text-shadow:none;color:#392811;overflow-wrap:anywhere}
+#farm7 #journal19 strong{font:700 17px/1.1 Georgia,serif;color:#315135}
+#farm7 #journal19 small{font:650 13px/1.2 system-ui}
+#farm7 #journal19 em{display:block;font:600 11px/1.2 system-ui;color:#815327;margin-top:3px}
+#farm7 #worldMap7{top:calc(max(9px,env(safe-area-inset-top)) + 57px)}
+#farm7 #worldDetail7{font-size:clamp(12px,1.3vw,15px);color:#fff3d1}
+#farm7 #worldPlace7{overflow-wrap:anywhere}
+#farm7 #worldRoutes7 section{padding:16px;overscroll-behavior:contain}
+#farm7 #worldRoutesList7 button{min-height:64px;padding:9px;border-radius:12px;text-shadow:none}
+#farm7 .routesHead7{align-items:center;margin-bottom:10px}
+#farm7 .routesHead7 h2{font-size:clamp(21px,6vw,28px)}
+#farm7 #plan19{background:#fffaf0;border-color:#d7bc83}
+#plan19 .hero19 strong{font-size:clamp(19px,4.8vw,24px)}
+#plan19 .steps19 .now19{color:#573707;border-left:4px solid #b9781c;background:#ffedba}
+#plan19 .steps19 button{min-height:44px}
+#plan19 .actions19{justify-content:space-between}
+#plan19 .actions19 button{flex:1}
+#app:has(#quest19) #guideCaption13[data-place=home]{top:calc(max(9px,env(safe-area-inset-top)) + 158px)}
+#app #panel.results20 .result{font:800 clamp(32px,6.2vh,48px)/1.08 system-ui;letter-spacing:-.04em;color:#46351d;margin:4px 0;font-variant-numeric:tabular-nums}
+#app #panel.results20 .v6Summary{gap:6px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+#app #panel.results20 .v6Summary div{padding:7px 2px;background:#f4e4c4;border-radius:10px;color:#402c19}
+#app #panel.results20 .v6Summary b{font:750 clamp(18px,4.7vw,22px) system-ui;letter-spacing:-.03em}
+#app #panel.results20 .v6Summary small{font:600 12px system-ui}
+#panel.results20 .winner17{max-height:114px;width:auto;max-width:90%;object-fit:contain}
+#panel.results20:has(.winner17) .winner17+p,#panel.results20:has(.winner17) .result+.note{display:none}
+#panel.results20 #reward7,#panel.results20 #next19{border:1px solid #ddbf8a;padding:9px 10px;font:550 14px/1.34 system-ui}
+#panel.results20 #next19{color:#29462c;background:#e7efd5;margin-bottom:-4px;border-color:#bcc49d}
+#panel.results20 #reward7{background:#fff7e5}
+#panel.results20 #reward7 div{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+#panel.results20 #reward7 button{max-width:100%;font-size:14px;padding:6px 10px;margin:6px 0 0}
+#panel.results20 #reward7 progress{height:9px}
+#app #panel.results20 .choices{position:sticky;bottom:-1px;z-index:3;background:linear-gradient(#fff0cf00,#fff0cf 10%);padding:13px 0 6px}
+#app #panel.results20 .choices #replay{font-size:18px}
+#app #panel.results20 .choices #swapRunner{font-size:14px}
+#preparing20:not([hidden]){position:absolute;inset:auto auto max(10%,env(safe-area-inset-bottom)) 50%;transform:translateX(-50%);z-index:70;width:max-content;max-width:90%;border-radius:16px;background:#223d2e;color:#fff5d6;padding:12px 18px;font:650 16px system-ui}
+@media(max-width:430px){
+ #farm7 #quest19{left:max(8px,env(safe-area-inset-left));max-width:calc(100vw - 99px)}
+ #farm7 #journal19 strong{font-size:15px}
+ #farm7 #worldRoutes7 section{padding:12px}
+ #app #panel.results20 .choices{gap:7px}
+ #app #panel.results20:has(.finish17) .choices{grid-template-columns:44px 1fr minmax(78px,.8fr)}
+ #app #panel.results20 .choices #replay{font-size:16px;padding:7px 3px}
+ #app #panel:not(:has(#shop7)) .stable .stall{font-size:13px;overflow-wrap:normal}
+}
+@media(max-height:490px) and (orientation:landscape){
+ #farm7 #quest19{max-width:38%;top:calc(max(5px,env(safe-area-inset-top)) + 53px)}
+ #farm7 #journal19 em,#farm7 #journal19 img{display:none}
+ #app:has(#quest19) #guideCaption13[data-place=home]{top:calc(max(5px,env(safe-area-inset-top)) + 56px);left:42%;transform:none;max-width:36%}
+ #farm7 #worldMapCanvas7{width:42px;height:42px}
+ #panel.results20 .winner17{max-height:70px}
+ #app #panel.results20 .result{font-size:32px}
+}
+@media(prefers-reduced-motion:reduce){#app button,#app progress{transition:none!important;animation:none!important}}
+#app #panel .extras20{margin:8px auto;background:#f9edcf;border:1px solid #d6b97f;border-radius:12px;overflow:hidden;color:#674115}
+#app #panel .extras20 summary{cursor:pointer;font:700 14px/1.3 system-ui;padding:13px 8px;min-height:44px;box-sizing:border-box}
+#app #panel .extras20 summary:focus-visible{outline:3px solid #1c685e;outline-offset:-4px}
+#app #panel .extras20[open]{padding-bottom:8px}
+#app #panel .extras20 .prize{font-size:14px;margin:3px 0 6px}
+/* V23. Keep the next destination and its action together. The bottom row stays
+   reachable while tall results, captions and optional details scroll behind it. */
+#app #panel.results20{scroll-padding-bottom:90px;scrollbar-gutter:stable}
+#app #panel.results20 #next19{display:flex;align-items:center;justify-content:space-between;text-align:left;gap:10px;padding:6px 9px 7px 12px;overflow-wrap:anywhere}
+#app #panel.results20 #followResult23{flex:none;max-width:45%;padding:7px 12px;font:700 15px/1.15 system-ui}
+#app #panel.results20 #reward7{display:flow-root;font-variant-numeric:tabular-nums}
+#app #panel.results20 #reward7 progress{width:72%;max-width:240px;display:block;margin:5px auto}
+#app #panel.results20 #reward7 #unlock8{width:clamp(42px,14vw,64px);height:80px;transform:rotate(-2deg)}
+#app #panel.results20 .choices{background:#fff1d0;border-top:1px solid #dcbb87;margin-top:8px;padding:8px 0 5px}
+#app #panel.results20 .choices:has(#replay):has(.wood),#app #panel.results20 .choices:has(#practiceAgain){display:grid;grid-template-columns:48px minmax(0,1.18fr) minmax(0,1fr);align-items:stretch;gap:8px}
+#app #panel.results20 .choices :is(#menu,#practiceGo,#replay,#swapRunner,#browse,#practiceAgain){min-height:46px;padding:5px 4px;line-height:1.1;font-size:clamp(14px,4.5vw,17px);overflow-wrap:normal}
+#app #panel.results20 .choices #menu{grid-row:1;grid-column:1;align-self:center}
+#app #panel.results20 .choices :is(#replay,#practiceGo){grid-column:2;grid-row:1}
+#app #panel.results20 .choices :is(#browse,#practiceAgain,#swapRunner){grid-column:3;grid-row:1;font-size:14px}
+#app #panel.results20 .choices:not(:has(.wood)) :is(#replay,#practiceGo,#dailyAgain,#relayNext,#relayAgain){padding:8px 18px}
+#app #panel.results20 .extras20{font:550 14px/1.3 system-ui}
+#app #panel.results20 .v6Summary b{font-variant-numeric:tabular-nums}
+@media(max-width:360px){
+ #app #panel.results20{scrollbar-gutter:auto}
+ #app #panel.results20 .choices:has(#replay):has(.wood),#app #panel.results20 .choices:has(#practiceAgain){grid-template-columns:46px 1fr minmax(84px,1fr);gap:5px}
+}
+@media(max-height:460px){
+ #app #panel.results20{padding-top:8px;padding-bottom:6px}
+ #app #panel.results20 .choices{padding:5px 0 4px}
+ #app #panel.results20 #unlock8{height:64px}
+}
+#app #panel.results20 #guideCaption13[data-place=dialog]{margin:4px auto 8px;padding:6px 12px;background:#fff8e4;color:#314633;border:1px solid #ddc496;box-shadow:none;font:600 14px/1.35 system-ui;text-wrap:balance}
+#app #panel.results20 #guideCaption13[data-place=dialog]::before{content:'“'}
+#app #panel.results20 #guideCaption13[data-place=dialog]::after{content:'”'}

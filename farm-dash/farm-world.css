@@ -1,0 +1,139 @@
+/* The exploration view is separate from the race and all existing game menus. */
+#farm7 {background:#83ac59;--ink:#213827;--paper:#f8e8bf;--edge:#d8bc81}
+#farm7 #worldScene7{position:absolute;inset:0;width:100%;height:100%;pointer-events:auto;touch-action:none;cursor:grab;outline:none}
+#farm7 #worldScene7:active{cursor:grabbing}
+#farm7 #worldScene7:focus-visible{outline:3px solid #ffe5a5;outline-offset:-5px}
+#farm7 header{z-index:3;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));justify-content:flex-end}
+#farm7 header button{font-family:Farm,Georgia,serif;background:#233c2de8;border-color:#e2c290;border-radius:12px;box-shadow:0 3px 8px #102b248c;min-height:42px}
+#farm7 #friend7{margin-right:auto}
+#farm7 #options7{min-width:43px}
+#farm7 #worldTitle7{position:absolute;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);text-align:center;pointer-events:none;z-index:2;line-height:1.04;text-shadow:0 2px 5px #1d391cb0;color:#fff2cf;white-space:nowrap}
+#worldTitle7 strong{display:block;font-size:clamp(22px,3vw,38px);font-weight:900;-webkit-text-stroke:.35px #5d451f}
+#worldTitle7 span{display:block;font:700 10px/1.7 system-ui,sans-serif;letter-spacing:.20em;color:#fff7db}
+#farm7 #worldMap7{position:absolute;right:max(14px,env(safe-area-inset-right));top:70px;border-radius:15px;padding:4px 5px;display:flex;flex-direction:column;gap:2px;background:#253c29e8;box-shadow:0 4px 10px #1934204d;border:1px solid #e1c997;z-index:3;font:700 12px system-ui}
+#farm7 #worldMapCanvas7{display:block;width:84px;height:84px;border-radius:9px;border:1px solid #a2a873;pointer-events:none}
+#worldControls7{position:absolute;left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));bottom:calc(max(10px,env(safe-area-inset-bottom)) + 28px);display:grid;grid-template-columns:124px minmax(140px,1fr) 124px;align-items:end;gap:16px;pointer-events:none;z-index:4}
+#worldControls7>*{pointer-events:auto}
+.worldPad7{display:grid;grid-template-columns:repeat(3,39px);grid-template-rows:repeat(3,36px);gap:3px;align-items:center;justify-content:center;filter:drop-shadow(0 4px 5px #1e301e61)}
+#farm7 .worldPad7 button{padding:0;min-height:0;width:43px;height:40px;border-radius:10px;font:bold 20px system-ui;line-height:1;background:#263d2ce8;color:#fff1ce;box-shadow:0 2px #173024;border:1px solid #dfc48d;touch-action:none;user-select:none;-webkit-user-select:none}
+#farm7 .worldPad7 button.held7{background:#b37830;color:#fff9e8;transform:translateY(1px)}
+#worldFwd7{grid-area:1/2}#worldLeft7{grid-area:2/1}#worldRight7{grid-area:2/3}#worldBack7{grid-area:3/2}
+#worldPrompt7{justify-self:center;align-self:end;max-width:min(410px,100%);min-width:210px;background:linear-gradient(155deg,#20372eea,#172b22e8);border:1px solid #d8c18d;border-radius:14px;text-align:center;padding:10px 12px 12px;box-shadow:0 5px 18px #172a21a0}
+#worldPlace7{font-size:clamp(17px,2.25vw,25px);font-weight:bold;line-height:1}
+#worldDetail7{margin:5px 0 8px;font:500 clamp(10px,1.4vw,13px)/1.2 system-ui;color:#e5d5b1}
+#farm7 #worldEnter7{width:100%;border-radius:9px;background:#f1d695;color:#453318;border-color:#fff3d1;box-shadow:0 3px #9c722f;font-size:clamp(12px,1.8vw,18px);font-weight:700;min-height:36px;justify-content:center;white-space:normal;padding:6px 13px}
+#farm7 #worldEnter7.near7{background:#f9e4a6;box-shadow:0 3px #ab8439,0 0 18px #ffdc8652}
+.worldSide7{display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+#farm7 .worldSide7 button{border-radius:10px;padding:7px 10px;font:700 14px system-ui;background:#263e2deb;gap:5px}
+#farm7 #tip7{position:absolute;bottom:max(8px,env(safe-area-inset-bottom));left:50%;right:auto;transform:translateX(-50%);font:500 11px system-ui,sans-serif;border:0;background:#263e2dbe;border-radius:8px;padding:5px 12px;text-align:center;white-space:nowrap;text-shadow:none;z-index:4;pointer-events:none;max-width:95vw;line-height:1.2;color:#ffebbf}
+#worldRoutes7{position:absolute;inset:0;display:grid;place-items:center;z-index:5;background:#172d26ad;backdrop-filter:blur(3px);padding:14px}
+#worldRoutes7[hidden]{display:none!important}
+#worldRoutes7 section{width:min(610px,100%);max-height:calc(100dvh - 30px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:17px;background:#f6e8c5;border:2px solid #c99b59;box-shadow:0 10px 40px #1d2c1dd0;border-radius:16px;color:#293a29}
+.routesHead7{display:flex;justify-content:space-between;align-items:start;gap:16px;margin-bottom:13px}
+.routesHead7 h2{font-size:27px;line-height:1;margin:0}.routesHead7 p{font:500 13px system-ui;margin:7px 0 0;color:#615c41}
+#farm7 #worldCloseRoutes7{min-width:42px;border-radius:50%;font:bold 23px system-ui;padding:3px;background:#334b30}
+#worldRoutesList7{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#farm7 #worldRoutesList7 button{justify-content:space-between;align-items:center;display:flex;gap:6px;min-height:53px;background:#fff4d7;color:#35442c;border:1px solid #c7ad75;border-radius:10px;padding:8px 10px;font:inherit;box-shadow:0 2px #c7ae7b;text-align:left}
+#farm7 #worldRoutesList7 button.close7{background:#e5e7bf;border-color:#8b9a5d}
+#farm7 #worldRoutesList7 button b{font-size:clamp(14px,2vw,19px);line-height:1.06}
+#farm7 #worldRoutesList7 button small{font:600 11px system-ui;color:#6c643e;white-space:nowrap}
+@media(max-width:720px){
+ #farm7 #worldTitle7{top:65px;left:13px;transform:none;text-align:left}
+ #worldTitle7 strong{font-size:22px}#worldTitle7 span{font-size:9px}
+ #farm7 #worldMap7{top:66px;right:9px}#farm7 #worldMapCanvas7{width:61px;height:61px}
+ #worldControls7{left:9px;right:9px;grid-template-columns:112px minmax(92px,1fr) 47px;gap:7px}
+ .worldPad7{grid-template-columns:repeat(3,35px);grid-template-rows:repeat(3,35px);gap:3px;transform:translateY(-1px)}
+ #farm7 .worldPad7 button{width:38px;height:38px;font-size:18px}
+ #worldPrompt7{min-width:0;width:100%;padding:8px 5px 9px}
+ #worldPlace7{font-size:16px;line-height:1.08}#worldDetail7{font-size:10px}
+ #farm7 #worldEnter7{min-height:42px;padding:4px;font-size:13px;line-height:1.1}
+ #farm7 .worldSide7 button{width:42px;height:42px;padding:0;justify-content:center;font-size:20px}
+ #farm7 .worldSide7 span{display:none}
+ #farm7 #tip7{font-size:10px;padding:5px 7px;white-space:normal;min-width:285px}
+}
+@media (max-height:440px) and (orientation:landscape){
+ #farm7 #worldTitle7{top:10px;left:50%;transform:translateX(-50%);text-align:center}
+ #farm7 #worldMap7{top:56px}#farm7 #worldMapCanvas7{height:54px;width:54px}
+ #worldControls7{bottom:30px}#worldPrompt7{padding:6px 8px}
+}
+#farm7 #worldTitle7{display:none}
+#farm7 #worldMap7{border-radius:50%;padding:4px;background:#35492c;border:2px solid #eed49a;box-shadow:0 3px 8px #2a210c55}
+#farm7 #worldMapCanvas7{border-radius:50%;width:clamp(58px,8vw,92px);height:auto}
+#worldMap7 span{display:none}
+#farm7 #tip7{animation:lesson8 6s forwards;width:max-content;min-width:0;max-width:90%;white-space:normal;font-size:12px}
+@keyframes lesson8{0%,72%{opacity:1}100%{opacity:0;visibility:hidden}}
+#farm7 #worldControls7{bottom:max(22px,env(safe-area-inset-bottom));grid-template-columns:108px minmax(0,1fr) 100px}
+#stick8{width:100px;height:100px;border:2px solid #f6dda0ba;background:#263d2c99;box-shadow:inset 0 3px 12px #17271270;border-radius:50%;display:grid;place-items:center;touch-action:none;align-self:end}
+#stick8 i{display:block;width:42px;height:42px;border:2px solid #fae6ae;background:radial-gradient(circle at 36% 20%,#70945e,#304d34);box-shadow:0 4px 8px #19291688;border-radius:50%;transform:translate(var(--sx,0px),var(--sy,0px));pointer-events:none}
+#farm7[data-pad=keys] #stick8,#farm7[data-pad=stick] .worldPad7{display:none}
+#farm7[data-hand=left] #worldControls7{direction:rtl}
+#worldControls7>*{direction:ltr}
+#farm7 #worldPrompt7{padding:8px;min-width:0;max-width:300px}
+#farm7 #worldEnter7{min-height:44px}
+#farm7 #options7 svg{display:block;margin:auto}
+#prefs8{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center}
+#unlock8{width:60px;height:86px;object-fit:contain;float:left;margin-right:10px;transform:rotate(-4deg);filter:drop-shadow(0 2px 3px #40251050)}
+@media(max-width:720px){#farm7 #worldControls7{grid-template-columns:104px minmax(0,1fr) 46px;gap:6px}#farm7[data-hand=left] #worldControls7{grid-template-columns:104px minmax(0,1fr) 46px}#farm7 #worldDetail7{font-size:12px}#farm7 #worldEnter7{font-size:15px}#farm7 .worldSide7 button{width:44px;height:44px}#farm7 #worldPlace7{font-size:16px}}
+@media(max-height:450px){#farm7 #worldControls7{bottom:8px}#farm7 #tip7{display:none}#farm7 #worldMapCanvas7{width:52px}}
+/* Keep the view clear while retaining one-tap navigation. */
+#farm7 #worldPrompt7{background:#21362be8;border:1px solid #c6ad7d;border-radius:12px;box-shadow:0 3px 10px #172a214a;padding:8px 10px}
+#farm7 #worldPlace7{font-size:clamp(16px,2vw,21px)}
+#farm7 #worldDetail7{font-size:13px;margin:3px 0 6px;line-height:1.2}
+#farm7 #worldEnter7{border:1px solid #d9bc7e;box-shadow:0 2px #977034;min-height:40px;font-size:15px}
+#farm7 #stick8{background:#263d2c66;border-color:#ead6a18c;box-shadow:inset 0 2px 8px #17271244}
+#farm7 header button{box-shadow:0 2px 5px #102b2455;border:1px solid #d8bc86;background:#253b2eea}
+#farm7 #worldControls7:not(.near10) #worldPrompt7{opacity:.9}
+@media(max-width:720px){
+ #farm7 #worldControls7{grid-template-columns:88px minmax(0,1fr) 42px}
+ #farm7[data-hand=left] #worldControls7{grid-template-columns:88px minmax(0,1fr) 42px}
+ #farm7 #stick8{width:84px;height:84px}
+ #farm7 #worldPrompt7{padding:6px}
+ #farm7 #worldDetail7{font-size:12px}
+ #farm7 #worldEnter7{font-size:14px;padding:5px}
+}
+#farm7 #worldControls7:not(.near10) #worldPlace7{display:none}
+#farm7 #worldControls7:not(.near10) #worldDetail7{margin:0 0 4px}
+#farm7 button:focus-visible,#shop7 button:focus-visible,#shop7 select:focus-visible{outline:3px solid #f8cb6a;outline-offset:2px}
+
+/* Adventure journal. A single unfolding list keeps the map within reach. */
+#app #farm7 #plan19{
+ --ink07:#234836;--honey07:#edac39;
+ color:var(--ink07);background:#fffaf0;border:1px solid #dacaa8;
+ border-radius:17px;padding:clamp(10px,2vw,16px);min-width:0;overflow-wrap:anywhere;
+}
+#app #farm7 #plan19 .hero19{gap:10px}
+#app #farm7 #plan19 .hero19 strong{color:var(--ink07);line-height:1.1}
+#app #farm7 #plan19 small{display:block;color:#53634f;font:700 13px/1.3 system-ui;letter-spacing:0}
+#app #farm7 #plan19 .marks07{display:flex;gap:4px;margin-top:10px}
+#app #farm7 #plan19 .marks07 i{flex:1;height:5px;border-radius:4px;background:#e8e1cc}
+#app #farm7 #plan19 .marks07 .met07{background:#3c704c}
+#app #farm7 #plan19 .marks07 .active07{background:var(--honey07)}
+#app #farm7 #plan19 .goal07{margin:11px 0 6px}
+#app #farm7 #plan19 .goal07 b{display:block;font:800 17px/1.24 system-ui;margin:3px 0}
+#app #farm7 #plan19 .goal07 p{margin:4px 0;color:#374c40;font:500 15px/1.38 system-ui}
+#app #farm7 #plan19 .goal07 .scope21{margin:5px 0 0;color:#7c561e}
+#app #farm7 #plan19 button{
+ color:var(--ink07);min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere;
+ border-radius:12px;text-shadow:none;box-shadow:none;padding:8px;
+}
+#app #farm7 #plan19 .actions19{flex-wrap:wrap;gap:6px}
+#app #farm7 #plan19 .actions19 button{flex:1 1 92px;background:#eee9d8}
+#app #farm7 #plan19 #take19{background:var(--ink07);color:#fffaf0}
+#app #farm7 #plan19 #goals07{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;padding:8px 5px}
+#app #farm7 #plan19 #goals07::after{content:'';flex:none;width:8px;height:8px;margin:0 4px 4px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+#app #farm7 #plan19 #goals07[aria-expanded=true]::after{transform:rotate(225deg);margin:4px 4px 0}
+#app #farm7 #plan19 #list07[hidden]{display:none!important}
+#app #farm7 #plan19 #list07{grid-template-columns:minmax(0,1fr);gap:5px}
+#app #farm7 #plan19 #list07>*{font-size:14px;line-height:1.32;text-align:left}
+#app #farm7 #plan19 #list07 button{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#f2efdf}
+#app #farm7 #plan19 #list07 button small{flex:none;padding:4px 8px;border-radius:9px;background:#fffaf0;color:var(--ink07)}
+#app #farm7 #plan19 #list07 .now19{background:#feebbc;border:1px solid var(--honey07);color:#513707}
+#app #farm7 #plan19 #list07 .earned07{color:#406844}
+#app #farm7 #plan19 #list07 .later07{color:#665c47}
+#app #farm7 #plan19 button:focus-visible{outline:3px solid #b7690a;outline-offset:-3px}
+#app #farm7 #plan19 button:active{box-shadow:inset 0 0 0 2px var(--honey07)}
+body.large21 #app #farm7 #plan19 :is(small,button,.goal07 p,#list07>*){font-size:17px}
+#app #farm7 #worldPrompt7.walking07 #worldEnter7{position:relative;overflow:hidden}
+#app #farm7 #worldPrompt7.walking07 #worldEnter7::after{
+ content:'';position:absolute;bottom:0;left:0;width:var(--walk07,0%);height:4px;background:#254934;
+}

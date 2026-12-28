@@ -45,6 +45,29 @@ const pageBody = html => html.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i)?.[1] ?? 
 const hrefsMatch = (html, expected) =>
   isDeepStrictEqual(attributeValues(html, 'href', true).sort(), [...expected].sort());
 
+// The public edition includes the cover, the first four illustrated pages and their narration.
+const previewFiles = Array.from({ length: 5 }, (_, n) => [
+  `farm-dash/story/0${n}.webp`, `farm-dash/story/${n}.mp3`
+]).flat().sort();
+const gameRuntime = ['index.html', 'manifest.webmanifest', 'sw.js', 'game.js', 'v6.js', 'v7.js',
+  'icon-192.png', 'icon-512.png', 'ui.ttf', 'OFL.txt'];
+const runtimeFile = /^(?:index\.html|manifest\.webmanifest|OFL\.txt|ui\.ttf|[\w-]+\.(?:css|js))$/;
+const gameMedia = /^(?:(?:cards|parts|shop-art|wardrobe16|sounds(?:\/guide)?|world(?:\/(?:clean|material14|mesh-hd))?)\/)?[\w-]+(?:\.\d+)?\.(?:webp|png|mp3)$/;
+
+export function farmDashChecks(files) {
+  const game = files.filter(path => path.startsWith('farm-dash/'));
+  const story = game.filter(path => path.startsWith('farm-dash/story/'));
+  return {
+    'unique-paths': new Set(files).size === files.length,
+    'required-runtime': gameRuntime.every(path => game.includes('farm-dash/' + path)),
+    'preview-only': isDeepStrictEqual(story.sort(), previewFiles),
+    'runtime-and-media-only': game.every(path => {
+      const relative = path.slice('farm-dash/'.length);
+      return previewFiles.includes(path) || runtimeFile.test(relative) || gameMedia.test(relative);
+    })
+  };
+}
+
 function linksMatch(html, expected) {
   const links = [...html.matchAll(/<a\b([^>]*)>([^<]+)<\/a>/gi)];
   return (html.match(/<a\b/gi) ?? []).length === Object.keys(expected).length
@@ -89,7 +112,7 @@ export function homepageModuleChecks(html) {
     'book-one-link-scope': hrefsMatch(bookOne, [...oneFormats.map(([, , href]) => href), bookmarkMonday, bookOneReview]),
     'book-two-link-scope': hrefsMatch(bookTwo, ['big-barnyard-race.html', sequelJump, sequelKindle]),
     'outside-module-links': hrefsMatch(outsideBooks, [
-      '#main', '#top', '#book-one', '#big-barnyard-race', '#inside', '#true-story', '#author', '#books',
+      '#main', '#top', '#book-one', '#big-barnyard-race', '#inside', '#true-story', '#author', '#books', 'farm-dash/',
       'mailto:joshualanham55@gmail.com?subject=A%20Dog%20Named%20Frog%20school%20or%20library%20visit',
       '#book-one', '#big-barnyard-race', '#big-barnyard-race', '#top', contact
     ])

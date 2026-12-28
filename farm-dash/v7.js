@@ -1,0 +1,2366 @@
+'use strict';
+(()=>{
+const make=(tag,id,html='')=>{const el=document.createElement(tag);el.id=id;el.innerHTML=html;return el},
+ bind=(id,fn)=>$(id).onclick=()=>{click();fn()},idx=()=>Math.max(0,cast.indexOf(profile.runner)),
+ noteArt=[230,203,209,113,211,210,226,232,202,229,105,109,201,214,110,114,112,120,104,221,116,213,216,218,208,224,222,204,234,220],
+ pic=n=>n>4?'cards/'+noteArt[Math.min(n,34)-5]+'.webp':'story/'+String(n).padStart(2,'0')+'.webp',
+ coin='<img class="gold7" alt="paw coins" src="coin.webp">',
+ levels=[0];for(let n=2;n<=34;n++)levels.push(levels.at(-1)+(n<=5?15:n<=12?30:n<=22?45:n<=30?60:75));
+const legacyGoods=[
+ ['Barn red bow',40,'parts/bow',0],['Bluebell bow',40,'parts/bow',210],['Honey bow',60,'parts/bow',40],
+ ['Maple pin',75,'maple',0],['Orchard pin',75,'parts/leaf1',-28],['Frog’s lily',100,'pad',0],
+ ['Meadow bow',100,'parts/bow',105],['Plum ribbon',100,'parts/bow',285],['Sunset leaf',125,'parts/leaf2',18],
+ ['Paw medallion',150,'coin',0],['Pond blossom',150,'pad',68],['Copper cluster',175,'parts/leaf2',-20],
+ ['Golden bow',250,'parts/bow',48],['Storybook rosette',300,'parts/bow',215],['Champion rosette',500,'parts/bow',0]];
+const goods=legacyGoods.concat(Array(4),window.FarmItems10.map(o=>[o.name,o.price,o.src,o.kind,o.group]));
+const ids10=[...legacyGoods.map((_,i)=>'legacy-'+String(i).padStart(2,'0')),'master-frog','master-blaze','master-pond','master-tortoise',...window.FarmItems10.map(o=>o.id)];
+const assets={},image=src=>{
+ if(!assets[src]){
+  let i=new Image,attempt=0;assets[src]=i;const url=artPathRC(src);
+  i.onerror=()=>{if(++attempt<3)setTimeout(()=>{i.src=url+(url.includes('?')?'&':'?')+'retry='+attempt},180*attempt);else if(!src.startsWith('wardrobe16/'))assetNotice11()};
+  if(src.startsWith('wardrobe16/'))i.onload=()=>{
+   // Changing an outfit should never reset the farm camera or route.
+   if(state==='home'&&$('face7'))paintFace23();
+   if(state==='menu'&&$('fit15')?.dataset?.waiting==='true'&&src.endsWith('-0.webp'))$('pose20')?.onchange?.({target:$('pose20')})
+  };
+  i.src=url
+ }
+ return assets[src]
+};
+// New save fields are specific to a single farm. Only completed adventures migrate as complete.
+function validProgress20(d){
+ const bool=k=>d[k]===undefined||typeof d[k]==='boolean';
+ return ['finished19','hide19','finale20','intro'].every(bool)
+  &&(d.welcome19===undefined||Array.isArray(d.welcome19)&&d.welcome19.length<=4&&d.welcome19.every((n,i,a)=>Number.isInteger(n)&&n>=1&&n<=4&&(!i||n>a[i-1])))
+  &&(d.pick19===undefined||typeof d.pick19==='string'&&/^(master[0-3]-[0-2]|pages|explore|medals20|record|today|looks)$/.test(d.pick19))
+  &&(d.lastShop19===undefined||[0,1,2,3].includes(d.lastShop19))
+  &&(d.clean19===undefined||Number.isSafeInteger(d.clean19)&&d.clean19>=0)
+}
+// Validate every farm, including the ones the player has not selected. This
+// function runs on a detached parse, so migrations cannot touch a live profile.
+window.validateSeven24=function(o){
+ const x=o.extras.seven,cat=window.FarmWardrobe15,total=o.p.coins+x.bonus;
+ if(!validProgress20(x)||!counters24(x,'bonus spent location page read old')||!nat24(total)||
+    x.location>9||x.page>35||x.read>34||x.old>34||!bool24(x.ghost)||
+    !['amb','narr'].every(k=>finite24(x[k],100))||
+    (x.guide!==undefined&&!finite24(x.guide,100))||
+    (x.pageSeconds23!==undefined&&!finite24(x.pageSeconds23,3600))||
+    (x.turn8!==undefined&&(!finite24(x.turn8,1.5)||x.turn8<.5))||
+    !['left8','pad8','captions13','readCaptions14','coach14','large21'].every(k=>x[k]===undefined||bool24(x[k])))return false;
+ const unlocked=Math.max(x.old,x.intro||total>=15?levels.filter(n=>n<=total).length:0);
+ if(x.read>unlocked||x.page>(unlocked===34?35:unlocked))return false;
+ if(x.pose!==undefined&&(!record24(x.pose)||!finite24(x.pose.x,64)||!finite24(x.pose.y,64)||!Number.isFinite(x.pose.yaw)))return false;
+ if(!record24(x.stats)||!Object.entries(x.stats).every(([key,r])=>/^[0-3]$/.test(key)&&counters24(r,'coins chain clean'))||
+    !Array.isArray(x.stars)||x.stars.length!==6||!x.stars.every(n=>nat24(n,8))||
+    !record24(x.claims)||!Object.entries(x.claims).every(([key,n])=>n===1&&(
+     /^(practice|story|(?:finish|master)[0-3]|(?:trail|stars)[0-5]|medal(?:[0-9]|1[0-9])-[1-3])$/.test(key)||
+     key.startsWith('daily')&&day24(key.slice(5)))))return false;
+ if(x.lessons24!==undefined&&(!unique24(x.lessons24)||!x.lessons24.every(n=>nat24(n,99))))return false;
+ const r=x.lastRun24;
+ if(r!==undefined&&(!counters24(r,'coins bonus')||!nat24(r.pages,34)||!bool24(r.won)||
+    !['run','cup','step','trial'].includes(r.mode)||!nat24(r.runner,3)||!nat24(r.medal,3)||
+    typeof r.id!=='string'||r.id.length<1||r.id.length>128))return false;
+ // Older exports held both numeric and named IDs. Reject inconsistent ledgers
+ // before any recognized legacy migration is allowed to reset a wardrobe.
+ if(!unique24(x.owned)||!x.owned.every(n=>nat24(n)&&goods[n])||!Array.isArray(x.wear)||x.wear.length!==4||
+    !x.wear.every((n,i)=>n===-1||x.owned.includes(n)||(n===15+i&&(o.p.master>>(i*3)&7)===7))||
+    x.spent!==x.owned.reduce((sum,n)=>sum+goods[n][1],0)||x.spent>total)return false;
+ if(x.ids10!==undefined&&(!record24(x.ids10)||
+    JSON.stringify(x.ids10.owned)!==JSON.stringify(x.owned.map(n=>ids10[n]))||
+    JSON.stringify(x.ids10.wear)!==JSON.stringify(x.wear.map(n=>ids10[n]||null))))return false;
+ if(x.ward15===undefined||x.ward15?.version===1){
+  if(o.extras.played21!==undefined||['clean19','pageSeconds23','lessons24','lastRun24'].some(k=>x[k]!==undefined))return false;
+  if(x.ward15!==undefined&&!cat.valid({...x.ward15,version:2},item=>earned15(item,o.p,o.v,x)))return false;
+  cat.migrate(x)
+ }
+ return record24(x.ward15)&&cat.valid(x.ward15,item=>earned15(item,o.p,o.v,x))&&cat.cost(x.ward15.owned)<=total
+};
+farmStore23.open();
+const synced10=new WeakSet();
+function data(){
+ if(!extra6.seven){
+ let prior=p.coins||extra6.runs||profile.longest?Math.min(34,cardsWon()):0;
+ extra6.seven={bonus:0,spent:0,owned:[],wear:[-1,-1,-1,-1],claims:{},stars:Array(6).fill(0),page:0,read:0,old:prior,amb:35,narr:95,ghost:true,stats:{},intro:false,location:0};
+ }
+ const d=extra6.seven;
+ window.FarmWardrobe15.migrate(d);
+ if(!synced10.has(d)){
+   // Stable IDs are authoritative when present. Numeric fields keep older saves readable.
+   if(d.ids10&&Array.isArray(d.ids10.owned)&&Array.isArray(d.ids10.wear)){
+     const owned=d.ids10.owned.map(id=>ids10.indexOf(id));
+     const wear=d.ids10.wear.map(id=>id===null?-1:ids10.indexOf(id));
+     if(owned.every(i=>i>=0&&!!goods[i])&&wear.length===4&&wear.every((n,i)=>n===-1||owned.includes(n)||n===15+i)){
+       d.owned=[...new Set(owned)];d.wear=wear;
+     }
+   }
+   if(!validProgress20(d)){
+     for(const key of ['welcome19','pick19','lastShop19','clean19','hide19','intro','finished19','finale20'])if(!validProgress20({[key]:d[key]}))delete d[key]
+   }
+   if(d.welcome19)d.welcome19=d.welcome19.filter(k=>k===4?d.finished19:available(k));
+   if(d.finished19)d.finale20=true;
+   synced10.add(d)
+ }
+ return d
+}
+const persistBefore10=persist6;
+persist6=function(){
+ if(window.farmRestoring11)return;
+ const d=data();
+ d.ids10={owned:d.owned.map(i=>ids10[i]),wear:d.wear.map(i=>ids10[i]||null)};
+ return persistBefore10()
+};
+
+// Award distance-earned coins on a completed segment only. A rollback discards
+// tentative credit. Historical wallet balances and story pages never decrease.
+window.bank20=function(){
+ if(mode==='trial'){section24().coins++;return false}
+ if(mode==='run'){g.waiting20=(g.waiting20||0)+1;return false}
+ if(mode==='cup')return false;
+ if(!bankable23()){g.waiting20=(g.waiting20||0)+1;return false}
+ p.coins++;return true
+};
+function commitRace20(){
+ if(!bankable23()){
+  // A later honest segment cannot retroactively bank unattended stretches.
+  g.void24=g.coins-(g.banked20||0);
+  return
+ }
+ const earned=g.coins-(g.banked20||0)-(g.void24||0);
+ if(earned<=0)return;
+ p.coins+=earned;if(g.runner===cast[0])profile.paws+=earned;
+ g.banked20=(g.banked20||0)+earned;g.credited24=g.banked20
+}
+function recordSplit20(){
+ if(!g.ghost||!g.chapter||g.chapter>=12)return;
+ const n=g.chapter,x=n*100,trace=g.ghost,i=trace.findIndex(p=>p[1]>=x);
+ if(i<1)return;
+ const a=trace[i-1],b=trace[i];if(b[0]-a[0]>1.2)return;
+ const t=a[0]+(b[0]-a[0])*(x-a[1])/(b[1]-a[1]||1);
+ (g.splits20??=[0])[n]=g.time-t;
+ if(n%3===0){
+  const gap=g.splits20[n];
+  g.split20={until:g.time+2.4,label:x+' m · '+(Math.abs(gap)<.005?'Level with best':Math.abs(gap).toFixed(2)+'s '+(gap<0?'ahead':'behind'))}
+ }
+}
+function releasePending23(boundary=false){
+ if(mode==='run'){
+  if(!boundary)return;
+  const kept=!g.frequent24&&(g.aimed24||g.side!=null||g.route24)?g.waiting20||0:0;
+  g.credited24=(g.credited24||0)+kept;g.waiting20=0;
+  if(kept){p.coins+=kept;if(g.runner===cast[0])profile.paws+=kept;queue6()}
+  return
+ }
+ if(g.waiting20&&bankable23()){
+  p.coins+=g.waiting20;if(g.runner===cast[0])profile.paws+=g.waiting20;
+  g.waiting20=0;queue6()
+ }
+}
+function updateGoal20(){
+ releasePending23();
+ if(g.wait||g.transition||g.nonRanked||!g.goal20||g.time<(g.poll20||0))return;
+ g.poll20=g.time+.3;
+ const a=g.goal20,values={dash:p.dashes,fireflies:p.flies,trio:p.sets,tongue:p.snags,pads:p.pads,shell:p.blocks,coins:p.coins,clean:100*g.clean7,secrets:count(v.secrets),hidden:v.secrets&1};
+ const now=Math.min(a.n,values[a.id]||0);
+ if(now<=a.x)return;
+ if(!$('feedback6').hidden||!$('fork').hidden||!$('toast').hidden||!caption13.hidden)return;
+ const labels={dash:'Lightning Dash',fireflies:'Fireflies',trio:'Lily pad trio',tongue:'Tongue catches',pads:'Lily pads',shell:'Shell blocks',coins:'Paw coins',clean:'Clean metres',secrets:'Secret trails',hidden:'Hidden Pond'};
+ feedback6(labels[a.id]+' · '+now+'/'+a.n+(now===a.n?' ✓':''),'good',1.3);
+ a.x=now
+}
+window.updateGoal20=updateGoal20;
+const lifetime=()=>p.coins+data().bonus,wallet=()=>lifetime()-window.FarmWardrobe15.cost(data().ward15.owned);
+function pages(){let d=data();return Math.max(d.old,d.intro||lifetime()>=15?levels.filter(n=>n<=lifetime()).length:0)}
+function progress(){
+ const n=pages(),remaining=levels[n]-lifetime();
+ return n===34?'All 30 Farm Notes collected':!n?'Clear a bale in practice for page one':remaining+' more coin'+(remaining===1?'':'s')+' for page '+(n+1)
+}
+function awardOnce(key,n){let d=data();if(!d.claims[key]){d.claims[key]=1;d.bonus+=n;return n}return 0}
+let reading=false,overhead=false,focus=0,arrived=false,lastMove=0,selection=-1,walkTimer=0;
+// Pre-rendered, level-matched guide; captions are independent of sound.
+const prompts=new Audio();let cueOwner24=null,nextCue=0,activeCue13=null,captionTimer13=0,duck13=null,cueSerial13=0;
+const caption13=make('aside','guideCaption13');caption13.hidden=true;caption13.setAttribute('role','status');caption13.setAttribute('aria-live','polite');caption13.setAttribute('aria-atomic','true');
+$('app').append(caption13);
+const guideGain13=()=>Math.min(1,Math.max(0,(data().guide??94)/100));
+function restoreMix13(){
+ clearInterval(duck13);duck13=null;
+ if(!muted&&!music.paused&&!reading)music.volume=v.volume*(titleActive()?.004:g?.frenzy?.006:.005)
+}
+function dismissCue13(){
+ cueSerial13++;clearTimeout(captionTimer13);activeCue13=null;caption13.hidden=true;caption13.textContent='';prompts.pause();restoreMix13()
+}
+function captionPlace13(){
+ if(!activeCue13)return;
+ const welcome=document.querySelector('#welcome19 article');
+ if(welcome&&root.inert===true){welcome.append(caption13);caption13.dataset.place='dialog'}
+ else if(!$('modal').hidden){$('panel').append(caption13);caption13.dataset.place='dialog'}
+ else{$('app').append(caption13);caption13.dataset.place=state==='home'?'home':'run'}
+ caption13.textContent=activeCue13.text;caption13.hidden=data().captions13===false;visibleLesson24()
+}
+// A farm owns its lessons. Only count captions that reached a visible frame
+// and audio that actually began playing for this same farm and utterance.
+function taught24(cue){
+ if(!cue?.once||cue!==activeCue13||cue.farm!==data()||document.hidden)return;
+ const list=cue.farm.lessons24??=[];
+ if(!list.includes(cue.lesson)){list.push(cue.lesson);queue6()}
+}
+function visibleLesson24(){
+ if(!activeCue13||caption13.hidden)return;
+ const cue=activeCue13;
+ requestAnimationFrame(()=>{
+  if(cue!==activeCue13||caption13.hidden||!caption13.isConnected)return;
+  if(caption13.checkVisibility&&!caption13.checkVisibility({visibilityProperty:true}))return;
+  const r=caption13.getBoundingClientRect();
+  if(r.height>0&&r.bottom>0&&r.top<innerHeight)taught24(cue)
+ })
+}
+prompts.onplaying=()=>{
+ if(!activeCue13)return;
+ // Apply the same proportional duck on the first spoken word and every refresh.
+ syncAudio();if(prompts.paused)return;
+ clearInterval(duck13);music.volume=Math.min(music.volume,v.volume*.0011);
+ duck13=setInterval(()=>{music.volume=Math.min(music.volume,v.volume*.0011)},75);
+};
+prompts.onpause=prompts.onended=prompts.onerror=()=>{restoreMix13();if(!document.hidden&&!reading&&['run','home'].includes(state))syncAudio()};
+let pending20=0,waitingStart25=false,countdown25=false;
+function cancelStart20(){
+ pending20++;waitingStart25=countdown25=false;$('preparing20').hidden=true
+}
+function stopPendingRC(interrupted){
+ if(!waitingStart25)return;
+ cancelStart20();
+ // Only a new tap on this same screen can resume. Navigation drops the
+ // extra countdown so the next farm or course won't inherit it.
+ countdown25=interrupted;
+ const status=$('firstPracticeRC'),play=$('quick22');
+ if(runKind6==='practice'&&status&&play&&!$('modal').hidden){
+  status.textContent=interrupted?'Practice didn’t start. Try again when you’re ready.':'Practice canceled. Try again or explore the farm.';
+  play.textContent='Retry practice';
+  // The app can be hidden when Safari interrupts the request.
+  if(!document.hidden)play.focus({preventScroll:true});
+  else document.addEventListener('visibilitychange',()=>{
+   if(!document.hidden&&countdown25&&!waitingStart25&&play===$('quick22'))play.focus({preventScroll:true})
+  },{once:true})
+ }
+}
+$('cancelTrail24').onclick=()=>stopPendingRC(false);
+const originalModal=modal;modal=function(...args){cancelStart20();$('panel').classList.remove('results20');dismissCue13();$('panel').classList.remove('settings13');originalModal(...args);$('title').inert=true};
+const originalHud=showHUD;showHUD=function(){dismissCue13();originalHud();$('title').inert=false};
+const priority13={70:3,71:5,72:5,73:5,74:5,75:6,7:2,9:3,13:3,14:2,15:4,16:4,18:4,19:4,28:5,29:5,31:5,36:5,40:5,55:3,49:3,52:3,62:3};
+// Guide text is part of the game. Optional recordings may arrive after a lesson starts.
+const guideText25=Object.freeze({
+ 1:{"text":"Well, look who's here! Welcome to Frog's farm.","duration":3.813878},
+ 2:{"text":"There you are! Ready for another adventure?","duration":3.73551},
+ 4:{"text":"Choose a friend to race with you.","duration":3.683265},
+ 7:{"text":"Tap again while you're in the air.","duration":3.970612},
+ 8:{"text":"See those paw coins? Run right through 'em!","duration":3.082449},
+ 9:{"text":"Here comes the hay. Up and over!","duration":3.500408},
+ 13:{"text":"That mud will slow you down.","duration":3.004082},
+ 14:{"text":"Your dash is ready. Give it a try!","duration":3.186939},
+ 15:{"text":"Look there! A secret trail up ahead.","duration":3.683265},
+ 16:{"text":"Look there! A secret trail up ahead.","duration":3.683265},
+ 18:{"text":"You found it! Let's see where it leads.","duration":3.657143},
+ 19:{"text":"You found it! Let's see where it leads.","duration":3.657143},
+ 28:{"text":"That's your best run yet! Way to go!","duration":3.63102},
+ 29:{"text":"You finished! That's something to be proud of.","duration":3.526531},
+ 31:{"text":"Almost had it! Let's give it another go.","duration":3.604898},
+ 35:{"text":"One step, then another. You've got this.","duration":3.317551},
+ 36:{"text":"You've earned another page of Frog's story!","duration":3.552653},
+ 40:{"text":"Look at that! Your whole storybook is ready.","duration":3.422041},
+ 49:{"text":"Head toward the barn for a challenge.","duration":3.5},
+ 52:{"text":"Let's see what LeBrooster has today.","duration":3.5},
+ 55:{"text":"Well, don't you look sharp!","duration":3.5},
+ 62:{"text":"Welcome to the storybook shed.","duration":3.5},
+ 63:{"text":"See those paw coins? Run right through 'em!","duration":3.082449},
+ 70:{"text":"Well, there you are, Frog. Follow those little pawprints and let’s see where they lead.","duration":7.1},
+ 71:{"text":"They say Blaze is the fastest bunny around. Think you can keep up?","duration":6.05},
+ 72:{"text":"Listen closely. Somebody’s waiting down by the lily pads.","duration":4.8},
+ 73:{"text":"Sometimes the best way forward is one little step at a time.","duration":5.7},
+ 74:{"text":"That was a tough one. Take a breath, and give it another go.","duration":6.1},
+ 75:{"text":"Look how far you’ve come. One step, then another.","duration":5.08},
+});
+function say(n,once=false){
+ const text=guideText25[n];if(!text||reading||document.hidden||state==='paused')return;
+ const cue={...text,src:window.farmVoice13?.[n]?.src};
+ const rank=priority13[n]||1,now=performance.now();
+ const farm=data(),lesson=({63:8,16:15,19:18})[n]||n;
+ const cueKey='lesson:'+lesson;
+ if(n===14&&!powerAllowed24())return;
+ if(cueOwner24!==farm){dismissCue13();nextCue=0;cueOwner24=farm}
+ if(once&&farm.lessons24?.includes(lesson))return;
+ const audible=cue.src&&unlocked&&!muted&&guideGain13()>0;
+ if(!audible&&farm.captions13===false)return;
+ if(activeCue13&&(activeCue13.key===cueKey||rank<=activeCue13.rank))return;
+ if(!activeCue13&&now<nextCue&&rank<3)return;
+ dismissCue13();const serial=cueSerial13;
+ activeCue13={...cue,rank,key:cueKey,farm,lesson,once};nextCue=now+(rank>=3?4200:7300);
+ captionPlace13();
+ captionTimer13=setTimeout(()=>{if(cueSerial13===serial)dismissCue13()},Math.round((cue.duration+.42)*1000));
+ if(audible){
+  const current=activeCue13;
+  prompts.src=cue.src;prompts.volume=guideGain13();
+  const missed=()=>{if(cueSerial13!==serial)return;restoreMix13();if(caption13.hidden){dismissCue13();nextCue=0}};
+  try{prompts.play().then(()=>{if(cueSerial13===serial&&!muted&&guideGain13()>0)taught24(current)},missed)}catch{missed()}
+ }
+}
+const promptFeedback=feedback6;feedback6=function(msg,...args){
+ promptFeedback(msg,...args);
+ const table=[['Collect paw',8],['Hay ahead',9],['Tap again',7],['Power ready',14],['Lily pad',11],['Leaf pile',12],['Mud',13],['+1 heart restored',10]];
+ let line=table.find(([prefix])=>msg.startsWith(prefix));if(line&&(line[1]!==14||g?.runner===cast[0]))say(line[1],true)
+};
+const originalSign=sign;sign=function(){let was=g?.fork;originalSign();if(!was&&g?.fork)say(v.forkAssist?16:15,true)};
+let runSerial24=0;
+const oldStart=start,oldEnd=end,oldExit=exitSide,oldEnter=enterSide,oldAdvance=advance;
+start=function(previous07){
+ if(document.hidden){cancelStart20();return}
+ if(!ready){
+  fetchCourses20();
+  const pending=state,token=++pending20;
+  waitingStart25=true;$('preparing20').hidden=false;
+  loaded.then(()=>{if(state===pending&&pending20===token)start()}).catch(()=>{}).finally(()=>{if(pending20===token)cancelStart20()});
+  return
+ }
+ const resumeCountdown=countdown25;cancelStart20();clearTimeout(walkTimer);const before=pages(),money=wallet(),bonus=data().bonus;oldStart(previous07);nextCue=0;
+ // An interrupted launch requires another tap. Give that tap the full resume countdown.
+ if(resumeCountdown){g.wait=2.55;g.resume21=true}
+ if((mode==='run'||runKind6==='practice')&&!g.again17)say(63,true);
+ else if(mode==='step')say(35,true);
+ g.runId24=window.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+(++runSerial24).toString(36)+'-'+Math.random().toString(36).slice(2);
+ g.line24={};g.goal20=journey19().active;
+ g.isFinale20=g.goal20?.id==='finish'&&g.runner===cast[3]&&mode==='cup';
+ g.pages7=before;g.cleanBest7=0;g.claimDate7=date6();g.money7=money;g.bonus7=bonus;g.leaves7=[];g.high7=0;g.clean7=0;
+ if(!data().ghost)g.ghost=null;
+ if(runKind6==='practice')g.assisted=true;
+ syncAudio()
+};
+// Apply changes to the ghost setting even when made at a mid-race pause.
+const resumeGhost23=resume;
+resume=function(){
+ if(mode==='cup'&&g){
+  g.ghost=data().ghost?ghostFor23(g.runner):null;
+  if(!g.ghost){g.split20=null;g.splits20=null;g.chasing17=false;g.finalGap17=null}
+ }
+ resumeGhost23()
+};
+enterSide=function(id){oldEnter(id);syncAudio();g.route24=true;say(data().claims['trail'+id]?19:18);awardOnce('trail'+id,15);persist6()};
+exitSide=function(){let d=data(),id=g.side;d.stars[id]=Math.max(d.stars[id],g.sideLoot);if(g.sideLoot===8)awardOnce('stars'+id,25);oldExit();syncAudio();persist6()};
+advance=function(){
+ const clean=!g.hurt;
+ if(mode==='run')releasePending23(true);
+ oldAdvance();
+ if(mode==='run')g.aimed24=g.route24=false;
+ if(mode==='cup'){
+   if(g.chapter%3===0){
+    g.attemptInputs23=g.inputs20+g.dashes;
+    commitRace20();if(g.chapter<12)persist6();
+    if(g.chapter<12)feedback6(g.frequent24?'Wait for the Jump cue to bank coins.':'Checkpoint · '+(g.banked20||0)+' coins banked',g.frequent24?'neutral':'good',1.7)
+   }
+   recordSplit20()
+ }
+ syncAudio();if(clean&&(mode==='trial'||window.activePlay23())){g.clean7++;g.cleanBest7=Math.max(g.cleanBest7,g.clean7);if(mode==='run')data().clean19=Math.max(data().clean19||0,g.clean7*100);if(!g.done&&g.m<g.limit&&!(mode==='cup'&&g.chapter%3===0))spark(g.clean7>1?g.clean7+' clean sections':'Clean trail!')}else g.clean7=0;
+};
+function challengeHint23(rank){
+ const rule=challengeRule24(mission),skill=challengeSkill24(rule,g);
+ const coins=n=>n+' more paw coin'+(n===1?'':'s');
+ if(rank===3)return 'Clean finish · '+skill.label(skill.got)+' · '+g.inputs20+' of '+rule.jumps+' jumps.';
+ if(rank===1)return 'For silver, pick up '+coins(rule.silver-g.coins)+'.';
+ if(rank===2){
+  // State all remaining requirements, then give one useful adjustment.
+  const left=[],more=rule.gold-g.coins,need=skill.need-skill.got;
+  if(g.hits)left.push('no hits');
+  if(more>0)left.push(coins(more));
+  if(need>0)left.push(skill.label(need).replace(' ',' more '));
+  if(g.inputs20>rule.jumps)left.push('at most '+rule.jumps+' jumps');
+  const tip=g.hits?hitTip23():need>0?skill.tip:more>0?'Trace the whole coin arc.':'Save your jumps for the obstacles.';
+  return 'For gold · '+left.join(' · ')+'.'+(tip?' '+tip:'')
+ }
+ if(!g.done)return hitTip23()||'Reach the ribbon with a heart left.';
+ if(rule.powers===false&&g.dashes)return 'Save your strength. Jump over the hay.';
+ if(mission===5||mission===13)return 'You brought home '+g.babies+' of '+(mission===5?5:6)+' ducklings. Stay low beside them.';
+ if(mission===3||mission===12)return 'Bales '+g.pondClears20+'/'+(mission===3?2:1)+' · Pads '+g.pads+'/'+(mission===3?10:6)+'. '+(g.pondClears20<(mission===3?2:1)?'Jump as the hay comes close.':'Let the pads do the bouncing.');
+ if(mission===14&&g.rails20<2)return 'Land on two rails. Jump just before the low fence.';
+ if(mission===4)return 'Caught '+g.lights+' of 3 fireflies. Tap again in the air for the last one.';
+ if(mission===15)return 'Picked '+g.carrots+' of 4 carrots. Jump again for each high carrot.';
+ if(mission===9)return 'Jump twice for a carrot to bring back a heart.';
+ if(mission===11&&g.leafCount<3)return 'Stay low through all three leaf piles.';
+ if(mission===17&&g.starCount<5)return 'Let your paws land after each bale to find the stars.';
+ if(mission===18&&g.coins<18)return 'Collect '+coins(18-g.coins)+' along the curve over the hay.';
+ return hitTip23()||trials[mission][1]+'.'
+}
+// The only settlement path. Commit before the first frame of the celebration.
+// Resuming, pagehide and the result buttons can only re-present this receipt.
+window.settle24=function(){
+ if(!g||g.settled24)return;
+ const kind=runKind6,d=data(),runner=idx(),ms=v.medals.slice();
+ if(d.lastRun24?.id===g.runId24&&g.runId24)return;
+ g.settled24=true;
+ releasePending23(true);resolveRun24();
+ if(!g.played23){if(kind==='relay')persist6();return}
+ if(kind==='practice'&&g.goalMet23){d.intro=true;v.seen|=1;awardOnce('practice',20)}
+ if(kind==='daily'&&g.goalMet23)awardOnce('daily'+g.claimDate7,20);
+ if(mode==='cup'&&g.goalMet23){
+  awardOnce('finish'+runner,25);
+  if(g.isFinale20)d.finale20=true
+ }
+ for(let i=0;i<20;i++)for(let r=ms[i]+1;r<=v.medals[i];r++)awardOnce('medal'+i+'-'+r,5*r);
+ for(let i=0;i<4;i++)if((p.master>>(3*i)&7)===7)awardOnce('master'+i,50);
+ if(pages()===34)awardOnce('story',100);
+
+ const rec=d.stats[runner]??={coins:0,chain:0,clean:0};
+ g.high24=g.recap24.coins>rec.coins&&rec.coins>0;
+ rec.coins=Math.max(rec.coins,g.recap24.coins);rec.chain=Math.max(rec.chain,g.high7);rec.clean=Math.max(rec.clean,g.cleanBest7);
+ reconcile19();
+ d.lastRun24={id:g.runId24,coins:g.recap24.coins,bonus:d.bonus-g.bonus7,pages:pages(),
+  won:g.goalMet23,mode,runner,medal:mode==='trial'?trialRank20(mission,g):mode==='cup'?raceRank(g.runner,g.time):0};
+ g.saved24=persist6()
+};
+end=function(){
+ if(g.presented24)return;
+ window.settle24();g.presented24=true;
+ const kind=runKind6,d=data(),runner=idx(),before=g.pages7??pages(),high=g.high24;
+ oldEnd();
+ const panel=$('panel'),choices=panel.querySelector('.choices');
+ panel.classList.add('results20');panel.scrollTop=0;
+ syncAudio();if(!g.played23){receipt24(panel,choices);return}
+ if(!g.done&&g.record9&&g.runner==='Frog')bark(true);
+ const n=pages(),earned=n>before,gift=d.welcome19?.[0];
+ const start=n?levels[n-1]:0,goal=levels[n]||0;
+ const bar=n>0&&n<34?'<progress aria-label="Coins toward page '+(n+1)+'" max="'+(goal-start)+'" value="'+Math.max(0,lifetime()-start)+'"></progress>':'<br>';
+ const headline=earned?(n===34?'All 34 pages are yours!':before+1===n?'You opened page '+n+'!':'You opened pages '+(before+1)+'–'+n+'!'):high?'New coin record!':n+' of 34 pages';
+ const reward=make('div','reward7','<b>'+headline+'</b>'+bar+'<span>'+progress()+'</span><div></div>');
+ function extra(label,fn,id=''){
+  const el=make('button',id,label);el.className='wood';el.onclick=fn;reward.lastChild.append(el);return el
+ }
+ if(mode==='trial'&&!g.nonRanked){
+  const rank=trialRank20(mission,g);
+  choices.before(make('p','recap13',challengeHint23(rank)));
+ }
+ if(mode!=='step'){
+  const hero=panel.querySelector(mode==='cup'?'.final':'.portrait');
+  if(hero){
+   const look=wear15(runner);
+   hero.src=look?artPathRC('wardrobe16/'+look.id+'-thumb.webp'):avatar(g.runner);hero.alt=g.runner;
+   if(mode==='cup')hero.className='winner17'
+  }
+ }
+ const notice=journey19().active;
+ if(kind!=='relay'){
+  const text=gift?(gift===4?'Your adventure is complete!':runnerName19(gift)+' is ready to meet you!'):notice.id==='coins'?'Pick up '+(notice.n-notice.x)+' more paw coin'+(notice.n-notice.x===1?'':'s')+' on the trail.':completeTitle20(notice)+' · '+notice.name+(notice.n>1?' · '+notice.x+'/'+notice.n:'');
+  const next=make('div','next19','<b>'+text+'</b>');
+  const follow=make('button','followResult23',gift?(gift===4?'Celebrate':'Meet '+runnerName19(gift)):'Follow');
+  follow.className=gift?'primary':'wood';follow.onclick=gift?()=>{overhead=false;home()}:follow19;
+  next.append(follow);choices.before(next)
+ }
+ choices.before(reward);
+ if(earned){
+  const cover=make('img','unlock8');cover.src=pic(before+1);cover.alt='Page '+(before+1);reward.prepend(cover);paper();
+  extra(before>=4?'Farm Note '+(before-3):'Read page '+(before+1),()=>reader(before+1),'readNow23').classList.add('prize21')
+ }
+ if(kind!=='relay'){
+  if(n===34&&!earned)extra('Farm Notes',()=>reader(5));
+  else if(!gift&&!earned&&mode!=='cup'&&mode!=='trial'){
+   const look=next15();
+   if(look)extra('Try '+look.name,()=>shop(look.id))
+  }
+  say(earned&&n<=4&&n===before+1?36:g.record9?28:g.goalMet23?29:runner===3?35:g.hits>=2?74:31,false);
+  // Keep the result caption with the heading until the player leaves this page.
+  // A timed removal here would move the replay button under a tapping finger.
+  if(activeCue13&&!caption13.hidden){
+   clearTimeout(captionTimer13);
+   panel.querySelector('#heading')?.after(caption13)
+  }
+ }
+ const more=panel.querySelector('details.extras20');if(more)choices.before(more);
+ receipt24(panel,choices)
+};
+// A result has a dedicated scrolling page and a fixed, separate retry row.
+// Keep the real control nodes, including their original handlers and focus.
+function goalCard07(rank,practice,tip){
+ const box=make('div','goal07');
+ let label,goal,note=tip?.textContent,value,max,unit;
+ const rematch=canRematch07(g);
+ if(rematch){
+  const distance=Math.floor(g.m),target=g.rematch07||g.previousDistance23;
+  const delta=distance-target,name=g.rematch07?'last run':'your best';
+  label=!target?'Your first trail':delta===0?'Matched '+name:Math.abs(delta)+' m '+(delta>0?'past ':'short of ')+name;
+  goal='Beat '+distance+' m';
+  note=hitTip23()||'Follow a full coin arc for 35 extra points.'
+ }else if(practice){
+  value=Math.min(3,g.clears20);max=3;unit='Bales cleared';
+  label=value+' of 3 bales cleared';
+  goal=value<3?'Try for '+(value+1)+' next time':g.inputs20>3?'Try one jump per bale':'Ready for Adventure!';
+ }else if(mode==='cup'&&g.done){
+  const [gold,silver]=thresholds[g.runner];
+  value=g.perfect9||0;max=goldJumps20;unit='Precision jumps';
+  label=value+' precision '+(value===1?'jump':'jumps');
+  goal=rank===3?'Beat '+preciseTime17(Math.min(g.time,g.best17||Infinity)):
+   rank===1?'Silver · Under '+preciseTime17(silver):'Gold · '+max+' precision jumps under '+preciseTime17(gold);
+  if(rank!==2)max=0
+ }else if(mode==='trial'&&rank&&rank<3){
+  const rule=g.challenge24,skill=challengeSkill24(rule,g);
+  label='Next medal · '+medals[rank+1];
+  if(rank===2&&skill.got<skill.need){
+   value=skill.got;max=skill.need;unit=skill.label(max);
+   goal=value+' of '+unit
+  }else{
+   value=g.coins;max=rank===1?rule.silver:rule.gold;unit='Paw coins';
+   goal=value+' of '+max+' paw coins';
+   if(rank===1)note=challengeHint23(rank)
+   else if(value>=max){max=0;goal='Finish clean in '+rule.jumps+' jumps or fewer'}
+  }
+ }else return;
+ const part=(tag,text)=>{const el=make(tag,'');el.textContent=text;box.append(el)};
+ part('small',label);part('strong',goal);
+ if(max){
+  const bar=make('progress','');bar.max=max;bar.value=Math.min(max,value);
+  bar.setAttribute('aria-label',unit);box.append(bar)
+ }
+ if(note)part('span',note);
+ if(rematch){
+  const previous=g,again=make('button','rematch07','Same trail');
+  again.className='wood';again.type='button';again.setAttribute('aria-label','Same trail · '+goal);
+  again.onclick=e=>{
+   if(document.hidden||!ready||!canRematch07(previous))return;
+   phoneTiming06?.action('replay',e);click();start(previous)
+  };
+  box.append(again)
+ }
+ return box
+}
+// The Challenge Barn has two independent goals: medals on different
+// trails, then upgrading them. Prefer a visible chapter goal if the
+// selected runner can attempt it. A rematch stays in the fixed footer.
+function nextChallengeAlpha(from,active){
+ const suggested=active?.trial;
+ if(!data().hide19&&active?.site===2&&suggested!==from&&trials[suggested]&&
+   (active.runner<0||active.runner===idx())&&!v.medals[suggested])return suggested;
+ for(let rank=0;rank<3;rank++)for(let step=1;step<trials.length;step++){
+  const i=(from+step)%trials.length;
+  if(v.medals[i]===rank)return i
+ }
+ return -1
+}
+function challengePathAlpha(){
+ const previous=g,from=mission,farm=slot6,n=trials.length;
+ const next=nextChallengeAlpha(from,journey19().active);
+ const total=won(),gold=v.medals.filter(m=>m===3).length;
+ const summary=total<n?total+' of '+n+' trails with medals':gold+' of '+n+' gold medals';
+ if(next<0)return make('div','barnAlpha','<strong>'+summary+'</strong><small>'+
+  (gold===n?'Every trail is gold!':'One trail left. Replay this one to improve your medal.')+'</small>');
+ const button=make('button','nextTrial21');
+ button.type='button';
+ const target=v.medals[next],title=trials[next][0];
+ const action=target?'Try for '+medals[target+1]:'Next trail';
+ button.innerHTML='<small>'+summary+'</small><strong>'+title+'</strong><span>'+action+'</span>';
+ button.setAttribute('aria-label',action+' · Preview '+title+' · '+summary);
+ button.onclick=()=>{
+  if(document.hidden||state!=='over'||g!==previous||reading||slot6!==farm||mission!==from||
+    mode!=='trial'||runKind6||profile.runner!==previous.runner)return;
+  button.focus({preventScroll:true});click();detail(next)
+ };
+ return button
+}
+function receipt24(panel,choices){
+ if(panel.nodeType!==1||!choices)return;
+ const body=make('div','recapScroll24');
+ body.tabIndex=0;body.setAttribute('aria-label','Run results');
+ const summary=panel.querySelector('.v6Summary');
+ if(!g.played23||runKind6==='relay'){
+  for(const node of [...panel.children])if(node!==choices)body.append(node)
+ }else{
+  const runner=idx(),rank=mode==='trial'?trialRank20(mission,g):mode==='cup'?raceRank(g.runner,g.time):0;
+  const practice=runKind6==='practice',trial=mode==='trial'&&!practice;
+  const page=make('header','podium24'),look=wear15(runner);
+  const portrait=make('img','smile24');portrait.alt='';
+  portrait.src=look?artPathRC('wardrobe16/'+look.id+'-thumb.webp'):avatar(g.runner);
+  portrait.onerror=()=>{portrait.onerror=null;portrait.src=avatar(g.runner)};
+  const title=$('heading'),name=runnerName19(runner);
+  const course=practice?'Practice':trial?(runKind6==='daily'?'Today · ':'')+trials[mission][0]:mode==='cup'?'Barnyard Race':mode==='step'?'One Step':'Adventure';
+  const performance=mode==='cup'?preciseTime17(g.time):Math.floor(g.m)+' m';
+  const clean=g.hits===0;
+  const lead=practice?['Over the hay, Frog!','Quick feet, Blaze!','What a hop!','One step. Then another.'][runner]:
+    trial?rank?medals[rank]+' for '+name+'!':'So close, '+name+'!':
+    mode==='cup'?medals[rank]+' · '+performance:mode==='step'?'One step. Then another.':g.record9&&g.previousDistance23?'New best · '+performance:performance+' with '+name;
+  title.textContent=lead;
+  const copy=make('div','verdict24','<small>'+course+'</small>');copy.append(title);
+  const clearing=g.clears20||0;
+  const positive=[clean&&clearing&&practice?'You cleared every bale.':clearing?'You cleared '+clearing+(clearing===1?' obstacle.':' obstacles.'):g.arcs9?'You caught a whole coin arc.':'You followed the paw prints.',
+   g.record9&&g.best17?'Blaze beat the clock!':clean?'A clean dash from start to finish.':(g.high7||0)+' pickups in your best streak.',
+   g.pads?g.pads+(g.pads===1?' lily pad bounce!':' lily pad bounces!'):g.catches24?g.catches24+' tongue catches!':'You picked up '+g.coins+' paw coins.',
+   g.guards24?'Your shell blocked '+g.guards24+(g.guards24===1?' hit.':' hits.'):clean?'Steady all the way.':'Every step counts.'][runner];
+  copy.append(make('span','good24',positive));page.append(portrait,copy);
+  if(rank){page.dataset.tier=String(rank);const badge=make('span','medallion24',svg('cup'));badge.setAttribute('aria-hidden','true');page.append(badge)}
+  body.append(page);
+  const tip=panel.querySelector('#recap13')||panel.querySelector('.finish17 p')||panel.querySelector('.v6Summary + p');
+  const goal=goalCard07(rank,practice,tip);
+  if(goal){body.append(goal);tip?.remove()}
+  else if(tip){tip.id='nextTip24';body.append(tip)}
+  const result=data().lastRun24;
+  const earnings=make('div','purse24');
+  earnings.innerHTML=[['Trail coins',result.coins],['Bonus','+'+result.bonus],['Purse',wallet()]].map(([label,val],i)=>
+    '<div><strong>'+(i===2?'<img alt="" src="coin.webp">':'')+val+'</strong><small>'+label+'</small></div>').join('');
+  body.append(earnings);
+  if(g.coins>result.coins)body.append(make('small','partial24','You kept '+result.coins+' of '+g.coins+' coins from the stretches you cleared.'));
+  if(caption13.parentNode===panel&&!caption13.hidden)body.append(caption13);
+  if(trial&&rank&&!runKind6&&!data().welcome19?.length)body.append(challengePathAlpha());
+  for(const id of ['reward7','next19'])if($(id))body.append($(id));
+  const stats=make('details','stats24','<summary>'+g.score+' points · '+g.hits+(g.hits===1?' hit':' hits')+' · Run details</summary>');
+  if(trial)stats.append(make('p','',g.pads?g.pads+' pad bounces · '+g.pondClears20+' bales cleared':trials[mission][1]));
+  if(mode==='cup'){
+   const finish=panel.querySelector('.finish17');
+   if(finish){summary?.remove();stats.append(finish)}
+  }
+  if(runKind6==='daily'&&summary?.nextElementSibling)stats.append(summary.nextElementSibling);
+  stats.append(make('p','',(g.arcs9||0)+' full arcs · '+(g.perfect9||0)+' precision jumps · '+g.high7+' best streak'));
+  for(const prize of panel.querySelectorAll('details.extras20'))if(prize.querySelector('.earned,.prize'))body.append(prize);
+  body.append(stats);
+  if(!reduced)portrait.animate?.([{transform:'translateY(6px) rotate(-5deg)'},{transform:'translateY(-5px) rotate(3deg)',offset:.5},{transform:'none'}],{duration:430,easing:'ease-out'})
+ }
+ if(phoneTiming06)body.append(make('details','phoneTiming06',phoneTiming06.report()));
+ panel.replaceChildren(body,choices);body.scrollTop=0;
+ const primary=choices.querySelector('.primary');primary?.focus({preventScroll:true})
+}
+
+const ambient=new Audio();ambient.loop=true;
+let ambientKey='',unlocked=false;
+let proximity8=1;function syncAudio(){
+ let zone=state==='home'?zones[focus]?.[2]:g?.zone;
+ // Follow the actual scene, including shortcuts. Keep the final hill quiet
+ // for the ribbon, cheers and guide instead of playing the duck crossing.
+ const key=zone===6?'ducks':zone===7?'pig':[2,9].includes(zone)?'water':[1,4,5,8,10,11].includes(zone)?'leaves':'yard';
+ if(document.hidden||reading||state==='paused'||window.pauseMenu23)dismissCue13();
+ else if(muted||!guideGain13())prompts.pause();else prompts.volume=guideGain13();
+ if(!unlocked||document.hidden||muted||reading||!['home','run'].includes(state)||!data().amb){ambient.pause();return}
+ if(key!==ambientKey){ambientKey=key;ambient.src='sounds/'+key+'.mp3'}
+ const level=state==='home' ? proximity8 : zone===5 ? .42 : zone===10 ? .6 : 1;
+ ambient.volume=data().amb*(activeCue13&&!prompts.paused?.00055:.0025)*level;if(ambient.paused)ambient.play().catch(()=>{})
+}
+for(const ev of ['pointerdown','keydown'])addEventListener(ev,()=>{unlocked=true;syncAudio();if(state==='home'&&!window.cover21?.started)say(extra6.runs?2:70,true)},{once:true,capture:true});
+document.addEventListener('visibilitychange',()=>{if(window.farmRestoring11)return;if(document.hidden){saveBookmark23();persist6();narr.pause();if($('play7'))status7();$('movie7')?.pause()}syncAudio()});
+// Never leave a bark running under page narration or an interrupted session.
+function quietBarks20(){window.cover21?.silenceBark?.();for(const clip of barks)if(!clip.paused)clip.pause()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)quietBarks20()});
+const originalPause17=pause,originalSound17=soundState;
+pause=function(){originalPause17();quietBarks20();syncAudio()};
+soundState=function(){originalSound17();if((muted||!p.fx)&&typeof quietBarks20==='function')quietBarks20();syncAudio()};
+$('hold').onclick=pause;
+let nextAmbient11=0;
+const oldTitle=titleMusic;titleMusic=function(){if(!reading)oldTitle()};
+const barks=['5.41','6.20','7.11','3.55'].map(file=>{const clip=new Audio();clip.preload='none';clip.src='sounds/'+file+'.mp3';return clip});let barkTime=-1e4,which=0;
+function bark(double=false){if(!unlocked||muted||!p.fx||reading||document.hidden||performance.now()-barkTime<(double?900:2150))return;barkTime=performance.now();let a=barks[double?3:which++%3];a.volume=p.fx*.006;a.currentTime=0;a.play().catch(()=>{})}
+const sample6=sample;sample=function(i,r){if(i===0)bark(r===1.05);else sample6(i,r)};
+let noise;
+function prepareNoise06(){
+ if(!ac||muted||!p.fx||ac.state!=='running')return false;
+ if(!noise){noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);let ch=noise.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=Math.random()*2-1}
+ return true
+}
+function rustle(duration,level,frequency,offset){
+ if(!prepareNoise06())return;
+ let a=ac.createBufferSource(),f=ac.createBiquadFilter(),gain=ac.createGain(),t=ac.currentTime;a.buffer=noise;f.type='bandpass';f.frequency.value=frequency;gain.gain.setValueAtTime(level*p.fx/100,t);gain.gain.exponentialRampToValueAtTime(.0001,t+duration);a.connect(f).connect(gain).connect(ac.destination);a.start(t,offset??Math.random()*.3,duration)
+}
+function paper(){rustle(.38,.13,2000);effect(470,620,.1,.02)}
+const voice6=voice;voice=function(e,i=cast.indexOf(g?.runner||profile.runner),sample06){
+ if(e==='coin'&&g){
+   if(g.time-(g.lastCoin20??-1)<.085&&![4,9,19,29,49].includes(g.chain))return;
+   g.lastCoin20=g.time
+ }
+ voice6(e,i,sample06?.pitch);if(e==='foot'||e==='land'){let z=state==='home'?zones[focus][2]:g?.zone??0,v=e==='land'?.08:.026;
+  if(!sample06||sample06.offset!=null)rustle(z===4?.18:.07,v,[2,6,7].includes(z)?700:z===4?4000:1450,sample06?.offset);
+  if(z===6||z===8)effect(210,113,.07,v);if(i===1)effect(330,180,.06,v*.6,'sine',.06)}
+ if(e==='land'&&i===3)effect(118,55,.14,.049,'triangle');
+ if(e==='land'&&i===2)effect(185,410,.085,.036);
+ if(e==='hit'&&g)rustle(.19,.14,({hay:3400,log:2700,pool:760,crate:1150})[g.obstacle9]||1450);
+ if(e==='power')rustle(.55,.1,650);if(e==='coin'&&g?.chain===9&&i===0)bark()
+};
+const streak6=streak;streak=function(o){streak6(o);if(g.chain%50===0&&g.runner==='Frog')bark(true);if(!reduced&&$('paws').animate&&performance.now()-(g.coinPulse13||0)>140){g.coinPulse13=performance.now();$('paws').animate([{transform:'scale(1)'},{transform:'scale(1.075)'},{transform:'scale(1)'}],{duration:190,easing:'ease-out'})}g.high7=Math.max(g.chain,g.high7||0);};
+const events6=events;events=function(o,x){let live=!o.dead;let stop=events6(o,x);
+ if(live&&o.dead){if(o.kind==='pile'){rustle(.55,.34,3500);if(!reduced)for(let i=0;i<[15,20,11,7][idx()];i++)g.leaves7.push([g.time,rand(-130,210),rand(130,420),i])}
+ else if(o.kind==='puddle'||o.kind==='pad'){rustle(.26,.22,930);effect(240,620,.11,.06)}
+ else if(o.kind==='baby')effect(780,1370,.12,.046)}
+ return stop
+};
+// Page audio and the film share the same timeline, including the dedications.
+const narr=new Audio();narr.preload='none';let sourcePage=-1;
+const shelf=make('section','read7');
+shelf.hidden=true;document.body.append(shelf);
+let current=0,flow=false,frame7=0,textMode=true,spread=false;addEventListener('resize',()=>{if(reading&&$('paper7'))showPage(current)});
+// Watching the film never writes the page cursor or counts pages as read.
+function saveBookmark23(){
+ if(!reading||!$('paper7')||sourcePage!==current)return;
+ const d=data(),t=narr.currentTime;
+ d.pageSeconds23=Number.isFinite(t)&&t>0&&!narr.ended&&t<narr.duration-.25?Math.floor(t*10)/10:0;
+ queue6()
+}
+// Millisecond offsets into Joshua's recording, shared with the film captions.
+const dedication23=[
+ [
+  0,
+  "A Dog Named Frog, by Joshua Allen Lanham."
+ ],
+ [
+  4990,
+  "To my niece Livia,"
+ ],
+ [
+  6670,
+  "Always remember, you can do anything you put your mind to,"
+ ],
+ [
+  10120,
+  "no matter what life throws your way."
+ ],
+ [
+  12520,
+  "We cannot wait to finally meet you."
+ ],
+ [
+  15190,
+  "To my fiancée Brooke,"
+ ],
+ [
+  17470,
+  "Thank you for standing by my side in all life’s endeavors."
+ ],
+ [
+  21160,
+  "Without your love, encouragement, and input,"
+ ],
+ [
+  24240,
+  "this story would still only be a draft in the notes section of my phone."
+ ],
+ [
+  29110,
+  "To our baby dog in real life, Sirius."
+ ],
+ [
+  32180,
+  "Sirius wanted to make sure I use this opportunity"
+ ],
+ [
+  34910,
+  "to acknowledge that his likeness served as the inspiration"
+ ],
+ [
+  37800,
+  "for this book’s protagonist, Frog."
+ ],
+ [
+  41250,
+  "Your mom and I love you, buddy."
+ ]
+];
+function pageText23(){
+ const el=$('caption7');if(!el||!reading)return;
+ const ms=sourcePage===0?narr.currentTime*1000:0;
+ const words=current?cues7[current][2]:dedication23.findLast(line=>line[0]<=ms)?.[1]||dedication23[0][1];
+ if(el.textContent!==words){el.textContent=words;el.scrollTop=0}
+}
+narr.addEventListener('timeupdate',pageText23);
+narr.addEventListener('seeked',pageText23);
+function lastPage(){return Math.min(pages(),34)}
+function closeBook(){$('app').inert=false;narr.pause();cancelAnimationFrame(frame7);$('movie7')?.pause();shelf.replaceChildren();shelf.hidden=true;reading=false;home()}
+function showPage(n){
+ current=clamp(Number.isInteger(n)?n:0,0,lastPage());let d=data();
+ const changed=d.page!==current;
+ if(changed){d.pageSeconds23=0;d.page=current}
+ d.read=Math.max(d.read,Math.min(current,34));
+ if(changed)queue6();
+ const note=current>4;
+ if(note){narr.pause();sourcePage=-1;flow=false;$('flow7').textContent='Read on'}
+ for(const id of ['play7','repeat7','flow7','big7','spread7','readProgress14']){
+  const control=$(id);if(control)control.hidden=note
+ }
+ shelf.classList.toggle('noteAlpha',note);
+ let a=current>0&&!note&&spread&&innerWidth>innerHeight?current-(current%2===0?1:0):current;
+ let pg=i=>'<img class="'+(current===i?'current':'')+'" alt="'+(i===0?'Front cover':i>4?'Farm Note '+(i-4):'Page '+i)+'" src="'+pic(i)+'">';
+ $('paper7').innerHTML=pg(a)+(a>0&&a<4&&spread&&innerWidth>innerHeight&&a<lastPage()?pg(a+1):'');
+ for(const img of $('paper7').querySelectorAll('img'))img.onerror=()=>{
+  const retry=make('button','','Reload illustration');retry.onclick=e=>{e.stopPropagation();showPage(current)};img.replaceWith(retry)
+ };
+ if(!reduced&&changed)$('paper7').animate?.([{opacity:.35,transform:'translateX(8px)'},{opacity:1,transform:'none'}],{duration:210,easing:'ease-out'});
+ pageText23();
+ $('caption7').hidden=!note&&!textMode;
+ $('num7').textContent=note?'Farm Note '+(current-4)+' / 30':current?'Page '+current+' / 34':'Front cover';
+ $('prev7').disabled=!current;$('next7').disabled=current>=lastPage();$('goto7').value=current;
+}
+function status7(){
+ const off=muted||data().narr===0;
+ $('play7').textContent=off?'Unmute':narr.paused?'Listen':'Pause';
+ $('play7').setAttribute('aria-label',off?'Unmute and listen to this page':narr.paused?'Listen to this page':'Pause narration');
+ $('repeat7').disabled=$('flow7').disabled=off
+}
+function speak(restart){
+ if(current>4)return;
+ if(muted||!data().narr){status7();return}
+ if(sourcePage!==current||narr.error){
+  sourcePage=current;narr.src='story/'+current+'.mp3';
+  const offset=data().pageSeconds23;
+  if(!restart&&Number.isFinite(offset)&&offset>0&&offset<cues7[current][1]-cues7[current][0])narr.currentTime=offset
+ }
+ if(restart||narr.ended)narr.currentTime=0;
+ narr.muted=muted;narr.volume=data().narr/100;
+ narr.play().then(()=>{if($('play7'))status7()}).catch(e=>{if($('play7')&&e.name!=='AbortError')$('play7').textContent='Retry audio'})
+}
+function enterBook23(){
+ dismissCue13();reading=true;quietBarks20();$('app').inert=true;state='reading';music.pause();ambient.pause();$('author').pause();$('modal').hidden=true;$('title').hidden=true;shelf.hidden=false
+}
+function reader(n=data().page){
+ enterBook23();
+ shelf.innerHTML='<header><button id="leave7">‹ Farm</button><b id="num7"></b><select aria-label="Go to page" id="goto7">'+Array.from({length:lastPage()+1},(_,i)=>'<option value="'+i+'">'+(i>4?'Farm Note '+(i-4):i?'Page '+i:'Cover')+'</option>').join('')+'</select><button id="big7" aria-label="Toggle page captions">CC</button><button id="spread7">Spread</button></header><div id="paper7"></div><p id="caption7"></p><footer><button id="prev7" aria-label="Previous page">‹</button><button id="play7">Listen</button><button id="repeat7">Replay</button><button id="flow7">Read on</button><button id="next7" aria-label="Next page">›</button></footer>';
+ flow=false;sourcePage=-1;textMode=data().captions13!==false;showPage(n);status7();$('leave7').onclick=closeBook;
+ function turn(i){narr.pause();sourcePage=-1;paper();showPage(i);status7();if(flow)speak(true)}
+ $('prev7').onclick=()=>turn(current-1);$('next7').onclick=()=>turn(current+1);$('goto7').onchange=e=>turn(+e.target.value);
+ $('big7').setAttribute('aria-pressed',textMode);$('big7').onclick=()=>{textMode=!textMode;$('big7').setAttribute('aria-pressed',textMode);showPage(current)};
+ $('spread7').onclick=()=>{spread=!spread;showPage(current);$('spread7').setAttribute('aria-pressed',spread)};
+ $('play7').onclick=()=>{
+  if(muted)mute();
+  if(!data().narr){data().narr=95;queue6()}
+  if(narr.paused)speak(false);else{narr.pause();saveBookmark23();status7()}
+ };
+ $('repeat7').onclick=()=>speak(true);$('flow7').onclick=()=>{flow=!flow;$('flow7').textContent=flow?'Auto ✓':'Read on';if(flow)speak(false)};
+ narr.onended=()=>{if(!reading||!$('play7')||sourcePage!==current||!narr.ended)return;data().pageSeconds23=0;queue6();if(flow&&current<4&&current<lastPage()){showPage(current+1);speak(true)}else{flow=false;$('flow7').textContent='Read on';status7()}};$('play7').focus()
+}
+async function download24(button,label,files,open,bytes){
+ if(button.disabled)return;
+ button.disabled=true;button.textContent='Checking files…';
+ try{
+  const cache=await open(),missing=[];
+  const valid=(r,f)=>{
+   if(!r||r.status!==200||r.redirected||/no-store|no-cache|must-revalidate/i.test(r.headers.get('cache-control')||''))return false;
+   const type=(r.headers.get('content-type')||'').toLowerCase();
+   return type.startsWith(f.endsWith('.webp')?'image/':f.endsWith('.mp3')?'audio/':f.endsWith('.mp4')?'video/':'text/vtt')
+  };
+  // Read the cache first. A fully downloaded collection needs no free space.
+  for(const [i,f] of files.entries())if(!valid(await cache.match(f),f))missing.push(i);
+  if(bytes&&missing.length&&navigator.storage?.estimate){
+   const need=missing.reduce((sum,i)=>sum+bytes[i],0);
+   let available;
+   try{const {quota,usage}=await navigator.storage.estimate();available=quota-usage}catch{}
+   if(Number.isFinite(available)&&available<need){
+    button.disabled=false;button.textContent='Free '+Math.ceil((need-available)/1048576)+' MB and retry';return
+   }
+  }
+  for(const [n,i] of missing.entries()){
+   const f=files[i];button.textContent='Saving '+(n+1)+' / '+missing.length;
+   const r=await fetch(artPathRC(f),{credentials:'same-origin',redirect:'error',signal:globalThis.AbortSignal?.timeout?.(45000)});
+   if(!valid(r,f))throw Error('Invalid download');
+   // The active worker may already have cached the response.
+   if(!valid(await cache.match(f),f))await cache.put(f,r);
+   if(!valid(await cache.match(f),f))throw Error('Download not retained')
+  }
+  button.textContent=label+' saved on this device'
+ }catch{
+  button.textContent='Retry download';button.disabled=false;
+  button.title='Check your connection and device storage. Saved files can be reused.'
+ }
+}
+function mediaWorkerRC(){
+ // Some embedded browsers expose these properties but throw on access.
+ try{return !window.onlineOnlyRC&&window.caches&&navigator.serviceWorker?.controller}catch{return null}
+}
+function showDownloads24(){
+ const el=$('downloads24'),worker=mediaWorkerRC();
+ if(!el)return;
+ if(!worker){el.textContent='Pages and outfits load online. You can still save a farm backup.';return}
+ if(typeof MessageChannel==='undefined')return;
+ const channel=new MessageChannel(),port=channel.port1;
+ const timeout=setTimeout(()=>port.close(),2500);
+ port.onmessage=e=>{
+  clearTimeout(timeout);port.close();
+  const {core,book,looks}=e.data;
+  el.textContent='Files on this device · Game '+core+' · Preview '+book+' · Wardrobe '+looks
+ };
+ try{worker.postMessage('farm-files-24',[channel.port2])}catch{port.close()}
+}
+function library(){
+ const n=pages(),d=data(),pos=clamp(d.page,0,n);
+ const title=i=>i>4?'Farm Note '+(i-4):i?'Page '+i:'Open book';
+ page('Storybook Shed','<div class="volume7" style="--stack19:'+Math.ceil(n/4)+'px"><img src="'+pic(pos)+'" alt="Bookmark"><div><b>A Dog Named Frog · Preview</b><p>Four pages read by Joshua A. Lanham, then 30 illustrated Farm Notes.</p><p>'+n+' of 34 pages · '+lifetime()+' lifetime coins</p><progress aria-label="Pages earned" max="34" value="'+n+'"></progress><p>'+progress()+'</p></div></div><p class="note">Swipe to turn pages. Spending coins keeps your pages safe.</p>',[homeB,['gallery7','Art collection','wood',()=>book()],button('readBtn',pos?'Resume · '+title(pos):title(0),()=>reader(pos)),...(n>d.read?[button('new7',d.read>=4?title(d.read+1):'Read page '+(d.read+1),()=>reader(d.read+1))]:[])])
+}
+// Articulated cutouts from the book. Coordinates are local pivots on each original plate.
+const pieces=['frog','blaze'].map((name,i)=>Array.from({length:i?5:8},(_,k)=>image('parts/'+name+(k||'-clean')+'.webp')));
+const pivots=[[[56,104],[141,71],[245,103],[111,211],[205,212],[55,139],[86,178]],[[203,84],[49,146],[161,198],[225,202]]];
+// The same fitted overlay is used in the store, runner selection and on the trail.
+function outfit(c,k,w,h,item,phase=0,t=0){
+ if(!item||item.character!==k)return;
+ const pose=k===2?Math.max(0,Math.min(2,phase|0)):0;
+ const im=image('wardrobe16/'+item.id+'-'+pose+'.webp');
+ if(!im.complete||!im.naturalWidth)return;
+ const shellY=k===3?[0,-3,-6,-3,0,-2,-4,-2][t&7]*h/240:0;
+ c.drawImage(im,-w/2,-h+shellY,w,h)
+}
+// Isolated running study. Keys are fractions of 153 units of travel.
+// Elevation and pitch belong to the loaded pair, shared with the fitting room.
+const gaitKeys=[
+ // distance, height, pitch
+ [0,-12,-.175],[.07,-16,-.202],[.11,-17,-.21],[.15,-17.6,-.22],
+ [.22,-17,-.217],[.26,-15,-.19],[.35,-1,-.073],[.50,-.4,.018],
+ [.59,-3,.057],[.65,-2,.056],[.76,6,.019],[.86,5,-.065]
+];
+function gaitKey(a,p,col){
+ p-=Math.floor(p);
+ const n=a.length,i=a.findIndex((r,i)=>i+1===n||a[i+1][0]>p);
+ const l=a[(i+n-1)%n],q=a[i],r=a[(i+1)%n],s=a[(i+2)%n];
+ const x=q[0],y=r[0]+(i===n-1?1:0),u=(p-x)/(y-x);
+ const m=(r[col]-l[col])*(y-x)/(y-l[0]+(i===0?1:0));
+ const v=(s[col]-q[col])*(y-x)/(s[0]+(i>=n-2?1:0)-x);
+ return q[col]+u*(m+u*(3*(r[col]-q[col])-2*m-v+u*(2*(q[col]-r[col])+m+v)))
+}
+function boundLift04(t){return gaitKey(gaitKeys,t/(2*Math.PI),1)}
+function gaitPitch(t){return gaitKey(gaitKeys,t/(2*Math.PI),2)}
+function gaitEase(x){x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)}
+// Time relative to each strike. Upper turn, hock/wrist bend, root x/y.
+// Turns are in plate space, root offsets in the original 298 by 323 plate.
+const hindKeys=[
+ [0,-.19,.06,2,18],[.07,.04,.19,0,24],[.14,.32,.20,-2,24],
+ [.22,.37,.24,1,18],[.34,.29,.39,0,10],[.48,.04,.63,0,5],
+ [.61,-.33,.58,0,-1],[.74,-.44,.26,-2,3],[.87,-.39,.10,0,8]
+];
+const foreKeys=[
+ [0,-.22,.06,4,0],[.07,.04,.00,0,0],[.14,.18,.08,5,-2],
+ [.25,.18,.21,6,-7],[.38,-.07,.30,10,-15],[.50,-.40,.22,16,-18],
+ [.62,-.55,.18,19,-16],[.76,-.57,.04,15,-10],[.87,-.47,-.06,9,-2]
+];
+// Wrist/hock cut, opaque sole centroid and bottom, strike, contact centre,
+// depth, and effective ground rate. The flecks advance at 1, the dirt at .76.
+const joints04=[
+ [120,249,153.508,321.25,.50,  7, 0],
+ [208,226,251.672,279.75,.61, 48,-12],
+ [34,180,29.299,220.75,.11,-60,-5],
+ [76,215,72.622,257.75,0,-32.5,-7]
+];
+function gaitLeg(j,t,x,y,air,pitch){
+ const rear=j>=6,far=j%2===1,[ax,ay,tx,ty,start,middle,depth]=joints04[j-4];
+ const d=t/(2*Math.PI)-start,u=d-Math.floor(d),p=u>.6?u-1:u;
+ const a=rear?hindKeys:foreKeys,flight=gaitEase(air/92);
+ const tilt=gaitPitch(t),lift=boundLift04(t);
+ const key=n=>gaitKey(a,u,n);
+ let turn=key(1)*(far?(rear?.38:1.10):1);
+ let fold=key(2)*(far?.63:1);
+ let ox=key(3)*(far?.54:1),oy=key(4)*(far?(rear?.14:.6):1);
+ // Fold the wrist beneath the chin before the forefoot reaches out.
+ // Let the far pair lead. The nearer hock then follows the hip forward.
+ if(j===5){
+  const pull=gaitEase((u-.16)/.22)*gaitEase((.84-u)/.29);
+  turn+=.11*pull;fold+=.23*pull;oy-=8*pull
+ }
+ if(j===4){
+  const tuck=gaitEase((u-.14)/.20)*gaitEase((.63-u)/.24);
+  const reach=gaitEase((u-.28)/.26)*gaitEase((.92-u)/.17);
+  turn-=.19*tuck-.028*reach;fold+=.46*tuck+.112*reach;
+  oy-=14*tuck;ox-=5*tuck
+ }
+ if(j===6){
+  const flex=gaitEase((u-.15)/.25)*gaitEase((.79-u)/.27);
+  const trail=gaitEase((u-.14)/.12)*gaitEase((.48-u)/.20);
+  turn+=.06*trail-.12*flex;fold+=.20*flex;ox+=5*flex-4*trail;
+  oy+=14*trail+4*flex+13*gaitEase((u-.41)/.19)*gaitEase((.87-u)/.18)
+ }
+ if(j===7){
+  const gather=gaitEase((u-.45)/.16)*gaitEase((.87-u)/.17);
+  ox+=8-7*gather;turn-=.04*gather;
+  oy+=2*Math.sin(Math.PI*u)**2-22*gaitEase((u-.13)/.14)*gaitEase((.49-u)/.24)
+ }
+ // Ease out of the FK swing into a prescribed sole path. Pitch compensation
+ // keeps a level contact edge. Each axial vector remains unit length.
+ const lock=gaitEase(1-Math.max(0,-p,p-.14)/(rear?.12:.15));
+ if(lock>0){
+  const sx=.969*137/298,sy=137/323,cs=Math.cos(tilt),sn=Math.sin(tilt);
+  const flat=Math.atan2(-sn*sx,cs*sy);
+  // Flex against the ground through the load without rolling the sole.
+  const load=gaitEase((p+.02)/.18);
+  const angle=flat+(rear?.015+.198*load:.103-.148*load),bend=2*(flat-angle);
+  const pointX=x+Math.cos(angle)*(ax-x)-Math.sin(angle)*(ay-y)+Math.cos(flat)*(tx-ax)-Math.sin(angle+bend)*(ty-ay);
+  const pointY=y+Math.sin(angle)*(ax-x)+Math.cos(angle)*(ay-y)+Math.sin(flat)*(tx-ax)+Math.cos(angle+bend)*(ty-ay);
+  const delta=p-.07,off=Math.max(0,Math.abs(delta)-.07);
+  const roll=off?Math.sign(delta)*(.07+.016*(1-Math.exp(-off/.016))):delta;
+  const worldX=middle-134.64*roll;
+  const worldY=depth+lift-.13*(delta/.07)**2-(rear?10:7)*gaitEase(off/.10);
+  ox+=lock*(149+(cs*worldX+sn*worldY)/sx-pointX-ox);
+  oy+=lock*(323+(-sn*worldX+cs*worldY)/sy-pointY-oy);
+  turn+=lock*(angle-turn);fold+=lock*(bend-fold)
+ }
+ // Trail on takeoff, tuck at the apex, then open the forepaws for the catch.
+ const float=1-gaitEase(Math.abs(pitch)/.78);
+ const reach=rear?(far?.13:.32)*pitch-.14*float:(far?-.22:-.12)+.25*pitch-.09*float;
+ const bend=rear?.13+(far?.16:.32)*float:.16+(far?.16:.33)*float;
+ return [turn+(reach-turn)*flight,fold+(bend-fold)*flight,ox*(1-flight),oy*(1-flight)-(rear?5:9)*float*flight]
+}
+// Local, soft contact occlusion. It follows only the supported toe and
+// decays before the swing. Leave the existing full shadow undisturbed.
+function toeShade(c,t){
+ for(const row of joints04){
+  const d=t/(2*Math.PI)-row[4]-.07,delta=d-Math.round(d);
+  const shade=.39*gaitEase((.123-Math.abs(delta))/.064);
+  if(!shade)continue;
+  c.save();c.translate(row[5]-134.64*delta,row[6]+1);c.scale(row[4]<.2?13:18,3.6);
+  const grad=c.createRadialGradient(0,0,.08,0,0,1);
+  grad.addColorStop(0,'rgba(73,32,10,'+shade+')');grad.addColorStop(1,'rgba(73,32,10,0)');
+  c.fillStyle=grad;c.fillRect(-1,-1,2,2);c.restore()
+ }
+}
+const landings=new WeakMap();
+function stride(c,k,w,h,t,air,item,airPitch=(g?.v||0)/740){
+ let layers=pieces[k],b=k===1,phase=Math.sin(t),am=b?[.075,.51,.132,-.144]:[.21,.083,-.108];
+ if(!layers.every(i=>i.naturalWidth)){c.drawImage(art[b?'blaze-run':'frog-run'],-w/2,-h,w,h)}
+ else{
+ c.save();c.translate(-w/2,-h);c.scale(w/(b?323:298),h/(b?298:323));
+ function part(j){
+  const [x,y]=pivots[k][j-1],im=layers[j];
+  const pitch=Math.max(-.66,Math.min(.85,airPitch));
+  c.save();
+  if(!b&&j>=4&&!reduced){
+   const [ankle,line]=joints04[j-4],scale=im.naturalHeight/323;
+   const [turn,fold,dx,dy]=gaitLeg(j,t,x,y,air,pitch),half=fold*.5;
+   c.translate(dx,dy);
+   c.translate(x,y);c.rotate(turn);c.translate(-x,-y);
+   // The two pieces meet along the same line, bisecting the bend.
+   // Both vertical axes keep their length. A tiny overlap seals the edge.
+   c.translate(ankle,line);
+   c.save();c.transform(Math.cos(half),Math.sin(half),0,1,0,0);
+   // The far foreleg plate shares pixels with the original muzzle.
+   // Keep the tongue in the head layer even as the shoulder swings out.
+   if(j===5){
+    // Use the matching uninterrupted fur inside the same foreleg for
+    // the underlap. It stays behind the chest throughout the swing.
+    // Extend the underlap up inside the chest at maximum reach. Match
+    // the curve of the original fur at the cut, clear of the tongue.
+    c.save();c.beginPath();c.moveTo(-22,0);
+    c.bezierCurveTo(-33,-10,-41,-28,-36,-45);
+    c.lineTo(-3,-45);c.quadraticCurveTo(15,-27,34,0);
+    c.lineTo(-14,2);c.closePath();c.clip();
+    c.drawImage(im,401,436,49,28,-45,-46,81,50);c.restore();
+    c.beginPath();c.moveTo(-18,2);c.quadraticCurveTo(-6,-6,18,-15);
+    c.lineTo(52,2);c.closePath();c.clip()
+   }
+   c.drawImage(im,0,0,im.naturalWidth,(line+1)*scale,-ankle,-line,298,line+1);
+   c.restore();
+   c.transform(Math.cos(half),Math.sin(half),-Math.sin(fold),Math.cos(fold),0,0);
+   if(j===5){
+    // Remove the last few pixels of the old tongue below the cut.
+    c.beginPath();c.moveTo(-23,-2);c.lineTo(-17,5);c.lineTo(-7,22);
+    c.lineTo(-10,110);c.lineTo(100,110);c.lineTo(100,-2);c.closePath();c.clip()
+   }
+   c.drawImage(im,0,(line-1)*scale,im.naturalWidth,(324-line)*scale,-ankle,-1,298,324-line)
+  }else{
+   // Blaze reaches back as the forefeet gather. Ears follow the bound.
+   const follow=b?(j<=2?Math.cos(t+.4):phase):
+    j===1?Math.cos(t+.16)+.14*Math.sin(2*t-.6):
+    j===2?Math.cos(t+.02)+.17*Math.sin(2*t):Math.sin(t-.24);
+   const swing=b?(air?pitch:j===2?Math.cos(t-.36):follow):follow+(pitch-follow)*gaitEase(air/92);
+   c.translate(x,y);c.rotate(reduced?0:am[j-1]*swing);
+   c.drawImage(im,-x,-y,b?323:298,b?298:323)
+  }
+  c.restore()
+ }
+ if(b){part(1);part(2);part(4);c.drawImage(layers[0],0,0,323,298);part(3)}
+ else{part(7);part(6);part(1);part(2);part(3);part(5);
+  // Round off the registration tabs under the chin and chest. Their
+  // squared edges used to be concealed by the fixed forelegs.
+  c.save();c.beginPath();c.moveTo(0,0);c.lineTo(298,0);c.lineTo(298,176);
+  c.lineTo(227,203);c.quadraticCurveTo(211,226,183,230);
+  c.lineTo(167,230);c.quadraticCurveTo(146,239,116,225);
+  c.lineTo(0,225);c.closePath();c.clip();c.drawImage(layers[0],0,0,298,323);c.restore();part(4)}
+ c.restore()
+ }
+ outfit(c,k,w,h,item,air?1:2,t)
+}
+// Apply hit opacity and power glow to the completed animal, once. Otherwise
+// the same pixel is dimmed or lit multiple times at overlapping joints.
+let actorBufferRC;
+window.run7=(w,h,t)=>{
+ const k=Math.max(0,cast.indexOf(g?.runner||profile.runner));
+ ctx.save();
+ if(!reduced){
+  if(g.wait&&idx()===1){ctx.translate(0,-3*Math.abs(Math.sin(g.wait*14)));t=g.wait*11}
+  // Keep Frog's supported sole registered even during effects and coast.
+  if(k!==0){
+   if(g.done&&earnedFinish23()){ctx.translate(0,-14*Math.abs(Math.sin(g.fall*7)));ctx.rotate(-.08)}
+   const compression=Math.max(0,1-((g.time-(g.land8??-1))/.14));
+   ctx.scale(1+.045*compression,1-.055*compression);
+   if(g.y>0)ctx.rotate(Math.min(.11,Math.max(-.13,-g.v*.00017))*Math.min(1,g.y/34));
+   if(g.shake)ctx.rotate(-g.shake*.42);
+   if(g.boost)ctx.rotate(.065)
+  }
+ }
+ const look=wear15(k);
+ if((ctx.globalAlpha<1||ctx.shadowBlur>0)&&ctx.canvas?.width){
+  const size=480;
+  if(!actorBufferRC){
+   actorBufferRC=ctx.canvas.ownerDocument?.createElement('canvas')||new ctx.canvas.constructor(size,size);
+   actorBufferRC.width=actorBufferRC.height=size
+  }
+  const c=actorBufferRC.getContext('2d');
+  c.clearRect(0,0,size,size);c.save();c.translate(240,384);c.scale(2,2);
+  stride(c,k,w,h,t,g.y,look);c.restore();
+  ctx.drawImage(actorBufferRC,-120,-192,240,240)
+ }else stride(ctx,k,w,h,t,g.y,look);
+ ctx.restore()
+};
+window.run7.shade=toeShade;
+// A short-lived pair of flecks peels from the toe during rear propulsion.
+// Distance drives their age, so a dash never outruns the trail. No RNG.
+window.run7.dust=(c,s,x,y)=>{
+ const d=window.run7.phase(s)-.204,u=(d-Math.floor(d))/.27;
+ if(u>=1)return;
+ c.save();c.fillStyle=s.zone===2||s.zone===6?'#c2f1ff':s.zone===7?'#b47843':s.zone===4?'#ffcf79':'#ffedbd';
+ for(let n=0;n<2;n++){
+  c.globalAlpha=(.75-.13*n)*(1-u)*(1-u);
+  c.beginPath();c.arc(x-68-6*n-(42+n*11)*u,y-6-(20+8*n)*u*(1-.52*u),3.8-1.4*n+3*u,0,7);c.fill()
+ }
+ c.restore()
+};
+window.run7.lift=boundLift04;
+window.run7.pitch=gaitPitch;
+// Preserve the race random stream even with Web Audio running. Choose
+// pitch and texture on the original distance beat, then play the prepared
+// step at the leading hind contact. A landing has its own forefoot sound.
+const footSamples06=new WeakMap();
+window.run7.foot=(s,old,crossed)=>{
+ let sample=footSamples06.get(s);
+ if(!sample){sample={pitch:1,offset:null};footSamples06.set(s,sample)}
+ if(crossed){
+  sample.pitch=rand(.985,1.015);
+  sample.offset=prepareNoise06()?Math.random()*.3:null
+ }
+ const beat=window.run7.phase(s)-.07;
+ if(Math.floor(beat)!==Math.floor(beat-(s.runCycle-old)))voice('foot',0,sample)
+};
+window.run7.plant=s=>landings.set(s,.50-s.runCycle);
+window.run7.phase=s=>{
+ const running=s.runCycle+(landings.get(s)||0);
+ if(s.y<=0||s.v>0)return running;
+ // Approach the receiving forepaw at ground level without changing the clock.
+ return .50
+};
+window.wear7=(w,h,n)=>{const k=Math.max(0,cast.indexOf(g?.runner||profile.runner));const frame=k===3&&!reduced?(g.y?1:Math.floor(g.runCycle*8)%8):0;outfit(ctx,k,w,h,wear15(k),n,frame)};
+let leaves=['parts/leaf1.webp','maple.webp','parts/leaf2.webp'].map(image);
+window.leaf7=(i,t)=>{let im=leaves[i%3],s=13+(i%5)*3;if(im.naturalWidth){ctx.translate(Math.sin(t*1.6+i)*22,0);ctx.scale(.37+.63*Math.abs(Math.cos(i+t*2)),1);ctx.drawImage(im,-s*.5,-s*.43,s,s*.86)}};
+// A little V of distant swallows, shared by the farm sky and open courses.
+// The two wings beat around a tiny body, followed by a longer glide.
+window.flockRC=(pen,cx,cy,span,t)=>{
+ pen.save();pen.fillStyle='#2e445c';pen.globalAlpha*=.66;
+ for(let i=0;i<3;i++){
+  const s=span*(1-.14*i),phase=t*2.2-i*.56;
+  const x=cx+i*span*2.65,y=cy+span*(i===1?1.2:i===2?-1.36:0)+s*.62*Math.sin(phase);
+  const lift=.3+.62*Math.sin(phase*5)*Math.max(0,Math.cos(phase*.63));
+  pen.beginPath();pen.moveTo(x-s,y-s*lift);
+  pen.quadraticCurveTo(x-s*.37,y-s*.49,x,y);
+  pen.quadraticCurveTo(x+s*.43,y-s*.49,x+s,y-s*lift);
+  pen.quadraticCurveTo(x+s*.36,y-s*.22,x,y+s*.32);
+  pen.quadraticCurveTo(x-s*.36,y-s*.22,x-s,y-s*lift);pen.fill()
+ }
+ pen.restore()
+};
+// Locations are measured on the original illustrations. Reusing the camera's
+// source crop keeps water rings in the pond, including in short landscape.
+const waterRC={
+ 2:[[.23,.952],[.40,.957]],6:[[.176,.807],[.34,.865],[.23,.93]],9:[[.226,.936],[.426,.944]]
+};
+window.paintAirRC=(zone,bg,cut,pan,w,h)=>{
+ if(reduced)return;
+ const t=g.time,depth=h*bg.naturalHeight/cut,anchors=waterRC[zone];
+ if(anchors){
+  ctx.save();const alpha=ctx.globalAlpha;
+  ctx.strokeStyle='#eeffff';ctx.lineWidth=1.7;
+  for(let i=0;i<anchors.length;i++){
+   const point=anchors[i],x=w*point[0]-pan,y=h-depth*(1-point[1]);
+   if(x< -36||x>W+36||y<8)continue;
+   const p=(t*.45+i*.39)%1,r=Math.min(36,w*.034)*(.25+.75*p);
+   ctx.globalAlpha=alpha*.8*Math.sin(p*Math.PI);
+   ctx.beginPath();ctx.ellipse(x,y,r,r*.17,0,.2,2.97);ctx.stroke();
+   ctx.beginPath();ctx.ellipse(x,y,r*.77,r*.126,0,3.38,6.1);ctx.stroke()
+  }
+  ctx.restore()
+ }
+ if(zone===0||zone===11||zone===2||zone===7){
+  const phase=(t*.073+zone*.22+.21)%1;
+  const x=w*(1.19-phase*1.53)-pan,span=Math.min(16,Math.max(9,w*.014));
+  const y=h-depth*(.61+.032*Math.sin(phase*5));
+  if(x> -7*span&&x<W+span&&y>0&&y+3*span<ground*.52)window.flockRC(ctx,x,y,span,t)
+ }
+};
+// Two depths of drifting leaves. Dim the nearest ones before they enter
+// the hazard corridor. Keep decorative motes small and well above pickups.
+window.weather7=(z,t)=>{
+ if(reduced)return;
+ const orchard=z===4||z===5,night=z===1||z===10,leafy=orchard||z===3||z===8||z===9||z===11;
+ if(!leafy&&!night)return;
+ const n=Math.min(20,Math.ceil(W/(orchard||night?58:156))),width=W+120;
+ const breeze=Math.sin(t*1.24)*26,alpha=ctx.globalAlpha;
+ ctx.save();
+ for(let i=0;i<n;i++){
+  const near=i%3===1;
+  const drift=z===10 ? 0 : g.scroll*(near ? .23 : .09);
+  const x=((i*337-drift)%width+width)%width-60;
+  if(night){
+   const y=ground*(.14+.35*((i*.618)%1))+(z===1?Math.sin(i+1.64*t)*17:0);
+   const intensity=.5+.5*Math.cos(t*(1.45+i%4*.16)+i*2.12);
+   ctx.fillStyle=z===1?'#fff9bc':'#f1fbff';
+   ctx.globalAlpha=alpha*(.28+.58*intensity);
+   ctx.beginPath();ctx.arc(x,y,near?2.5:1.6,0,7);ctx.fill();
+   if(z===1&&near){ctx.globalAlpha=alpha*.13*intensity;ctx.beginPath();ctx.arc(x,y,6.8,0,7);ctx.fill()}
+  }else{
+   const y=(i*113+t*(near?65:34))%(ground*.81)-40;
+   if(y< -22)continue;
+   const s=(near ? 1.14 : .66)*(orchard ? 1 : .8);
+   ctx.save();ctx.translate(x+breeze*s,y+9*Math.sin(i+t*1.5));ctx.scale(s,s);
+   ctx.globalAlpha=alpha*(near ? .78 : .51)*clamp((ground*.69-y)/78,0,1);
+   ctx.rotate(i+t*(near?2.14:1.42));window.leaf7(i,t);
+   ctx.restore()
+  }
+ }
+ ctx.restore()
+};
+window.spray7=()=>{if(reduced)return;g.leaves7=(g.leaves7||[]).filter(([time,dx,dy,i])=>{let t=g.time-time;if(t>.86)return false;ctx.save();ctx.translate(px+(dx-g.speed*.32)*t,Math.min(ground,ground-dy*t+420*t*t));ctx.rotate(i+9*t);ctx.globalAlpha=1-t/.86;window.leaf7(i,t);ctx.restore();return true})};
+const poses20=['Stand','Run','Jump','Land','Power','Recover','Celebrate'];
+// Keep the wardrobe and on-course joints in runner space. Only the complete
+// silhouette receives a landing, recoil or take-off transform.
+function model(c,k,item,t,action,stage=false){
+ c.clearRect(0,0,320,258);
+ const still=reduced||action===0;
+ const phase=still?0:t,beat=(1+Math.cos(phase))*.5,power=action===4;
+ const jump=action===2,land=action===3,recover=action===5,win=action===6;
+ const motion=action===1||power,cycle=phase*(power&&k===1?1.35:1);
+ const hop=jump?.58+.42*beat:win?.3+.7*beat:0;
+ const stepPhase=phase/(2*Math.PI)%1;
+ const pose=k!==2?0:jump?(Math.sin(phase)<0?1:0):win?(hop>.65?0:2):power?1:motion&&!still?(stepPhase<.39?0:stepPhase<.8?1:2):2;
+ if(item){
+  const overlay=image('wardrobe16/'+item.id+'-'+pose+'.webp');
+  if(!overlay.complete||!overlay.naturalWidth){
+   const sheet=image('wardrobe16/sheet-'+k+'.webp'),n=item.index;
+   if(sheet.complete&&sheet.naturalWidth)c.drawImage(sheet,n%6*240,Math.floor(n/6)*200,240,200,20,8,280,233);
+   return false
+  }
+ }
+ const lift=hop*(k===3?12:23)+(motion&&!still?(k===2?(pose===2?0:13):k===3?0:k===0?boundLift04(cycle)*205/137:5*Math.max(0,Math.sin(cycle))):0);
+ const press=(land?[.11,.13,.18,.075][k]:recover?.08:power&&k===3?.045:0)*(.36+.64*beat);
+ if(stage){
+  c.save();c.translate(160,235);c.scale(1-lift*.009,1-lift*.015);
+  c.fillStyle='#73502c30';c.beginPath();c.ellipse(0,0,[84,91,94,116][k],9,0,0,2*Math.PI);c.fill();
+  c.fillStyle='#54391c25';c.beginPath();c.ellipse(0,0,67,5,0,0,2*Math.PI);c.fill();
+  c.restore()
+ }
+ c.save();c.translate(160,235-lift);
+ c.scale(1+press*.33,1-press);
+ if(!k&&motion&&!still)c.rotate(gaitPitch(cycle));
+ if(recover)c.rotate(-.09*beat);
+ else if(win)c.rotate(k===3?-.025:-.052*beat);
+ else if(jump)c.rotate(.044*Math.sin(phase));
+ else if(power&&k<2)c.transform(1,0,-.048,1,0,0);
+ if(stage&&power){
+  c.save();c.strokeStyle='#ab6523';c.lineCap='round';c.lineWidth=3;
+  if(k===3){c.beginPath();c.ellipse(0,-98,151,112,0,0,Math.PI*2);c.stroke()}
+  if(k<=1)for(let i=0;i<3;i++){
+   c.beginPath();c.moveTo(-144,-74-i*18);c.lineTo(-115+(i%2)*11,-74-i*18);c.stroke()
+  }
+  if(k===2){c.strokeStyle='#c34261';c.lineWidth=6;c.beginPath();c.moveTo(101,-94);c.quadraticCurveTo(124,-106,144,-117-10*beat);c.stroke()}
+  c.restore()
+ }
+ if(k<2){
+  const w=k?218:199,h=k?200:205;
+  if(!action){c.drawImage(art[k?'blaze-run':'frog-run'],-w/2,-h,w,h);outfit(c,k,w,h,item)}
+  else stride(c,k,w,h,cycle,hop*45,item,.8*Math.cos(phase))
+ }else if(k===2){
+  const w=[209,264,219][pose],h=[200,177,177][pose];
+  c.drawImage([art.spring,art.glide,art.perch][pose],-w/2,-h,w,h);outfit(c,k,w,h,item,pose)
+ }else{
+  const f=jump?1:motion?Math.floor(stepPhase*8):0;
+  c.drawImage(art.stride,f%4*360,(f>>2)*240+2,360,238,-147,-196*238/240,294,196*238/240);outfit(c,k,294,196,item,0,f)
+ }
+ c.restore();return true
+}
+const oldRunners=runners;runners=function(i=idx()){
+ oldRunners(i);
+ const item=wear15(i),hero=make('div','runnerLook15','<img src="'+(item?artPathRC('wardrobe16/'+item.id+'-thumb.webp'):avatar(cast[i]))+'" alt=""><div><small>'+cast[i]+'</small><b>'+(item?item.name:'Classic look')+'</b></div>');
+ $('panel').querySelector('.stable')?.before(hero);
+ const b=make('button','dress7','Wardrobe');b.className='wood';b.onclick=()=>{click();shop(wear15(i)?.id||wardrobe15.forCharacter(i)[0].id)};
+ $('panel').querySelector('.choices').append(b);
+};
+const wardrobe15=window.FarmWardrobe15;
+function earned15(item,pp=p,vv=v,dd=data()){
+ if(item.level!==4)return false;
+ const k=item.character,master=(pp.master>>(3*k)&7)===7;
+ if(item.earn==='mastery')return master;
+ if(item.earn==='medals')return vv.medals.filter(Boolean).length===20;
+ if(item.earn==='story')return dd.old>=34||((dd.intro||pp.coins+dd.bonus>=15)&&pp.coins+dd.bonus>=levels.at(-1));
+ return item.earn==='trails'&&master&&count(vv.secrets)===6
+}
+function wear15(k){return wardrobe15.byId[data().ward15.wear[k]]||null}
+function owned15(item){return item.level===4?earned15(item):data().ward15.owned.includes(item.id)}
+function next15(){
+ const list=wardrobe15.forCharacter(idx()),balance=wallet(),d=data().ward15;
+ return list.find(o=>o.level<4&&!d.owned.includes(o.id)&&o.price<=balance)||null
+}
+let shopChar15=0,shopFilter15='All',shopTier15='All',shopAction15=1,shopSelected15='',shopUndo15=null,shopConfirm15='',preview15=0,view20=null;
+function earnLabel15(item){
+ return ({mastery:'Earn all 3 mastery ribbons with this runner.',
+  medals:'Earn a medal in all 20 challenges.',story:'Unlock all 34 pages in the Storybook Shed.',
+  trails:'Find all 6 secret trails and earn this runner’s 3 mastery ribbons.'})[item.earn]||''
+}
+function sheetStyle15(item){
+ const n=Number(item.id.slice(-2))-1;
+ return 'background-image:url('+artPathRC('wardrobe16/sheet-'+item.character+'.webp')+');background-position:'+(n%6*20)+'% '+(Math.floor(n/6)*20)+'%'
+}
+async function cacheWardrobe15(k,button){
+ if(!mediaWorkerRC()){button.disabled=true;button.textContent='Online play only';return}
+ const files=wardrobe15.forCharacter(k).flatMap(o=>Array.from({length:k===2?3:1},(_,p)=>'wardrobe16/'+o.id+'-'+p+'.webp'));
+ await download24(button,'Wardrobe',files,()=>caches.open('frog-dash-alpha-01'))
+}
+function shop(itemId=null,filter=null,note='',classic=false){
+ const cat=wardrobe15,wasOpen=!!$('shop15')&&!$('modal').hidden;
+ if(!wasOpen){
+  shopChar15=idx();shopFilter15='All';shopTier15='All';shopAction15=1;shopUndo15=null;shopConfirm15='';
+  shopSelected15=wear15(shopChar15)?.id||cat.forCharacter(shopChar15)[0].id
+ }
+ if(itemId&&cat.byId[itemId]){shopChar15=cat.byId[itemId].character;shopSelected15=itemId}
+ if(filter)shopFilter15=filter;
+ data().lastShop19=shopChar15;queue6();const d=data().ward15,k=shopChar15,open=available(k),balance=wallet(),all=cat.forCharacter(k);
+ const matches=o=>{
+  if(shopTier15!=='All'&&o.tier!==shopTier15)return false;
+  if(shopFilter15==='Owned')return owned15(o);
+  if(shopFilter15==='Affordable')return o.level<4&&!owned15(o)&&o.price<=balance;
+  if(shopFilter15==='Saved')return d.wish.includes(o.id);
+  if(shopFilter15==='Rewards')return o.level===4;
+  return true
+ };
+ const visible=all.filter(matches);
+ if(visible.length&&!visible.some(o=>o.id===shopSelected15))shopSelected15=visible[0].id;
+ const item=cat.byId[shopSelected15]||all[0],has=owned15(item),on=d.wear[k]===item.id,wished=d.wish.includes(item.id);
+ const noMatch=!visible.length;
+ const status=on?'Wearing':has?(item.level===4?'Earned':'Owned'):item.level===4?'Locked':item.price+' coins';
+ const action=noMatch?'Show all looks':!open?'View runner goals':on?'Remove look':has?'Wear look':item.level===4?'Earn to unlock':balance<item.price?'Need '+(item.price-balance)+' more coins':'Buy & wear · '+item.price;
+ const disabled=!noMatch&&open&&!on&&!has&&(item.level===4||balance<item.price);
+ const filters=['All','Owned','Affordable','Saved','Rewards'];
+ const titles=cast.map((name,i)=>'<button class="char15" id="char15-'+i+'" aria-pressed="'+(i===k)+'"><img src="'+avatar(name)+'" alt=""><span>'+name+'</span>'+(!available(i)?'<small>Locked</small>':'')+'</button>').join('');
+ const cards=visible.map(o=>{
+  const have=owned15(o),wear=d.wear[k]===o.id;
+  const s=wear?'✓ Wearing':have?(o.level===4?'Earned':'Owned'):o.level===4?'Locked reward':o.price+' coins';
+  return '<button class="look15" id="look15-'+o.id+'" aria-pressed="'+(item.id===o.id)+'"><span class="lookArt15" aria-hidden="true" style="'+sheetStyle15(o)+'"></span><b>'+o.name+'</b><small>'+s+'</small></button>'
+ }).join('');
+ page('LeBrooster’s General Store',
+ '<div id="shop15"><div class="characters15" role="group" aria-label="Preview a character">'+titles+'</div>'+
+ '<div class="wardLayout15"><section class="stage15" aria-label="Fitting room"><div class="stageArt15"><canvas id="fit15" width="640" height="516" role="img" aria-label="'+item.name+' on '+cast[k]+'"></canvas></div>'+
+ '<div class="switch20">'+(visible.length>1?'<button class="cycle16" id="prev16" aria-label="Previous look">‹</button>':'')+
+ '<div class="lookInfo15" aria-live="polite"><small>'+cast[k]+' · '+(noMatch?'No matches':(visible.indexOf(item)+1)+' of '+visible.length)+' · '+item.tier+' · '+status+'</small><h3>'+item.name+'</h3></div>'+
+ (visible.length>1?'<button class="cycle16" id="next16" aria-label="Next look">›</button>':'')+'</div>'+
+ '<div class="pose15"><select id="pose20" aria-label="Preview pose">'+poses20.map((n,i)=>'<option value="'+i+'" '+(i===shopAction15?'selected':'')+'>'+n+'</option>').join('')+'</select>'+
+ '<button id="compare20" class="quiet15" aria-pressed="'+classic+'">'+(classic?'Show outfit':'Show classic')+'</button></div>'+
+ (noMatch?'<p class="unlock20">No matching looks. Try another filter.</p>':item.level===4&&!has?'<p class="unlock20">'+earnLabel15(item)+'</p>':'')+
+ '<div class="stageActions15"><button id="act15" class="primary" '+(disabled?'disabled':'')+'>'+action+'</button>'+
+ '<button id="wish15" class="quiet15" aria-label="Save this look for later" aria-pressed="'+wished+'">'+(wished?'♥ Saved':'♡ Save')+'</button></div>'+
+ '<div id="confirm15" class="confirm15" role="alertdialog" aria-modal="true" aria-label="Confirm purchase" hidden><p><b>'+item.name+'</b><br>You have '+balance+' coins. Spend '+item.price+'?<br>You’ll have '+(balance-item.price)+' coins left.</p><button id="yes15" class="primary">Buy & wear</button><button id="no15" class="quiet15">Cancel</button></div>'+
+ '<div id="undoArea15"></div><div id="receipt20" role="status">'+note+'</div></section>'+
+ '<section class="catalog15"><div class="catalogHeader15"><strong>'+coin+balance+'</strong><span>'+all.filter(owned15).length+' / 12 owned</span></div>'+
+ '<div class="filters15" role="group" aria-label="Filter looks">'+filters.map((n,i)=>'<button id="filter15-'+i+'" aria-pressed="'+(n===shopFilter15)+'">'+n+'</button>').join('')+'</div>'+
+ '<label class="tier15">Collection <select id="tier15">'+['All',...cat.tiers].map(n=>'<option '+(n===shopTier15?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'+
+ '<div id="grid15" class="grid15" aria-label="Character looks">'+(cards||'<p class="empty15">No looks match these filters. <button id="reset15" class="quiet15">Show all</button></p>')+'</div>'+(mediaWorkerRC()?'<button id="offlineWard15" class="quiet15">Download this wardrobe</button>':'')+'</section></div>'+
+ '<p class="note">Spend coins and keep your pages.</p></div>',
+ [button('done15','Back to farm',home)]);
+ titleMusic();
+ if(!wasOpen)$('panel').scrollTop=0;
+ if(window.cover21){
+  const catalog=$('grid15').closest('.catalog15'),collapse=make('button','browse21','');
+  collapse.className='quiet15';catalog.before(collapse);
+  const paint=()=>{collapse.setAttribute('aria-expanded',String(!catalog.hidden));collapse.textContent=(catalog.hidden?'Browse '+cast[k]+' · '+visible.length+' looks':'Hide catalog')+' · '+balance+' coins'};
+  catalog.hidden=matchMedia('(max-width: 600px)').matches&&!window.catalog21;
+  collapse.onclick=()=>{catalog.hidden=!catalog.hidden;window.catalog21=!catalog.hidden;paint();if(!catalog.hidden)collapse.scrollIntoView({block:'start'})};paint()
+ }
+ const rerender=(message='',focusId='',reset=false,plain=false)=>{
+  const lastY=$('grid15')?.scrollTop||0,top=$('panel').scrollTop;
+  shop(null,null,message,plain);
+  const grid=$('grid15'),chosen=$('look15-'+shopSelected15);
+  if(grid)grid.scrollTop=reset?0:lastY;
+  if(chosen&&grid&&grid.scrollHeight>grid.clientHeight){
+   const pos=chosen.getBoundingClientRect(),view=grid.getBoundingClientRect();
+   if(pos.bottom>view.bottom)grid.scrollTop+=pos.bottom-view.bottom+4;
+   else if(pos.top<view.top)grid.scrollTop-=view.top-pos.top+4
+  }
+  $('panel').scrollTop=reset&&focusId.startsWith('char15-')?0:top;
+  if(focusId&&$(focusId))$(focusId).focus({preventScroll:true})
+ };
+ for(let i=0;i<4;i++)bind('char15-'+i,()=>{
+  shopChar15=i;shopSelected15=wear15(i)?.id||cat.forCharacter(i)[0].id;
+  shopFilter15='All';shopTier15='All';shopConfirm15='';rerender('','char15-'+i,true)
+ });
+ for(let i=0;i<filters.length;i++)bind('filter15-'+i,()=>{shopFilter15=filters[i];shopConfirm15='';rerender('','filter15-'+i,true)});
+ const download=$('offlineWard15');if(download)download.onclick=()=>cacheWardrobe15(k,download);
+ $('tier15').onchange=e=>{shopTier15=e.target.value;shopConfirm15='';rerender('','tier15',true)};
+ if($('reset15'))bind('reset15',()=>{shopFilter15=shopTier15='All';rerender('','filter15-0',true)});
+ if(visible.length>1)for(const [id,step] of [['prev16',-1],['next16',1]])bind(id,()=>{
+  shopSelected15=visible[(visible.indexOf(item)+step+visible.length)%visible.length].id;
+  shopConfirm15='';rerender('',id)
+ });
+ for(const o of visible)bind('look15-'+o.id,()=>{
+  shopSelected15=o.id;shopConfirm15='';
+  rerender('',innerWidth<=760?'pose20':'look15-'+o.id);
+  if(innerWidth<=760||innerHeight<=520)$('panel').scrollTop=0
+ });
+ $('pose20').onchange=e=>{shopAction15=Number(e.target.value);refreshPreview()};
+ bind('compare20',()=>{
+  classic=!classic;
+  $('compare20').textContent=classic?'Show outfit':'Show classic';
+  $('compare20').setAttribute('aria-pressed',String(classic));
+  refreshPreview()
+ });
+ // Keep receipts, clothing and the refundable purchase in one transaction.
+ // Snapshot before touching any arrays since a write can fail even after a
+ // successful preview, for example when another tab saves during confirmation.
+ function commitLook24(change){
+  const before=clone6(d),undo=shopUndo15;
+  if(farmStore23.current()){
+   change();
+   if(persist6())return true;
+   Object.assign(d,before);shopUndo15=undo;slots6[slot6]=snapshot6()
+  }
+  shopConfirm15='';
+  rerender('Nothing changed. Your coins and look are safe. '+farmStore23.message,'act15');
+  return false
+ }
+ bind('wish15',()=>{
+  if(!commitLook24(()=>{d.wish=d.wish.includes(item.id)?d.wish.filter(id=>id!==item.id):d.wish.concat(item.id)}))return;
+  rerender(d.wish.includes(item.id)?'Saved for later.':'Removed from saved looks.','wish15')
+ });
+ const equip=()=>{
+  if(!available(k))return;
+  const previous=d.wear[k],bought=!owned15(item);
+  if(bought&&(item.level===4||wallet()<item.price))return;
+  shopConfirm15='';
+  if(!commitLook24(()=>{
+   if(bought){
+    d.owned.push(item.id);shopUndo15={slot:slot6,id:item.id,character:k,previous}
+   }
+   d.wear[k]=previous===item.id?null:item.id
+  }))return;
+  if(d.wear[k]){
+   for(let pose=0;pose<(k===2?3:1);pose++)image('wardrobe16/'+item.id+'-'+pose+'.webp');
+   if(bought){effect(720,930,.09,.045);effect(1120,1560,.15,.028,'sine',.08);pulse(12)}
+   else paper()
+  }
+  if(bought&&shopFilter15==='Affordable')shopFilter15='All';
+  rerender(bought?'Purchased and equipped · '+wallet()+' coins left':d.wear[k]?'Look equipped.':'Classic look restored.','act15',false,!d.wear[k])
+ };
+ bind('act15',()=>{
+  if(noMatch){shopFilter15=shopTier15='All';rerender('','act15',true);return}
+  if(!open){runners(k);return}
+  if(!has&&item.level<4&&wallet()>=item.price){
+   if(classic){classic=false;$('compare20').textContent='Show classic';$('compare20').setAttribute('aria-pressed','false');refreshPreview()}
+   shopConfirm15=item.id;$('confirm15').hidden=false;$('act15').disabled=true;
+   $('shop15').querySelectorAll('.characters15,.catalog15,.switch20,.pose15,.stageActions15,#undoArea15').forEach(el=>el.inert=true);
+   $('yes15').focus();$('confirm15').scrollIntoView({block:'nearest'});return
+  }
+  if(has)equip()
+ });
+ const cancel=()=>{
+  shopConfirm15='';$('confirm15').hidden=true;$('act15').disabled=false;
+  $('shop15').querySelectorAll('[inert]').forEach(el=>el.inert=false);
+  $('act15').focus()
+ };
+ bind('no15',cancel);bind('yes15',()=>{if(shopConfirm15===item.id)equip()});
+ $('confirm15').onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();cancel()}else if(e.key==='Tab'){
+  if(e.shiftKey&&document.activeElement===$('yes15')){e.preventDefault();$('no15').focus()}
+  else if(!e.shiftKey&&document.activeElement===$('no15')){e.preventDefault();$('yes15').focus()}
+ }};
+ if(shopUndo15&&shopUndo15.slot===slot6&&d.owned.includes(shopUndo15.id)){
+  const u=shopUndo15,b=make('button','undo15','Undo '+cat.byId[shopUndo15.id].name+' · +'+cat.byId[shopUndo15.id].price+' coins');b.className='quiet15';$('undoArea15').append(b);
+  b.onclick=()=>{
+   if(shopUndo15!==u||!d.owned.includes(u.id))return;
+   if(!commitLook24(()=>{
+    d.owned=d.owned.filter(id=>id!==u.id);
+    if(d.wear[u.character]===u.id)d.wear[u.character]=u.previous;
+    shopUndo15=null
+   }))return;
+   rerender('Purchase undone.','act15')
+  }
+ }
+ cancelAnimationFrame(preview15);view20?.disconnect();view20=null;
+ const cv=$('fit15'),c=cv.getContext('2d');
+ cv.dataset.waiting='true';
+ function snapshot23(){
+  const uri=classic?avatar(cast[k]):artPathRC('wardrobe16/'+item.id+'-thumb.webp');
+  cv.style.background='url("'+uri+'") center/contain no-repeat'
+ }
+ snapshot23();
+ // A 2x plate is enough at phone size. Keep a third pixel only on large, dense screens.
+ if(innerWidth>840&&devicePixelRatio>1.5){cv.width=960;cv.height=774}
+ c.scale(cv.width/320,cv.height/258);c.imageSmoothingQuality='high';
+ let lastDraw=-Infinity,assetsReady=false,inView=true;
+ function animate(t){
+  if(!cv.isConnected||$('modal').hidden||!inView)return;
+  if(runnerReady23(k)&&t-lastDraw>=32){
+   lastDraw=t;
+   const drew=model(c,k,classic?null:item,reduced?0:t*.006,shopAction15,true);
+   if(drew&&cv.dataset.waiting==='true'){cv.style.background='none';cv.dataset.waiting='false'}
+   if(!drew){c.clearRect(0,0,320,258);cv.dataset.waiting='true';snapshot23()}
+  }
+  if(!reduced&&shopAction15!==0&&assetsReady&&cv.dataset.waiting!=='true')preview15=requestAnimationFrame(animate)
+ }
+ function refreshPreview(){
+  cancelAnimationFrame(preview15);lastDraw=-Infinity;
+  if(cv.dataset.waiting==='true')snapshot23();
+  cv.setAttribute('aria-label',cast[k]+' · '+(classic?'Classic look':item.name)+' · '+poses20[shopAction15]);
+  preview15=requestAnimationFrame(animate)
+ }
+ if(typeof IntersectionObserver==='function'){
+  view20=new IntersectionObserver(([entry],self)=>{
+   if(!cv.isConnected||$('modal').hidden){self.disconnect();return}
+   if(entry.isIntersecting===inView)return;
+   inView=entry.isIntersecting;
+   if(inView)refreshPreview();else cancelAnimationFrame(preview15)
+  },{root:$('panel')});
+  view20.observe(cv)
+ }
+ refreshPreview();
+ const prepare=[image('wardrobe16/sheet-'+k+'.webp'),...Array.from({length:k===2?3:1},(_,pose)=>image('wardrobe16/'+item.id+'-'+pose+'.webp'))];
+ if(k<2)prepare.push(...pieces[k]);
+ Promise.allSettled([...runnerArt23(k),...prepare].map(im=>im.decode?.())).then(()=>{
+  if(!cv.isConnected||$('modal').hidden||$('fit15')!==cv)return;
+  assetsReady=true;refreshPreview()
+ })
+}
+
+function board(){
+ let rec=data().stats[idx()]||{};
+ page('Community Board',tile('daily7','meadow.webp','Today’s challenge',trials[dayId6()][0])+tile('relay7','ribbon.webp','Family Relay','Two players · One device')+'<p>'+profile.runner+'’s best run · '+(rec.coins||0)+' coins · '+(rec.chain||0)+' streak · '+(rec.clean||0)+' clean in a row</p>',[homeB,button('pract7','Practice',practice6)]);bind('daily7',daily6);bind('relay7',relayPage6)
+}
+function fence(){
+ page('Trophy Fence','<p>'+won()+' medals · '+count(p.master)+' mastery ribbons'+(pages()===34?' · Storybook champion':'')+'</p><div class="trail7">'+sideNames.map((s,i)=>'<div><img src="'+trinkets[i]+'.webp" alt="">'+(v.secrets&1<<i?s:'Hidden trail')+'<b>'+data().stars[i]+' / 8 ★</b></div>').join('')+'</div>',[homeB,['cab7','Ribbons','wood',cabinet6],['art7','Gallery','wood',()=>book()],button('records7','Records',recordsPage)])
+}
+// Each stop has a distinct eye-level painting and foreground. Walking moves the perspective through it.
+// One source of truth. Persist evidence only, derive tasks per active save.
+const chapterNames19=['The Fastest Bunny Around','A Friend Among the Lilies','Slow and Steady','One Step, Then Another'];
+const runnerName19=k=>k===3?'Old Tortoise':cast[k];
+// A chapter choice belongs only to the current live farm. Hydrating another
+// farm, restoring a backup or leaving a guest session retires its selection.
+// Existing mastery selections keep their own validated save field.
+const pinnedGoal07=new WeakMap();
+const masteryTips07=[
+ ['Tap again in the air to double jump.','Clear the Barnyard stretch without a hit.','Reach the ribbon without a hit.'],
+ ['Fill the meter with paw coins and tap Sprint.', 'Earn a medal in Against the Wind.', 'Finish the Barnyard Race in under 81 seconds.'],
+ ['Use Tongue Snatch beside a row of treats.','Land on lily pads in Pond Friends.', 'Take the Hidden Pond trail and collect all eight stars before the exit.'],
+ ['Use Shell Guard to block hay or crates.', 'Take a secret trail and reach its exit. You can repeat a favorite.', 'Reach the ribbon without a hit. Use Shell Guard for protection.']
+];
+function journey19(){
+ const d=data(),q=(id,name,x,n,site,hint,runner=-1,trial=-1)=>({id,name,x:Math.min(n,Number(x)||0),n,site,hint,runner,trial,done:x>=n});
+ const medal=(i)=>q('medal'+i,trials[i][0],!!v.medals[i],1,2,trials[i][1],-1,i);
+ const medals=n=>q('medals'+n,'Win medals in '+n+' challenges',won(),n,2,'Try a challenge without a medal.',-1,v.medals.findIndex(x=>!x));
+ const missing=[3,4,0,2,1,5].find(i=>!(v.secrets&(1<<i)))??-1;
+ const secretHint=missing<0?'Explore a favorite trail.':'Tap the '+sideNames[missing]+' sign in '+names[gateZones[missing]]+'.';
+
+ const chapters=[
+ [q('practice','Clear a bale in practice',d.intro,1,4,'Tap or press Space as the hay comes close. Jump over one bale and reach the ribbon.'),
+ q('coins','Collect 30 paw coins',p.coins,30,0,'Run through the gold paw coins. Spending never takes progress away.'),
+ medal(0),q('race','Finish the Barnyard Race',v.wins,1,1,'Race 1,200 m. During this race, restart at the last checkpoint. If you leave, you keep banked coins and start again at 0 m.'),medals(2)],
+ [q('dash','Use Lightning Dash',p.dashes,3,0,'Fill the power meter with coins, then tap Sprint.',1),
+ q('fireflies','Catch eight fireflies',p.flies,8,0,'Look for the glowing lights in Firefly Woods. Every run counts.'),
+ q('hidden','Find Hidden Pond',v.secrets&1,1,0,'Tap the Hidden Pond sign in Lily Pond to take the upper trail.'),
+ q('trio','Bounce on all three pads',p.sets,1,2,'Bounce on three lily pads in one stretch. Follow the coins and jump over hay.',-1,12),medal(12)],
+ [q('tongue','Catch treats with your tongue',p.snags,10,0,'Fill your power meter and use Tongue Snatch near a row of treats.',2),
+ q('pads','Bounce on twelve lily pads',p.pads,12,2,'Land on the pads in Pond Friends. Bounces add up across runs.',2,12),
+ q('secrets','Find three secret trails',count(v.secrets),3,0,secretHint),medal(2),
+ q('clean','Run 300 m without a hit',Math.max(d.clean19||0,100*Math.max(0,...Object.values(d.stats).map(r=>r.clean||0))),300,0,'Clear three consecutive sections. A hit resets this attempt only.')],
+ [q('step','Finish One Step',p.step,1,3,'Jump or use Shell Guard in two different 100 m stretches, then finish all 400 m.',3),
+ q('shell','Block five obstacles',p.blocks,5,0,'Use Shell Guard and run straight through hay or crates. Save your jump!',3),
+ medal(1),medals(6),q('finish','Race as Old Tortoise',!!(d.finished19||d.finale20),1,1,'One last race. Bring Old Tortoise across the finish ribbon.',3)]];
+ let chapter=[1,2,3].findIndex(i=>!available(i));if(chapter<0)chapter=3;
+ let list=chapters[chapter],active=list.find(o=>!o.done),complete=chapter===3&&!active;
+ const pin=pinnedGoal07.get(d);
+ if(pin){
+   const chosen=list.find(o=>o.id===pin&&!o.done);
+   if(chosen&&active?.id!=='practice'&&chosen.id!=='finish')active=chosen;
+   else pinnedGoal07.delete(d)
+ }
+ if(complete){
+   list=[];
+   for(let k=0;k<4;k++)mastery(k).forEach(([a,x,n],j)=>{
+     if(!(p.master&1<<(3*k+j)))list.push(q('master'+k+'-'+j,a,x,n,j===2&&k!==2?1:(k===1||k===2)&&j===1?2:0,masteryTips07[k][j],k,k===1&&j===1?8:k===2&&j===1?12:-1))
+   });
+   if(pages()<34)list.push(q('pages','Collect all 34 pages',pages(),34,0,progress()));
+   if(missing>=0)list.push(q('explore','Find every secret trail',count(v.secrets),6,0,secretHint));
+   if(won()<20)list.push(medals(20));
+   list.push(q('record','Beat your best race time',0,1,1,runnerTime23(profile.runner)?profile.runner+'’s best · '+preciseTime17(runnerTime23(profile.runner))+'.':'Race the clock with '+profile.runner+'.'),q('today','Today’s challenge',0,1,9,trials[dayId6()][0]));
+   if(next15())list.push(q('looks','Try a new look',0,1,6,next15().name+' is within reach.'));
+   active=list.find(o=>o.id===d.pick19)||list[0];
+ }
+ return {chapters,chapter,list,active,complete,title:complete?'Farm mastery':chapterNames19[chapter],friend:complete?(active.runner<0?idx():active.runner):Math.min(chapter+1,3)}
+}
+window.goals19=i=>{
+ const list=journey19().chapters[i-1]||[];
+ return [...(i>1&&!available(i-1)?[['Meet '+runnerName19(i-1)+' first',0,1]]:[]),...list.map(o=>[o.name,o.x,o.n])]
+};
+function reconcile19(){
+ const d=data();
+ for(let i=1;i<4;i++){
+  if(available(i))continue;
+  if(!available(i-1)||!journey19().chapters[i-1].every(o=>o.done))break;
+  p.open|=1<<i;(d.welcome19??=[]).push(i)
+ }
+ if(journey19().complete&&!d.finished19){d.finished19=true;(d.welcome19??=[]).push(4)}
+}
+let destination19=-1;
+function follow19(){
+ if(data().welcome19?.length){overhead=false;home();return}
+ const d=data(),a=journey19().active;if(!a)return;
+ if(a.runner>=0&&a.runner!==idx()){
+  page('Run with '+runnerName19(a.runner),'<img class="portrait" src="'+avatar(cast[a.runner])+'" alt=""><p>'+a.name+'</p><p>'+a.hint+'</p>',[homeB,button('switch19','Switch & follow',()=>{profile.runner=cast[a.runner];mode=v.mode='run';save();follow19()})]);return
+ }
+ d.hide19=false;overhead=false;home();farmWorld.go(a.site,false);
+}
+function goalScope07(a){
+ if(['looks','today','record'].includes(a.id))return '';
+ if(a.id==='clean'||a.id==='trio'||a.n===1)return 'In one run';
+ return 'Adds up across runs'
+}
+function chooseGoal07(id){
+ const d=data(),{list,active,complete}=journey19();
+ const item=list.find(o=>o.id===id&&!o.done);
+ if(!item||active?.id==='practice'||id==='finish')return;
+ if(complete){
+  if(d.pick19===id)delete d.pick19;else d.pick19=id
+ }else if(pinnedGoal07.get(d)===id)pinnedGoal07.delete(d);
+ else pinnedGoal07.set(d,id);
+ d.hide19=false;queue6();paint19();farmWorld.refresh();
+ // Rebuilding the list removes the original focused button. Restore focus
+ // in the same dialog and bring the selected hint into view, even on phones.
+ $('take19').focus({preventScroll:true});$('plan19').scrollIntoView?.({block:'start'})
+}
+function paint19(){
+ const d=data(),{active:a,chapter,list,title,friend,complete}=journey19();
+ destination19=!a||d.hide19?-1:a.site;
+ if(!a){$('quest19').innerHTML=$('plan19').innerHTML='';return}
+ const img='<img alt="" src="'+avatar(cast[friend])+'">';
+ const progressText=a.n>1?' · '+a.x+'/'+a.n:'';
+ const place=zones[a.site][0],who=a.runner>=0?runnerName19(a.runner)+' · ':'';
+ const pin=complete?d.pick19:pinnedGoal07.get(d),picked=pin===a.id;
+ const theme=complete?'Farm mastery':chapter===3?'The final race':'Meet '+runnerName19(friend);
+ $('quest19').innerHTML='<button id="journal19" aria-label="Open adventure journal">'+img+(d.hide19?'':'<span><strong>'+theme+'</strong><small>'+a.name+progressText+'</small><em>'+place+'</em></span>')+'</button>'+(d.hide19?'':'<button id="walk19">Follow</button>');
+ bind('journal19',()=>$('worldMap7').click());if(!d.hide19)bind('walk19',follow19);
+ const finished=list.filter(o=>o.done).length,scope=goalScope07(a);
+ const milestones=complete?'':'<div class="marks07" aria-hidden="true">'+list.map(o=>'<i class="'+(o.done?'met07':o===a?'active07':'')+'"></i>').join('')+'</div>';
+ const subtitle=complete?'Adventure complete':'Chapter '+(chapter+1)+' of 4 · '+finished+' of '+list.length+' done';
+ const rows=list.map(o=>{
+   const locked=!o.done&&o!==a&&(o.id==='finish'||a.id==='practice');
+   const label=o.name+(o.n>1?' · '+o.x+'/'+o.n:'');
+   if(o===a&&(o.id==='practice'||o.id==='finish'))return '<div class="now19">'+label+'</div>';
+   if(o.done||locked)return '<div class="'+(o.done?'earned07':'later07')+'">'+(o.done?'✓ ':'')+label+(locked?'<small>'+(o.id==='finish'?'Finish the other goals first':'Try Practice first')+'</small>':'')+'</div>';
+   const selected=pin===o.id;
+   return '<button data-pick="'+o.id+'" class="'+(o===a?'now19':'')+'" aria-pressed="'+selected+'"><span>'+label+'</span><small>'+(selected?'Unpin':'Pin')+'</small></button>'
+ }).join('');
+ const choose=a.id==='practice'||a.id==='finish'?'Chapter goals':complete?'Choose a goal':'Choose a goal for this visit';
+ const action=a.runner>=0&&a.runner!==idx()?'Choose runner':farmWorld.direct?'Go there':'Follow trail';
+ $('plan19').innerHTML='<div class="hero19">'+img+'<div><small>'+subtitle+'</small><strong>'+title+'</strong></div></div>'+milestones+
+  '<div class="goal07" aria-live="polite"><small>'+(picked?'Pinned · ':'')+who+place+'</small><b>'+a.name+progressText+'</b>'+
+  '<p>'+a.hint+'</p>'+(scope?'<small class="scope21">'+scope+'</small>':'')+'</div>'+
+  '<div class="actions19"><button id="take19">'+action+'</button><button id="hide19">'+(d.hide19?'Show trail':'Hide trail')+'</button></div>'+
+  '<button id="goals07" aria-expanded="false" aria-controls="list07">'+choose+'</button><div class="steps19" id="list07" hidden>'+rows+'</div>';
+ const close=()=>$('worldCloseRoutes7').click();
+ bind('take19',()=>{close();follow19()});
+ bind('hide19',()=>{d.hide19=!d.hide19;close();persist6();paint19();farmWorld.refresh()});
+ bind('goals07',()=>{
+  const list=$('list07');list.hidden=!list.hidden;
+  $('goals07').setAttribute('aria-expanded',String(!list.hidden));
+  if(!list.hidden)$('goals07').scrollIntoView?.({block:'start'})
+ });
+ $('plan19').querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{click();chooseGoal07(b.dataset.pick)});
+ $('worldRoutesList7').querySelectorAll('[data-route]').forEach((b,i)=>b.classList.toggle('goal19',i===destination19));
+}
+function completeTitle20(a){return a.id==='finish'?'Final race':zones[a.site][0]}
+function welcome19(){
+ const d=data(),k=d.welcome19?.[0];if(!k||!$('modal').hidden||reading)return;
+ const finale=k===4,tag=finale?'One step, then another':runnerName19(k)+' has joined the race!';
+ const box=make('section','welcome19','<article><small>'+(finale?'Adventure complete':'A new farm friend')+'</small><img src="'+(finale?'finish.webp':avatar(cast[k]))+'" alt=""><h2>'+tag+'</h2><p>'+(finale?'All four friends made it to the ribbon.':skills[k])+'</p><button class="primary" id="play19">'+(finale?'Explore farm mastery':'Play as '+runnerName19(k))+'</button><button class="wood" id="keep19">'+(finale?'Back to the farm':'Keep playing as '+profile.runner)+'</button></article>');
+ if(reduced)box.querySelector('article').classList.add('still19');box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label',tag);$('app').append(box);root.inert=true;paper();if(!finale)voice('win',k);
+ dismissCue13();say(finale?75:70+k,true);
+ function finish(use){dismissCue13();$('app').append(caption13);box.remove();root.inert=false;d.welcome19.shift();if(use&&!finale&&available(k)){profile.runner=cast[k];mode=v.mode='run';save()}persist6();render();if(finale&&use)$('worldMap7').click()}
+ bind('play19',()=>finish(true));bind('keep19',()=>finish(false));$('play19').focus();
+ box.onkeydown=e=>{if(e.key==='Escape')finish(false);if(e.key==='Tab'){e.preventDefault();(document.activeElement===$('play19')?$('keep19'):$('play19')).focus()}e.stopPropagation()}
+}
+
+window.pause19=()=>{
+ if(g?.challenge24&&!g.nonRanked){
+  const rule=g.challenge24,skill=challengeSkill24(rule,g);
+  return '<p class="recap13">Gold · '+g.coins+'/'+rule.gold+' coins · '+skill.got+'/'+skill.label(skill.need)+' · '+g.inputs20+'/'+rule.jumps+' jumps · '+(g.hits?'Hit':'No hits')+'</p>'
+ }
+ const {title,active:a}=journey19();return a?'<p class="recap13">'+title+' · '+a.name+' ('+a.x+'/'+a.n+')</p>':''};
+const zones=[
+ ['Starting Gate','Adventure Run',11,adventure6,'hen','Run as far as you can.'],
+ ['Race Ribbon','Barnyard Race',5,race6,'ribbon','Race 1,200 metres.'],
+ ['Challenge Barn','Challenges',0,challenges,'pig','Twenty trails to master.'],
+ ['Tortoise’s Pond','One Step',2,step6,'tortoise','Take a quieter 400 m walk.'],
+ ['Practice Patch','Practice',6,practice6,'duck','Learn to jump and collect.'],
+ ['Storybook Shed','Storybook',8,library,'story/00','Read along and find Farm Notes.'],
+ ['General Store','Store',0,()=>shop(),'rooster','Try a new look.'],
+ ['Farmhouse','Friends',11,()=>runners(),'frog-run','Pick your racing friend.'],
+ ['Trophy Fence','Trophies',5,fence,'coin','See your best runs.'],
+ ['Community Board','Daily & relay',8,board,'baby','Play today’s challenge.']
+];
+locations6[5].action=library;locations6[5].hint='Read A Dog Named Frog with Joshua.';locations6[7].action=fence;
+const root=make('div','farm7',`<canvas id="worldScene7" aria-label="First-person illustrated farm. Use arrows or W A S D to explore, or open the route map." tabindex="0"></canvas>
+<div id="worldLoading13" role="status"><span>Opening the farm…</span></div>
+<header id="worldHeader25"><button id="friend7" aria-label="Choose your runner"><canvas width="320" height="258" id="face7"></canvas><span></span></button><button id="purse7" aria-label="Open General Store">${coin}<b></b></button><button id="shelf7" aria-label="Storybook"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 5c4-1 7 0 9 2 2-2 5-3 9-2v14c-4-1-7 0-9 2-2-2-5-3-9-2zM12 7v14"/></svg><span></span></button><button id="options7" aria-label="Settings"><svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><path d="M3 6H8M13 6H21M3 17H13M18 17H21"/><circle cx="10.5" cy="6" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg></button></header>
+<div id="quest19"></div><div id="worldTitle7"><strong>Frog’s Farm Dash</strong><span>ONE STEP, THEN ANOTHER</span></div>
+<button id="worldMap7" aria-label="Open farm route map"><canvas width="112" height="112" id="worldMapCanvas7"></canvas><span>Map</span></button>
+<div id="worldControls7"><div id="stick8" role="group" aria-label="Drag to walk and turn"><i></i></div><div class="worldPad7"  aria-label="Walking controls"><button id="worldFwd7" aria-label="Walk forward">▲</button><button id="worldLeft7" aria-label="Turn left">◀</button><button id="worldRight7" aria-label="Turn right">▶</button><button id="worldBack7" aria-label="Walk backward">▼</button></div>
+<div id="worldPrompt7"><div id="worldPlace7">Explore the farm</div><div id="worldDetail7">Find a sign</div><button id="worldEnter7">Explore the farm</button></div>
+<div class="worldSide7"><button id="guide7" aria-label="Gameplay guide">? <span>Guide</span></button></div></div>
+<div id="tip7">Tap ground to walk · Drag to look · Tap a sign</div>
+<div id="worldRoutes7" hidden><section role="dialog" aria-modal="true" aria-label="Farm destinations"><div class="routesHead7"><div><h2 id="worldHeading25">Adventure journal</h2><p id="worldIntro25" hidden>Tap a stop to visit it directly.</p></div><button id="worldMenu25" aria-label="Farm menu" hidden>☰ Menu</button><button id="worldCloseRoutes7" aria-label="Close map">×</button></div><div id="plan19"></div><h3 id="worldSubtitle25">Farm map</h3><div id="worldRoutesList7"></div><button id="map7">View illustrated map</button></section></div>`);
+$('title').append(root);hub.hidden=true;
+const shortcuts=make('nav','short7','<button id="eye7">Farm view</button><button id="store7">Store</button><button id="community7">Daily & relay</button>');
+$('hubSide').prepend(shortcuts);
+bind('eye7',()=>map(false));bind('store7',()=>shop());bind('community7',board);
+function msg(i){
+ let d=data();return [best?best+' m personal best':'Follow the paw coins',extra6.ghost[profile.runner]?.time?'Best '+preciseTime17(extra6.ghost[profile.runner].time):'Twelve locations',won()+' / 20 medals',available(3)?'One step, then another':'Meet Old Tortoise',d.intro?'Try a clean run':pages()?'Learn to jump':'Earn your first page',pages()>d.read?'New pages waiting!':pages()+' / 34 pages',d.ward15.owned.length+' / 32 shop looks',profile.runner+' selected',count(p.master)+' / 12 ribbons',trials[dayId6()][0]][i]
+}
+const farmWorld=window.createFarmWorld(root,{
+ guide:()=>destination19,follow:follow19,ribbons:()=>count(p.master),runner:idx,sensitivity:()=>data().turn8||1,distance:d=>{proximity8=.38+.62*Math.max(0,1-d/14);if(performance.now()>=nextAmbient11){nextAmbient11=performance.now()+650;syncAudio()}},reduced:()=>reduced,live:()=>state==='home'&&!overhead&&!reading&&$('modal').hidden&&!document.hidden,
+ save:(pose,key)=>{if(key===slot6){data().pose=pose;queue6()}},detail:msg,action:i=>i===2&&destination19===2&&journey19().active?.trial>=0?trials[journey19().active.trial][0]:['Adventure Run','Barnyard Race','Choose a Challenge','One Step','Start Practice','Open Storybook','Browse Store','Choose a Runner','View Trophies','Daily & Relay'][i],
+ near:i=>{focus=i;data().location=i;syncAudio()},hint:i=>{say([0,0,49,0,0,62,52,4,0,0][i],true);paper()},
+ arrive:i=>{focus=i;data().location=i;queue6();if(i===7&&idx()===0)bark()},
+ foot:()=>voice('foot',idx()),
+ enter:i=>{farmWorld.save();data().location=i;queue6();focus=i;runKind6='';click();const a=journey19().active;
+ if(i===2&&destination19===2&&a?.trial>=0){
+  // Keep a real challenge list beneath the suggested goal. Otherwise the
+  // only way to play a different challenge is to hide the trail first.
+  challenges();$('trial'+a.trial)?.focus();detail(a.trial);return
+ }
+ zones[i][3]()}
+});
+farmWorld.ready.then(()=>{requestAnimationFrame(()=>requestAnimationFrame(fetchCourses20))});
+
+function map(on){if(on)farmWorld.stop();overhead=on;root.hidden=on;hub.hidden=!on;hubRender6();if(on)wakeHub6();$('hubProgress').textContent=pages()+' / 34 pages · '+wallet()+' coins · '+count(v.secrets)+' / 6 trails';if(on)world6.focus({preventScroll:true});else render()}
+// The profile and fitting room only wait for the selected runner's own art.
+function runnerArt23(k){return [[art['frog-run']],[art['blaze-run']],[art.spring,art.perch,art.glide],[art.stride]][k]}
+function runnerReady23(k){return runnerArt23(k).every(im=>im.complete&&im.naturalWidth>2)}
+function paintFace23(){
+ const k=idx(),face=$('face7'),look=wear15(k);
+ if(!face)return;
+ let pen;
+ try{pen=face.getContext('2d')}catch{}
+ if(!pen||!runnerReady23(k)||!model(pen,k,look,0,0)){
+  pen?.clearRect(0,0,320,258);
+  const uri=look?artPathRC('wardrobe16/'+look.id+'-thumb.webp'):avatar(cast[k]);
+  face.style.background='url("'+uri+'") center/contain no-repeat'
+ }else face.style.background='none'
+}
+function render(){
+ const d=data();reconcile19();paint19();
+ if(d.welcome19?.length&&!document.getElementById('welcome19'))welcome19();
+ root.dataset.skin=v.skin||0;root.dataset.pad=data().pad8?'keys':'stick';root.dataset.hand=data().left8!==false?'left':'right';
+ $('friend7').lastChild.textContent=profile.runner;$('purse7').lastChild.textContent=wallet();$('shelf7').lastChild.textContent=pages()+'/34';$('shelf7').classList.toggle('unread',pages()>d.read);
+ paintFace23();
+ if(!runnerReady23(idx()))Promise.allSettled(runnerArt23(idx()).map(im=>im.decode?.())).then(paintFace23);
+ if(!overhead){
+  farmWorld.start(d.pose,d.location,slot6);farmWorld.refresh();
+  if(engaged20&&!d.welcome19?.length)requestAnimationFrame(()=>{
+   if(state==='home'&&!overhead&&!root.inert&&$('modal').hidden&&!farmWorld.direct)say(extra6.runs?2:70,true)
+  })
+ }
+ syncAudio()
+}
+function rotate(n){farmWorld.go((focus+n+zones.length)%zones.length)}
+bind('friend7',()=>{runners();say(4,true)});bind('purse7',()=>shop());bind('shelf7',library);bind('options7',()=>settings());bind('worldMenu25',()=>$('options7').click());bind('map7',()=>map(true));bind('guide7',fieldGuide6);
+const key6=window.hub6Key;window.hub6Key=e=>{
+ if(reading){
+  if(e.key==='Escape')closeBook();
+  else if(!e.target?.closest?.('input,select,video')){
+   if(e.key==='ArrowLeft')$('prev7')?.click();else if(e.key==='ArrowRight')$('next7')?.click()
+  }
+  return true
+ }
+ if(root.inert===true)return true;
+ if(state!=='home')return false;if(overhead)return key6(e);return farmWorld.key(e)
+};
+const oldHome=home;home=function(){cancelStart20();shopUndo15=null;shopConfirm15='';oldHome();focus=data().location;map(overhead);syncAudio()};
+addEventListener('pagehide',()=>{if(!window.farmRestoring11){saveBookmark23();farmWorld.save();persist6();quietBarks20();ambient.pause();narr.pause();$('movie7')?.pause();dismissCue13()}});
+const settings6=settings;settings=function(){settings6();let box=make('div','sound7','<label>Ambience <input type="range" id="amb7" value="'+data().amb+'"></label><label>Story voice <input type="range" id="narr7" value="'+data().narr+'"></label><button class="wood" id="ghost7">Race ghost · '+(data().ghost?'On':'Off')+'</button><button class="wood" id="family7">Farm saves</button>');$('panel').querySelector('.choices').before(box);
+ if(window.farmVoice&&Object.keys(window.farmVoice).length){let el=make('label','guideVolume7','Guide voice <input type="range" aria-label="Guide voice volume" value="'+(data().guide??94)+'">');el.firstElementChild.oninput=e=>{data().guide=+e.target.value;prompts.volume=data().guide/100;queue6()};box.append(el)}
+ let cc=make('label','captionSetting13','<span>Guide captions</span><input type="checkbox" '+(data().captions13!==false?'checked':'')+'>');cc.lastElementChild.onchange=e=>{data().captions13=e.target.checked;queue6();captionPlace13()};box.append(cc);
+ let edition=make('p','edition13','Alpha 1');box.append(edition);
+ for(let key of ['amb','narr'])$(key+'7').oninput=e=>{data()[key]=+e.target.value;queue6();syncAudio()};
+ let controls=make('div','prefs8','<label>Turning speed <input id="turn8" type="range" min="50" max="150" value="'+Math.round((data().turn8||1)*100)+'"></label><button class="wood" id="pad8">'+(data().pad8?'Use thumbstick':'Use arrows')+'</button><button class="wood" id="hand8">'+(data().left8!==false?'Move on right':'Move on left')+'</button>');box.append(controls);
+ // One scroll surface; put the voice and caption settings together at the top.
+ const list=$('panel').querySelector('.list');
+ const audioHeading=make('h3','audioHeading13','Audio & captions'),playHeading=make('h3','playHeading13','Play & accessibility');
+ box.prepend(audioHeading,$('quiet'),$('guideVolume7'),$('captionSetting13'),$('volume').parentElement,$('fx').parentElement);
+ list.before(box);list.prepend(playHeading);list.append($('ghost7'),$('family7'),controls,edition);
+ $('panel').classList.add('settings13');
+ const note=$('panel').querySelector('.note');if(note)note.textContent='Little Paws offers a gentler pace and separate records. Three farm saves are kept on this device. Unlock sky colors with art cards.';
+
+ $('turn8').oninput=e=>{data().turn8=+e.target.value/100;queue6()};
+ for(let [id,k] of [['pad8','pad8'],['hand8','left8']])bind(id,()=>{data()[k]=k==='left8'?data()[k]===false:!data()[k];persist6();settings()});
+ bind('ghost7',()=>{data().ghost=!data().ghost;persist6();settings()});bind('family7',profiles6)
+};
+// Download the current in-memory snapshot even if this tab has lost write
+// access. Exporting must never write back to storage or overwrite another tab.
+function export23(){
+ const damaged=farmStore23.problem==='damaged',slots=slots6.slice();
+ slots[slot6]=snapshot6();
+ const candidate={version:7,active:slot6,slots};
+ const invalid=!damaged&&!parseFarm24(JSON.stringify(candidate),7);
+ const output=damaged?farmStore23.diagnostic():invalid?{diagnostic:true,session:candidate}:candidate;
+ const a=make('a','');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(output)],{type:'application/json'}));
+ a.download=damaged||invalid?'Frog-Recovery-Data.json':farmStore23.guest||!farmStore23.hasSnapshot?'Frog-Guest-Farms.json':'Frog-Farm-Backups.json';
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+function farmSummary25(slot,i){
+ return 'Farm '+(i+1)+' · '+slot.profile.runner+' · '+slot.p.coins+' pickups · '+slot.v.medals.filter(Boolean).length+' medals'
+}
+function restore24(candidate,recover=false,partial=null){
+ if(!candidate)throw Error();
+ if(!farmStore23.current(true)){alert(farmStore23.message+' Nothing was restored.');return}
+ const action=partial?'Recover readable farms? Unreadable farms will start empty.':recover?'Undo the last restore on all three farms?':'Replace all three farms with this backup?';
+ const preview=candidate.slots.map((slot,i)=>partial&&!partial[i]?'Farm '+(i+1)+' · starts empty':farmSummary25(slot,i));
+ const prior=farmStore23.partial;
+ const warning=prior?'\n\nWe will keep the original data separately.':'';
+ if(!confirm(action+'\n\n'+preview.join('\n')+warning))return;
+ clearTimeout(saveTimer6);
+ if(!farmStore23.write(JSON.stringify(candidate),true)){
+  window.farmRestoring11=false;
+  alert(farmStore23.problem==='damaged'?'Could not safely keep both copies. Free up space and retry. Nothing was restored.':farmStore23.message+' Your backup was not restored.');return
+ }
+ window.farmRestoring11=restoring=true;location.reload()
+}
+let chooseGuest25;
+const prof6=profiles6;profiles6=function(){
+ if(farmStore23.guest&&chooseGuest25)return chooseGuest25();
+ prof6();
+ const safe=farmStore23.safe;
+ const box=make('div','backup7','<button id="export7" class="wood">'+(farmStore23.partial?'Download diagnostic data':'Save backup')+'</button> <button id="import7" class="wood">Restore backup</button><input hidden type="file" id="file7" accept=".json">'+
+  (safe?'<button id="recover24" class="wood">Undo last restore</button>':'')+
+  (farmStore23.problem?'<p role="status">'+farmStore23.message+'</p><button id="retryBackup24" class="wood">Retry save</button>':''));
+ $('panel').append(box);
+ bind('export7',export23);bind('import7',()=>$('file7').click());
+ if(safe)bind('recover24',()=>restore24(safe,true));
+ if(farmStore23.problem)bind('retryBackup24',()=>{if(persist6())profiles6();else alert(farmStore23.message)});
+ $('file7').onchange=import24;
+};
+async function import24(e){
+ const file=e.target.files?.[0];e.target.value='';
+ if(!file)return;
+ try{
+  if(file.size>3500000)throw Error();
+  restore24(parseFarm24(await file.text(),7))
+ }catch{alert('Could not restore that file. Your current farms are unchanged.')}
+}
+let restoring=false;addEventListener('visibilitychange',e=>{if(restoring)e.stopImmediatePropagation()},true);
+// Keep the reader's private playback state inside its owning module.
+window.installFarmPolish14?.({
+ data,narr,
+ get current(){return current},get sourcePage(){return sourcePage},
+ get textMode(){return textMode},set textMode(v){textMode=v},
+ get reader(){return reader},set reader(v){reader=v},
+ get showPage(){return showPage},set showPage(v){showPage=v}
+});
+reconcile19();
+if(!window.cover21){focus=data().location;persist6();render()}else focus=data().location;
+// V23 · shared navigation, profile transactions and session controls.
+let setBookOrigin23=()=>{};
+if(window.cover21){
+ homeB[3]=()=>home();
+ const cover=window.cover21,panel=$('panel'),dialog=$('modal'),history=[],oldModal21=modal,goHome=home,launch=start;
+ let origin='title',scene='',sceneState='menu',pendingSave=0;
+ function toast21(msg){clearTimeout(pendingSave);const el=$('save21');el.hidden=false;el.textContent=msg;pendingSave=setTimeout(()=>el.hidden=true,2400)}
+ function preferences21(){
+  document.body.classList.toggle('calm21',!!reduced);
+  document.body.classList.toggle('large21',!!data().large21);
+  document.body.dataset.sky21=v.skin||0
+ }
+ function flush(){return persist6()}
+ function clear21(){window.pauseMenu23=false;history.length=0;scene=''}
+ // Check again on focus, including pages restored from the browser's page cache.
+ // Preserve the older tab in memory until the player has a chance to export it.
+ let conflictShown=false;
+ function showConflict23(){
+  if(farmStore23.problem!=='changed'||document.hidden||conflictShown)return;
+  if(alert24?.open)alert24.close();
+  conflictShown=true;cancelStart20();pause();
+  if(reading){narr.pause();$('movie7')?.pause();if($('play7'))status7()}
+  const prompt=make('dialog','conflict23','<h2 id="conflictHeading23">Farm saved in another tab</h2><p>Reload to see the latest farm. You can download this copy first, or play as a guest without changing any saved farm.</p><button id="copy23">Download this copy</button><button id="reload23">Reload latest farm</button><button id="stay23">Keep playing without saving</button>');
+  prompt.setAttribute('aria-labelledby','conflictHeading23');document.body.append(prompt);
+  $('copy23').onclick=export23;$('reload23').onclick=()=>location.reload();$('stay23').onclick=()=>playGuest25(prompt);
+  prompt.oncancel=()=>{pendingSlot25=null};
+  prompt.onclose=()=>{conflictShown=false;prompt.remove()};prompt.showModal()
+ }
+ window.farmConflict23=()=>{cancelStart20();setTimeout(showConflict23,0)};
+ function showConflictAgain23(){conflictShown=false;showConflict23()}
+ // One interruption per unsaved session and one at each new finish line.
+ // A scheduled prompt runs after any store or slot transaction has rolled back.
+ let pendingSlot25=null,alert24=null,dismissed24=null,retryTimer24=0;
+ function refreshGuest25(){
+  if(scene==='Settings')settings();
+  else if(scene==='Game data')settingsPage(3);
+  else if(scene==='Farm menu')farmMenu();
+  else if(scene==='New Game'||scene==='Load Game')slots(scene==='New Game');
+  else return false;
+  return true
+ }
+ function playGuest25(prompt){
+  const request=pendingSlot25;
+  pendingSlot25=null;clearTimeout(retryTimer24);farmStore23.beginGuest();prompt.close();
+  $('cover21').hidden=true;$('app').inert=false;
+  if(request)return swap(request.i,request.slot);
+  if(refreshGuest25())return;
+  if(state==='cover'){clear21();overhead=false;home();offerWelcome25()}
+  else toast21(farmStore23.message)
+ }
+ function readable25(found){
+  const numbers=found.flatMap((ok,i)=>ok?[i+1]:[]);
+  return numbers.length?'Readable farms · '+numbers.join(', '):'No readable farms found.'
+ }
+ function showUnsaved24(force=false){
+  const problem=farmStore23.problem;
+  if(problem==='changed'){alert24?.close();showConflict23();return}
+  if(!['unavailable','damaged','invalid'].includes(problem)||document.hidden||alert24?.open)return;
+  const checkpoint=data().lastRun24?.id||'opening';
+  if(!force&&dismissed24===checkpoint)return;
+  cancelStart20();pause();
+  if(reading){narr.pause();$('movie7')?.pause();if($('play7'))status7()}
+  const damaged=problem==='damaged',invalid=problem==='invalid',partial=farmStore23.partial,canRecover=partial?.found.includes(true);
+  const prompt=alert24=make('dialog','unsaved24',
+   '<h2 id="saveHeading24">'+(damaged?'Start a new farm?':'Your progress isn’t saved yet')+'</h2>'+
+   '<p id="saveReason24" role="status">'+(damaged?'Your old data stays on this device. '+readable25(partial.found):
+    invalid?farmStore23.message:farmStore23.hasSnapshot?'Keep this window open. Free up space or allow browser storage, then retry. You can also download all three farms now.':
+    'We couldn’t read this device’s storage. Allow storage and retry, or play as a guest. A download includes only this session.')+'</p>'+
+   (damaged?'<button id="fresh24">Start fresh &amp; save</button>'+(canRecover?'<button id="salvage25">Recover readable farms</button>':'')+'<button id="import24">Restore a backup</button><input id="repair24" hidden type="file" accept=".json">':'<button id="retrySave24">Retry save</button>')+
+   '<button id="download24">'+(damaged||invalid?'Download diagnostic data':farmStore23.hasSnapshot?'Download this copy':'Download this session')+'</button><button id="stay24">Keep playing without saving</button>'+
+   (damaged||invalid?'<p>Diagnostic data keeps a copy for repair. It can’t be loaded as a backup.</p>':''));
+  prompt.setAttribute('aria-labelledby','saveHeading24');document.body.append(prompt);
+  if(damaged){
+   if(canRecover)$('salvage25').onclick=()=>restore24(partial.db,false,partial.found);
+   $('fresh24').onclick=()=>{
+    if(!farmStore23.fresh(pendingSlot25?.i??0)){
+     if(farmStore23.problem==='changed')return showUnsaved24(true);
+     $('saveReason24').textContent='No space for a new save. Free up storage and try again, or play without saving.';
+     return
+    }
+    pendingSlot25=null;prompt.close();$('cover21').hidden=true;$('app').inert=false;clear21();g=null;preferences21();
+    extra6.played21=Date.now();data();flush();overhead=false;home();intro21()
+   };
+   $('import24').onclick=()=>$('repair24').click();$('repair24').onchange=import24
+  }else $('retrySave24').onclick=()=>{
+   const request=pendingSlot25;
+   if(flush()){
+    pendingSlot25=null;prompt.close();toast21('Progress saved');
+    if(request)return request.replace?replace(request.i,request.restore):swap(request.i);
+    if(state==='cover')$('status21').textContent='✓ Progress saved'
+   }else if(farmStore23.problem==='changed')showUnsaved24(true);
+   else $('saveReason24').textContent=farmStore23.problem==='invalid'?farmStore23.message:'Still unable to save. Download a copy before you leave this window.'
+  };
+  $('download24').onclick=export23;$('stay24').onclick=()=>playGuest25(prompt);
+  prompt.oncancel=()=>{pendingSlot25=null};
+  prompt.onclose=()=>{
+   if(farmStore23.problem&&!farmStore23.guest)dismissed24=checkpoint;
+   prompt.remove();if(alert24===prompt)alert24=null
+  };
+  prompt.showModal()
+ }
+ window.farmSave24=saved=>{
+  clearTimeout(retryTimer24);
+  if(saved){
+   pendingSlot25=null;dismissed24=null;
+   if(g?.runId24&&g.runId24===data().lastRun24?.id)g.saved24=true;
+   if(alert24?.open)alert24.close();
+   return
+  }
+  retryTimer24=setTimeout(()=>showUnsaved24(),0)
+ };
+ function checkFarm23(){farmStore23.current();showUnsaved24()}
+ addEventListener('focus',checkFarm23);addEventListener('pageshow',checkFarm23);
+ if(farmStore23.problem==='changed')window.farmConflict23();
+ function toTitle(){
+  cancelStart20();farmWorld.stop();dismissCue13();quietBarks20();
+  const saved=flush();clear21();state='cover';g=null;runKind6='';relay6=null;overhead=false;
+  dialog.hidden=true;$('title').hidden=true;ambient.pause();clearInterval(mixTimer);titleMusic();
+  $('save21').hidden=true;cover.title();if(!saved)showUnsaved24();if(saved&&!farmStore23.problem){const el=$('status21');el.textContent='✓ Progress saved';setTimeout(()=>{if(el.textContent==='✓ Progress saved')el.textContent=''},1500)}else $('status21').textContent=farmStore23.message
+ }
+ home=function(){clear21();document.body.classList.remove('interior21');origin='farm';extra6.played21=Date.now();preferences21();goHome();flush();
+  if(farmStore23.problem)toast21(farmStore23.message);else if(farmStore23.recovered)toast21('Your farm was recovered from a backup.')};
+ // An unavailable friend must not strand another runner. Keep the original
+ // menu intact, including a new player's unacknowledged Practice invitation.
+ function missingRunnerRC(k){
+  const id=runnerPlatesRC[k],box=$('assetNotice11'),message=$('assetMessage11');
+  const retry=$('assetRetry11'),dismiss=$('assetDismiss11');
+  const finish=()=>{
+   retry.onclick=()=>location.reload();retry.disabled=false;
+   dismiss.onclick=()=>{box.hidden=true};box.hidden=true
+  };
+  assetNotice11();
+  message.textContent=runnerName19(k)+'’s picture didn’t load. Retry or dismiss to go back.';
+  retry.disabled=false;dismiss.onclick=finish;
+  retry.onclick=async()=>{
+   if(retry.disabled)return;
+   retry.disabled=true;message.textContent='Loading '+runnerName19(k)+'…';
+   const url=id+(id.includes('-')?'.png':'.webp');
+   const attempt=retry.onclick;
+   try{
+    const im=await loadImage11(artPathRC(url));
+    art[id]=im;failedPlatesRC.delete(id);
+    if(attempt===retry.onclick)finish()
+   }catch{
+    if(attempt!==retry.onclick)return;
+    message.textContent='Still missing. Check your connection or choose another friend.';retry.disabled=false
+   }
+  };
+  retry.focus({preventScroll:true})
+ }
+ start=function(previous07){
+  if(ready&&failedPlatesRC.has(runnerPlatesRC[idx()])){cancelStart20();missingRunnerRC(idx());return}
+  if(ready){clear21();document.body.classList.remove('interior21');origin='farm';extra6.played21=Date.now()}
+  launch(previous07)
+ };
+ function back(){
+  cancelStart20();const prev=history.pop();
+  if(!prev){if(origin==='title')toTitle();else home();return}
+  dismissCue13();scene=prev.name;sceneState=state=prev.state;mission=prev.mission;album=prev.album;
+  panel.className=prev.classes;panel.replaceChildren(...prev.nodes);dialog.hidden=false;
+  if(farmStore23.guest&&!prev.guest&&refreshGuest25())return;
+  panel.scrollTop=prev.y;dialog.scrollTop=prev.dy;
+  for(const [el,y] of prev.scrollers)el.scrollTop=y;
+  const target=panel.contains(prev.focus)&&!prev.focus.disabled?prev.focus:panel.querySelector('#resume21,button:not(:disabled)');
+  target?.focus?.({preventScroll:true});syncAudio();
+  if(scene==='LeBrooster’s General Store')$('pose20')?.dispatchEvent(new Event('change'));
+  if(scene==='Choose a Runner'){const i=Number(panel.querySelector('.stall[aria-pressed=true]')?.id.slice(3));runners(Number.isInteger(i)?i:idx())}
+  if(scene==='Storybook Shed')library()
+ }
+ modal=function(name,body,actions){
+  // The core pause routine freezes the simulation. Only build the current menu.
+  if(state==='paused'&&window.pauseMenu23)return;
+  const same=scene===name,oldY=panel.scrollTop;
+  if(!dialog.hidden&&scene&&!same&&state!=='over'&&state!=='paused'){
+   history.push({name:scene,state:sceneState,guest:farmStore23.guest,nodes:[...panel.childNodes],focus:document.activeElement,y:oldY,dy:dialog.scrollTop,classes:panel.className,mission,album,
+    scrollers:[...panel.querySelectorAll('*')].filter(el=>el.scrollTop).map(el=>[el,el.scrollTop])});
+   if(history.length>15)history.shift()
+  }
+  scene=name;sceneState=state;
+  const prev=history.length>0||origin==='title';
+  const normal=state!=='over'&&state!=='paused';
+  actions=actions.map(a=>a.slice());
+  if(normal){
+   if(name==='Your farm saves')body='<p>Back up all three farms or restore a previous file.</p><div hidden>'+body+'</div>';
+   if(history.some(p=>p.state==='paused'))actions=actions.filter(a=>a[0]!=='practiceGuide');
+   const returnBtn=['goBack21',prev?'‹ Back':'‹ Farm','wood return21',back];
+   const exit=actions.findIndex(a=>['done15','choose','back','pickMode','cabDone','saveDone','ok','goBack21'].includes(a[0]));
+   if(exit>=0){actions[exit]=[actions[exit][0],...returnBtn.slice(1)];actions=actions.filter(a=>a[0]!=='menu')}
+   else if(actions.some(a=>a[0]==='menu'))actions=actions.map(a=>a[0]==='menu'?returnBtn:a);
+   else if(!actions.some(a=>a[0]==='cancel21'))actions.unshift(returnBtn);
+  }
+  // Keep scrolling content out of the bottom action row. Preserve its scroll
+  // position across runner previews and navigation via the existing history.
+  const inset25=normal&&name!=='Welcome to the farm'&&name!=='Farm menu'&&
+   /class="(?:settingsList21|grid21|stable)|id="lesson6"/.test(body);
+  const oldTop25=same&&inset25?panel.querySelector('.pageScroll25')?.scrollTop:0;
+  if(inset25)body='<div class="pageScroll25">'+body+'</div>';
+  oldModal21(name,body,actions);
+  if(oldTop25)panel.querySelector('.pageScroll25').scrollTop=oldTop25;
+  if(name==='Farm menu'||name==='Welcome to the farm')panel.querySelector('.choices').style.display='none';
+  if(name==='Your farm saves')$('saveDone')?.focus({preventScroll:true});
+  if(history.some(p=>p.state==='paused'))music.pause();
+  if(name==='Tortoise’s Challenges'){
+   const a=journey19().active;
+   if(a.site===2&&a.trial>=0)$('trial'+a.trial)?.classList.add('prize21')
+  }
+  panel.scrollTop=same?oldY:0;
+ };
+ // The small line drawings use the surrounding button ink, including
+ // focus and high contrast states. Text remains the accessible name.
+ const signs07={
+  trail:'M4 20c12 2 19-3 10-6S4 10 9 7M13 3l7 2-7 3v4V3',
+  journal:'M6 3h13v18H6a2 2 0 0 1 0-4h13M4 19V5a2 2 0 0 1 2-2M9 3v9l3-2 3 2V3',
+  paw:'M6 17c0-2 4-7 6-7s6 5 6 7-2 3-6 2-6 2-6-2ZM4 8a1.7 2.4 0 1 0 .1 0M9 3a1.6 2.4 0 1 0 .1 0M15 3a1.6 2.4 0 1 0 .1 0M20 8a1.7 2.4 0 1 0 .1 0',
+  store:'M4 11v10h16V11M2 9l3-6h14l3 6q-2 5-5 1-2 4-5 0-3 4-5 0-3 4-5-1ZM10 21v-6h4v6',
+  book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+  help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM9 9a3 3 0 1 1 5 2l-2 2v.5M12 17h.01',
+  settings:'M3 7h4m5 0h9M3 17h10m5 0h3M12 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0ZM18 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0Z',
+  home:'m2 11 10-8 10 8M5 9v12h5v-7h4v7h5V9',
+  sound:'M4 14V9h4l5-4v14l-5-5ZM16 9q3 3 0 6m3-9q6 6 0 12',
+  access:'M4 8q8 3 16 0M12 10v4l-5 7m5-7 5 7M14 4a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z',
+  retry:'M4 10a8 8 0 1 1 1.5 7M4 4v6h6',
+  play:'M6 3v18l14-9Z',
+  data:'M3 4h14l4 4v12H3ZM8 4v5h8V4M8 20v-7h8v7'
+ };
+ function icon07(id){
+  const shape=({explore21:'trail',questMenu21:'journal',friends21:'paw',store21:'store',book21:'book',guide21:'help',
+   options21:'settings',prefs210:'sound',prefs211:'paw',prefs212:'access',prefs213:'data',quick22:'play',follow21:'paw',
+   skip21:'trail',resume21:'play',restart21:'retry',audio21:'sound',access21:'access',help21:'help',farm21:'home'})[id];
+  return shape?'<svg class="sign07" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="'+(shape==='play'?'currentColor':'none')+'"><path d="'+signs07[shape]+'"/></svg>':''
+ }
+ function screen(name,desc,entries){
+  if(farmStore23.problem&&['Farm menu','Game data','Settings','Load Game','New Game'].includes(name)){
+   desc+='<p role="status">'+farmStore23.message+'</p>';
+   if(farmStore23.guest)entries.push(['saveGuest25','Save guest farm',chooseGuest25,'wide21']);
+   if(['damaged','unavailable','invalid'].includes(farmStore23.problem))entries.push(['resolve24','Save options',()=>showUnsaved24(true),'wide21']);
+   if(farmStore23.problem==='changed')entries.push(['reloadGame23','Reload latest farm',()=>showConflictAgain23(),'wide21'])
+  }
+  page(name,(desc?'<div class="note21">'+desc+'</div>':'')+'<div class="grid21">'+entries.map(([id,label,fn,cls])=>'<button class="'+(cls||'')+'" id="'+id+'">'+icon07(id)+label+'</button>').join('')+'</div>',[homeB]);
+  entries.forEach(([id,,fn])=>bind(id,fn))
+ }
+ const credits=()=>screen('A Dog Named Frog','<img src="frog-run.png?art=rc1" alt="" style="height:94px"><p>Story and book narration<br><b>Joshua A. Lanham</b></p><p>Big Barnyard Race illustrations<br><b>Kelly Chuong</b></p><p>Frog’s bark · Sirius<br>Farm guide · Synthesized voice</p><small>Farm Dash · Storybook Edition · Alpha 1</small>',[]);
+ const openJournal=()=>{home();$('worldMap7').click()};
+ function farmMenu(){
+  farmWorld.save();screen('Farm menu','<div class="farmName07"><img alt="" src="'+avatar(profile.runner)+'"><div><b>'+profile.runner+'</b>Farm '+(slot6+1)+' · '+pages()+'/34 pages</div></div>',[
+   ['explore21','Resume exploring',home,'lead21'],['questMenu21','Adventure journal',openJournal],['friends21','Choose runner',()=>runners()],
+   ['store21','General Store',()=>shop()],['book21','Storybook',library],['guide21','How to play',fieldGuide6],['options21','Settings',()=>settings()],
+   ['title21',farmStore23.guest?'Return to title':'Save & return to title',toTitle,'wide21']])
+ }
+ $('shelf7').hidden=true;
+ const mapSide=root.querySelector('.worldSide7');mapSide.prepend($('worldMap7'));
+ $('options7').innerHTML='☰ Menu';$('options7').setAttribute('aria-label','Farm menu');bind('options7',farmMenu);
+ chooseGuest25=function(){
+  const preview=farmStore23.destinations();
+  const entries=preview?preview.db.slots.map((slot,i)=>{
+   const label=preview.found&&!preview.found[i]?'Farm '+(i+1)+' · Unreadable':cover.used(slot)?farmSummary25(slot,i):'Farm '+(i+1)+' · Empty';
+   return ['guestSlot25'+i,label,()=>{
+    const warning=preview.found?'\nUnreadable farms start empty. Original data will be kept separately.':'';
+    if(!confirm('Save this guest adventure to Farm '+(i+1)+'?\n\n'+label+'\nOnly this guest adventure will carry over.'+warning))return;
+    if(!farmStore23.saveGuest(i,preview)){
+     alert('The saved farms changed or storage is unavailable. You’re still a guest. Check the list and try again.');
+     return chooseGuest25()
+    }
+    home();toast21('Guest adventure saved to Farm '+(i+1))
+   },'wide21']
+  }):[['refreshGuest25','Retry storage',chooseGuest25,'wide21']];
+  entries.push(['guestCopy25','Download guest farms',export23,'wide21']);
+  screen('Save guest farm',preview?'Choose where to save your current adventure. A saved adventure in that spot will be replaced. Download first to keep all guest farms.':'Storage is unavailable. Download your guest farms before leaving.',entries)
+ };
+ function swap(i,slot){
+  const prior=snapshot6(),from=slot6,previous=slots6[i];slots6[from]=prior;
+  if(slot)slots6[i]=slot;
+  hydrate21(i);extra6.played21=Date.now();data();
+  if(!farmStore23.guest&&!flush()){
+   slots6[i]=previous;slots6[from]=prior;hydrate21(from);
+   pendingSlot25={i,slot,replace:!!slot};showUnsaved24(true);return false
+  }
+  pendingSlot25=null;overhead=false;home();offerWelcome25();return true
+ }
+ function offerWelcome25(){
+  if(!extra6.welcome25&&!extra6.runs&&!extra6.tutorial&&!data().intro&&!data().old&&!p.coins&&!best&&!v.wins&&p.open===1)intro21()
+ }
+ function intro21(){
+  // Exploring is a deliberate choice. Practice is only acknowledged by
+  // its first playable tick, never by an early tap or late image callback.
+  const choose=fn=>()=>{
+   if(scene!=='Welcome to the farm'||document.hidden)return;
+   if(fn===practice6){if(!waitingStart25)practice6();return}
+   cancelStart20();extra6.welcome25=true;flush();fn()
+  };
+  screen('Welcome to the farm','<div class="primer22"><span><img src="coin.webp" alt="">Collect coins</span><span><img src="hay.webp" alt="">Jump over hay</span><span><img src="carrot.webp" alt="">Heal a heart</span></div><p id="firstPracticeRC" role="status">Jump over a bale and finish Practice to earn 20 bonus coins and open your storybook.</p>',[
+   ['quick22','Play practice',choose(practice6),'lead21'],['follow21','Follow the paw prints',choose(follow19),'wide21'],['skip21','Explore on my own',choose(home),'wide21']])
+ }
+ function replace(i,restore=false){
+  const backup=restore&&readBackup();
+  if(restore&&backup?.i!==i)return toast21('The recovery copy is unavailable.');
+  const slot=restore?backup.slot:clone6(default6);
+  if(farmStore23.guest)return swap(i,slot);
+  if(!persist6()){pendingSlot25={i,slot,replace:true,restore};showUnsaved24(true);return}
+  const original=slots6[i],priorUndo=farmStore23.previous;
+  if(cover.used(original)&&!farmStore23.undo(JSON.stringify({slot:original,i}))){
+   pendingSlot25={i,slot,replace:true,restore};showUnsaved24(true);return
+  }
+  if(!swap(i,slot)){
+   if(pendingSlot25)pendingSlot25.restore=restore;
+   farmStore23.undo(priorUndo)
+  }
+ }
+ function readBackup(){try{const o=parseSaveJSON24(farmStore23.previous);if([0,1,2].includes(o?.i)&&validSlot23(o.slot))return o}catch{}}
+ function slotInfo(o,i){
+  const r=cast.indexOf(o.profile.runner),d=o.extras.seven||{},x=o.p.coins+(d.bonus||0),look=wardrobe15.byId[d.ward15?.wear?.[r]],coins=x-wardrobe15.cost(d.ward15?.owned||[]);
+  const n=Math.max(d.old||0,d.intro||x>=15?levels.filter(a=>a<=x).length:0);
+  const step=d.finished19?'Farm mastery':chapterNames19[[2,4,8].filter(k=>k&o.p.open).length];
+  return '<img src="'+(look?artPathRC('wardrobe16/'+look.id+'-thumb.webp'):avatar(cast[Math.max(0,r)]))+'" alt=""><span>Farm '+(i+1)+' · '+cast[Math.max(0,r)]+'<small>'+step+' · '+n+'/34 pages<br>'+coins+' coins · '+o.v.medals.filter(Boolean).length+(o.v.medals.filter(Boolean).length===1?' medal<br>':' medals<br>')+(o.extras.played21?new Date(o.extras.played21).toLocaleDateString():'Earlier adventure')+(i===slot6?' · Active':'')+'</small></span>'
+ }
+ function confirmSlot(i,restore=false){
+  screen(restore?'Recover Farm '+(i+1)+'?':'Replace Farm '+(i+1)+'?', (farmStore23.guest?'This replaces only the guest copy in this window.':'This replaces the current adventure. We keep one recovery copy until the next replacement.')+'<div class="slot21">'+slotInfo(slots6[i],i)+'</div>',[
+   ['keepFarm21','Keep current farm',back,'lead21'],['replace21',restore?'Recover backup':'Replace & start over',()=>replace(i,restore),'wide21']])
+ }
+ function slots(newGame){
+  pendingSlot25=null;persist6();const suggested=slots6.findIndex(o=>!cover.used(o)),backup=readBackup();
+  const rows=slots6.map((o,i)=>{
+   const active=cover.used(o);
+   return ['slot21'+i,active?slotInfo(o,i):'Farm '+(i+1)+' · '+(newGame?'Start a new adventure':'Empty'),()=>newGame?(active?confirmSlot(i):replace(i)):swap(i),'slot21'+(newGame&&suggested===i?' prize21':'')]
+  });
+  if(!newGame&&backup)rows.push(['recover21','Recover previous Farm '+(backup.i+1),()=>confirmSlot(backup.i,true),'wide21']);
+  if(!newGame&&suggested>=0)rows.push(['openNew21','New Game',()=>slots(true),'wide21']);
+  screen(newGame?'New Game':'Load Game',newGame?(suggested<0?'All farms are in use. Choose one to review before replacing it.':'Choose an empty farm to keep your other adventures safe.'):farmStore23.guest?'Choose a guest copy to play.':'Progress stays in this browser on this device.',rows);
+  if(newGame&&suggested>=0)$('slot21'+suggested).focus();
+  if(!newGame)slots6.forEach((o,i)=>$('slot21'+i).disabled=!cover.used(o))
+ }
+ function settingsPage(which){
+  const groups=['Sound','Gameplay','Accessibility','Game data'];
+  if(which===undefined)return screen('Settings','Farm '+(slot6+1)+' · Alpha 1',groups.map((n,i)=>['prefs21'+i,n,()=>settingsPage(i)]));
+  if(which===3){
+   screen(groups[3],'Export a copy before moving devices. Restore replaces all three farms.<p>Online alpha · Keep your connection on.</p><small id="downloads24">Download counts unavailable.</small>', [
+    ['manage21','Load game',()=>slots(false)],['backup21','Backups',profiles6],['about21','Credits',credits,'wide21']]);
+   showDownloads24();return
+  }
+  const bits=[],hooks=[];
+  function toggle(name,get,change){
+   const id='pref21'+bits.length;bits.push('<button class="wood" id="'+id+'"></button>');
+   hooks.push(()=>{const b=$(id),paint=()=>{const on=!!get();b.innerHTML='<span>'+name+'</span><small>'+(on?'On':'Off')+'</small>';b.setAttribute('aria-label',name);b.setAttribute('aria-pressed',on)};paint();b.onclick=()=>{change(!get());paint();persist6()}})
+  }
+  function level(name,obj,key,min=0,max=100,scale=1){
+   const id='slider21'+bits.length;
+   bits.push('<label>'+name+'<output></output><input id="'+id+'" type="range" min="'+min+'" max="'+max+'" value="'+Math.round(obj[key]*scale)+'"></label>');
+   hooks.push(()=>{const b=$(id),paint=()=>b.previousElementSibling.textContent=b.value+'%';paint();b.oninput=()=>{obj[key]=+b.value/scale;paint();queue6();syncAudio();soundState()};b.onchange=()=>{if(key==='fx')bark();if(key==='guide')say(70)}})
+  }
+  const d=data();
+  if(!which){
+   toggle('Sound',()=>!muted,()=>mute());level('Music',v,'volume');level('Effects',p,'fx');level('Farm ambience',d,'amb');d.guide??=94;level('Guide voice',d,'guide');level('Book narration',d,'narr')
+  }else if(which===1){
+   toggle('Little Paws',()=>v.gentle,x=>v.gentle=x);toggle('Race ghost',()=>d.ghost,x=>d.ghost=x);
+   toggle('Trail countdown',()=>v.forkAssist,x=>v.forkAssist=x);toggle('Jump guidance',()=>d.coach14!==false,x=>d.coach14=x);
+   toggle('Arrow controls',()=>d.pad8,x=>d.pad8=x);toggle('Left-hand movement',()=>d.left8!==false,x=>d.left8=x);
+   d.turn8??=1;level('Turning speed',d,'turn8',50,150,100);
+   bits.push('<button id="sky21" class="wood"></button>');hooks.push(()=>{
+    const el=$('sky21'),paint=()=>el.textContent='Farm sky · '+['Day','Sunset','Moonlight'][v.skin];
+    paint();el.onclick=()=>{if(cardsWon()<6)return toast21('Find six art cards to unlock sunset');v.skin=(v.skin+1)%(cardsWon()>=12?3:2);preferences21();paint();persist6()}
+   })
+  }else{
+   toggle('Captions',()=>d.captions13!==false,x=>{d.captions13=d.readCaptions14=x;captionPlace13()});toggle('Reduce motion',()=>v.calm,x=>{reduced=v.calm=x;document.body.classList.toggle('calm21',x)});
+   if(navigator.vibrate)toggle('Vibration',()=>p.rumble,x=>p.rumble=x);
+   toggle('Larger menu text',()=>d.large21,x=>{d.large21=x;document.body.classList.toggle('large21',x)})
+  }
+  page(groups[which],'<div class="settingsList21">'+bits.join('')+'</div>'+(which===1?'<p>Little Paws slows Adventure and Challenges. Records are separate. Race timing stays the same. Changes to difficulty apply next run.</p>':''),[homeB]);hooks.forEach(fn=>fn())
+ }
+ settings=()=>settingsPage();
+ function pauseScreen(){
+  window.pauseMenu23=true;
+  const bank=g.banked20||0,waiting=mode==='trial'?g.coins:g.waiting20||0,practice=runKind6==='practice';
+  const steps=mode==='step'?Math.min(2,count(g.steps23||0)):0;
+  const goal=practice?(g.practiceClear23?Math.min(3,g.clears20)+' of 3 bales cleared':'Jump over one bale'):
+   mode==='trial'?trials[mission][1]:mode==='cup'?'Race to 1,200 m':
+   mode==='step'?steps+' of 2 stretches cleared':g.rematch07?'Same trail · Beat '+g.rematch07+' m':'Follow the paw coins';
+  const advice=practice?(g.practiceClear23?'Reach the ribbon to keep your coins.':'Follow the coins up and over the hay.'):
+   mode==='step'?(steps<2?'Jump or guard in two different 100 m stretches.':'Reach the ribbon to keep your coins.'):
+   mode==='cup'?(g.retries&&!g.inputs20&&!g.dashes?'Jump as the hay comes close.':'Coins go into your purse every 300 m.'):
+   waiting?(mode==='trial'?'Finish the challenge to bank your earned coins.':'Time your jumps to keep coins from each 100 m stretch.'):'';
+  const desc='<div class="pauseHead07"><img src="'+avatar(g.runner)+'" alt=""><div><b>'+goal+'</b>'+Math.floor(g.m)+' m · '+g.coins+(g.coins===1?' coin':' coins')+(mode==='cup'?'<br>'+bank+' banked · '+(g.coins-bank)+' in this stretch':'')+'</div></div>'+(advice?'<p>'+advice+'</p>':'');
+  const paused07=g;
+  function restart07(){
+   if(document.hidden||state!=='menu'||scene!=='Restart?'||g!==paused07)return;
+   start(paused07.rematch07?paused07:undefined)
+  }
+  function ask(label,fn){
+   screen(label+'?',mode==='cup'?'Keep '+bank+' banked coins. Leave '+(g.coins-bank)+' coins from this stretch behind.':waiting?'Leave '+waiting+' unbanked coins behind. Your current run will end.':'Your current run will end. Saved progress stays safe.',[['keep21','Keep playing',back,'lead21'],['leave21',label,fn,'wide21']])
+  }
+  screen('Taking a breather',desc,[['resume21','Resume',()=>{
+   if(state!=='paused'||document.hidden)return;
+   clear21();resume();g.wait=2.55;g.resume21=true;canvas.focus({preventScroll:true})
+  },'lead21'],['restart21','Restart',()=>ask('Restart',restart07)],['help21','How to play',fieldGuide6],['audio21','Sound',()=>settingsPage(0)],['access21','Accessibility',()=>settingsPage(2)],['farm21','Return to farm',()=>ask('Return to farm',home),'wide21'],['exit21','Save & return to title',()=>ask('Return to title',toTitle),'wide21']]);
+  if(phoneTiming06)panel.querySelector('.grid21').after(make('details','phoneTiming06',phoneTiming06.report()));
+  state=sceneState='paused';panel.querySelector('.choices').style.display='none';music.pause();$('resume21').focus()
+ }
+ const hold21=pause;
+ pause=function(){
+  if(state!=='run')return;
+  clear21();window.pauseMenu23=true;hold21();pauseScreen()
+ };$('hold').onclick=pause;
+ function leave23(){
+  stopPendingRC(true);pause()
+ }
+ for(const event of ['blur','orientationchange','pagehide'])addEventListener(event,leave23);
+ window.screen?.orientation?.addEventListener?.('change',leave23);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)leave23();else checkFarm23()});
+ const runners21=runners;
+ runners=function(i=idx()){
+  runners21(i);
+  const select=$('choose');select.textContent=available(i)?'Select '+cast[i]:'Show me how';
+  select.className='primary';select.onclick=()=>{if(!available(i)){openJournal();return}profile.runner=cast[i];mode=v.mode='run';save();updateRunner();persist6();back()};
+  panel.querySelectorAll('.choices button').forEach(b=>{if(b.textContent.startsWith('Race with'))b.remove()});
+  const preview=$('runnerLook15');
+  preview.dataset.runner=i;
+  const b=make('button','exitRunner21','‹ Back');b.className='wood';b.onclick=back;select.before(b);
+  cast.forEach((_,k)=>bind('pet'+k,()=>{runners(k);if(available(k))voice('double',k)}))
+ };
+ window.addEventListener('keydown',e=>{
+  if(state==='cover'||$('conflict23')?.open||alert24?.open){e.stopImmediatePropagation();return}
+  if(e.key==='Escape'&&!$('preparing20').hidden){e.preventDefault();e.stopImmediatePropagation();stopPendingRC(false);return}
+  // The modal normally keeps Tab inside the panel. Include its separate
+  // loading notice between Play practice and Follow the paw prints.
+  if(e.key==='Tab'&&waitingStart25&&scene==='Welcome to the farm'){
+   const from=document.activeElement?.id;
+   const to=from==='cancelTrail24'?(e.shiftKey?'quick22':'follow21'):
+    from===(e.shiftKey?'follow21':'quick22')?'cancelTrail24':null;
+   if(to){e.preventDefault();e.stopImmediatePropagation();$(to).focus();return}
+  }
+  if(reading||dialog.hidden||$('confirm15')&&!$('confirm15').hidden)return;
+  if(e.key!=='Escape'&&!(state==='paused'&&e.code==='KeyP'))return;
+  e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;
+  if(state==='paused')$('resume21')?.click();else back()
+ },true);
+ const beforeReader=reader;let readerState=null;
+ setBookOrigin23=()=>{if(!reading)readerState={state,focus:document.activeElement,modal:!dialog.hidden}};
+ reader=function(...args){
+  setBookOrigin23();
+  beforeReader(...args);$('leave7').textContent='‹ Back';
+  const host=$('paper7');if(!host)return;
+  const expand=make('button','expand21','Full page');expand.setAttribute('aria-label','Full page illustration');
+  $('spread7').after(expand);expand.onclick=()=>{shelf.classList.add('quiet21');host.focus()};
+  host.setAttribute('aria-label','Swipe to turn pages. Tap to toggle controls.');
+  // Keep captions and page controls visible until the reader explicitly hides controls.
+  const wake=()=>{shelf.classList.remove('quiet21');expand.setAttribute('aria-pressed','false')};
+  const expandPage=()=>{shelf.classList.add('quiet21');expand.setAttribute('aria-pressed','true');host.focus()};
+  expand.onclick=expandPage;
+  let swipe=null;
+  host.style.touchAction='pan-y pinch-zoom';
+  host.onpointerdown=e=>{
+   // Capturing a retry tap here redirects its click to the illustration.
+   if(!e.isPrimary||e.target?.closest?.('button')){swipe=null;return}
+   swipe=[e.clientX,e.clientY,e.pointerId];try{host.setPointerCapture(e.pointerId)}catch{}
+  };
+  host.onpointercancel=host.onlostpointercapture=e=>{if(e.pointerId===swipe?.[2])swipe=null};
+  host.onpointerup=e=>{
+   if(!swipe||swipe[2]!==e.pointerId)return;
+   const dx=e.clientX-swipe[0],dy=e.clientY-swipe[1];swipe=null;
+   if(Math.abs(dx)<44||Math.abs(dx)<1.6*Math.abs(dy))return;
+   $(dx<0?'next7':'prev7').click();host.suppressUntil=performance.now()+300
+  };
+  host.tabIndex=0;host.onclick=()=>{if(performance.now()<host.suppressUntil)return;if(shelf.classList.contains('quiet21'))wake();else expandPage()};shelf.onpointerdown=e=>{if(!host.contains(e.target))wake()};shelf.onkeydown=wake;
+  $('leave7').onclick=closeBook;wake()
+ };
+ closeBook=function(){
+  saveBookmark23();persist6();shelf.onpointerdown=shelf.onkeydown=null;
+  $('app').inert=false;narr.pause();cancelAnimationFrame(frame7);$('movie7')?.pause();shelf.replaceChildren();shelf.classList.remove('quiet21');shelf.hidden=true;reading=false;
+  if(!readerState?.modal){home();return}
+  state=readerState.state;dialog.hidden=false;
+  const focusId=readerState.focus?.id;
+  if(scene==='Storybook Shed')library();
+  (focusId&&$(focusId)||readerState.focus)?.focus?.({preventScroll:true});syncAudio();if(titleActive())titleMusic()
+ };
+ const oldEnd21=end;
+ end=function(){
+  oldEnd21();
+  if(!panel.classList.contains('results20'))return;
+  $('menu')?.setAttribute('aria-label','Return to farm');
+  const retry=$('replay');if(!g.played23||!retry)return;
+  if(mode==='trial'){
+   const rank=trialRank20(mission,g);
+   retry.textContent=['Try again','Try for Silver','Try for Gold','Play again'][rank]
+  }else if(mode==='run'){
+   retry.textContent=canRematch07(g)?'New trail':'Run again'
+  }else if(mode==='cup'){
+   const rank=raceRank(g.runner,g.time);
+   retry.textContent=rank===3?'Race again':rank===2?'Try for Gold':'Try for Silver'
+  }else retry.textContent='Walk again'
+ };
+ cover.getMute=()=>muted;
+ cover.setMute=value=>{muted=value;remember('frogMute',+muted);engaged20=true;if(!muted)unlock();soundState()};
+ cover.open=action=>{
+  origin='title';document.body.classList.add('interior21');clear21();engaged20=true;unlocked=true;unlock();titleMusic();document.body.classList.toggle('large21',!!data().large21);document.body.classList.toggle('calm21',reduced);
+  if(action==='play'){
+   // Start the current empty farm in place so title settings survive.
+   if(slots6.some(cover.used)){slots(true);return}
+   extra6.played21=Date.now();persist6();overhead=false;home();intro21();return
+  }
+  if(action==='continue'){home();offerWelcome25();return}
+  if(action==='new'||action==='load')slots(action==='new');
+  if(action==='settings')settings();if(action==='guide')fieldGuide6();if(action==='credits')credits()
+ };
+ state='cover';$('title').hidden=true;dialog.hidden=true;
+ engaged20=!!cover.started;muted=cover.quiet;
+ if(muted||!v.volume)music.pause();else music.volume=v.volume*.004;
+}
+
+})();

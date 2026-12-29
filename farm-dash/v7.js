@@ -1861,6 +1861,365 @@ function blazeShadow(c,s,a,x,y){
  }
 }
 
+// Green Frog. A 228-unit leap begins at first finger contact. Front hands
+// catch, haunches fold past them, then the paired back feet drive the leap.
+// Body keys are independent of obstacle height and never affect a hit box.
+const pondBody=[
+ // phase, chest height, pitch, fore-aft weight transfer
+ [0,46,.39,-1],[.085,34,.30,1],[.164,29,.21,1],[.224,31,.122,0],
+ [.31,48,-.02,-1],[.405,66,-.076,-2],[.545,79,.008,-1],
+ [.64,81,.105,0],[.748,77,.22,1],[.86,67,.333,1],[.96,53,.4,0]
+];
+// Each foot has its own local phase. Columns are palm x, clearance and
+// roll. The toes articulate separately from the bent knee and long shin.
+const pondFront=[
+ [0,56,0,0],[.093,34.796,0,0],[.192,12.224,0,0],
+ [.242,4,6,.51],[.32,8,22,.93],[.443,22,41,.7],[.59,41,54,.34],
+ [.71,56,52,.06],[.83,67,37,.1],[.934,67,12,.13],[.981,60,1,0]
+];
+const pondRear=[
+ [0,1,0,0],[.106,-23.168,0,0],[.22,-49.16,0,0],
+ [.264,-60,6,.67],[.318,-74,20,1.87],[.403,-87,37,2.82],
+ [.49,-86,52,3.09],[.594,-71,61,3.04],[.686,-46,53,2.40],
+ [.77,-18,36,1.58],[.858,3,22,.61],[.94,9,7,.08],[.98,5,1,0]
+];
+function pondPose(p,air=0,rise=.5){
+ p-=Math.floor(p);
+ const mix=(a,b)=>a+(b-a)*air;
+ const y=-mix(gaitKey(pondBody,p,1),46+10*rise);
+ const pitch=mix(gaitKey(pondBody,p,2),.397-.48*rise);
+ const x=mix(gaitKey(pondBody,p,3),0);
+ const cs=Math.cos(pitch),sn=Math.sin(pitch);
+ const point=(u,v)=>[x+u*cs-v*sn,y+u*sn+v*cs];
+ const legs=[];
+ for(let i=0;i<4;i++){
+  const rear=i%2===0,far=i<2,plane=far?-4:0;
+  const begin=(rear?.106:0)+(far?.016:0),span=rear?.22:.192;
+  const d=p-begin,t=d-Math.floor(d),track=rear?pondRear:pondFront;
+  const down=t<=span;
+  const travel=down?track[0][1]-228*t:gaitKey(track,t,1);
+  const clearance=down?0:Math.max(0,gaitKey(track,t,2));
+  const roll=mix(down?0:gaitKey(track,t,3),rear?1.58+1.42*rise:.06+.6*rise);
+  const tx=mix(travel,rear?-12-67*rise:57-27*rise)+(far?(rear?12:10):0);
+  const ty=plane-mix(clearance,rear?10+11*rise:4+28*rise);
+  const [ax,ay]=point(rear?(far?-18:-29):(far?18:5),rear?6:-4);
+  const pad=rear?19:18,flat=gaitEase(1-(plane-ty)/17);
+  const wx=tx-pad*Math.cos(roll),wy=ty-pad*Math.sin(roll)-(rear?9:6.6)+flat*(rear?3.9:1.9);
+  const dx=wx-ax,dy=wy-ay,len=Math.hypot(dx,dy);
+  const fold=1-gaitEase((len-12)/(rear?55:34));
+  const bend=rear?22*fold:-10*fold;
+  // The knees face forward even when the heel folds behind the hip.
+  const kx=ax+.46*dx+bend,ky=ay+.46*dy-(rear?6:0)*fold;
+  legs.push({ax,ay,kx,ky,wx,wy,tx,ty,roll,flat,plane,rear,far,support:down&&!air})
+ }
+ const [lipX,lipY]=point(43,-19);
+ return {p,air,x,y,pitch,legs,lipX,lipY}
+}
+function pondBone(c,x,y,u,v,r,s,far,thigh){
+ const dx=u-x,dy=v-y,d=Math.hypot(dx,dy);
+ if(d<.01)return;
+ c.save();c.transform(dx/d,dy/d,-dy/d,dx/d,x,y);
+ const g=c.createLinearGradient(0,-r,0,r);
+ g.addColorStop(0,far?'#92ae09':'#cde81b');
+ g.addColorStop(.44,far?'#739707':thigh?'#adcf03':'#94c000');
+ g.addColorStop(1,far?'#53750b':'#699600');
+ c.fillStyle=g;c.beginPath();c.arc(0,0,r,Math.PI/2,Math.PI*1.5);
+ c.arc(d,0,s,-Math.PI/2,Math.PI/2);c.closePath();c.fill();
+ if(thigh&&!far){
+  c.fillStyle='#719909';c.beginPath();c.ellipse(.24*d,-.24*r,2.6,4.4,-.41,0,TAU27);c.fill()
+ }
+ c.restore()
+}
+function pondLimb(c,l){
+ const {ax,ay,kx,ky,wx,wy,roll,flat,far,rear}=l;
+ pondBone(c,ax,ay,kx,ky,rear?15.5:5.3,rear?10.5:4.1,far,rear);
+ pondBone(c,kx,ky,wx,wy,rear?8.7:4.1,rear?4.6:3.2,far,false);
+ c.save();c.translate(wx,wy);c.rotate(roll);
+ if(rear){
+  c.scale(.325,.325*(1-.52*flat));c.rotate(-1.83);
+  c.translate(-89,-293);c.beginPath();c.moveTo(31,388);c.lineTo(33,334);c.lineTo(75,286);c.lineTo(102,286);c.lineTo(104,388);c.closePath();c.clip();
+  c.drawImage(art.spring,32,286,72,100,32,286,72,100)
+ }else{
+  c.scale(.32,.32*(1-.38*flat));c.rotate(.225);
+  c.drawImage(art.spring,304,133,96,60,-7,-40,96,60)
+ }
+ c.restore()
+}
+// Crop the spring painting along the belly and cheek. Replace only the
+// area under the painted forearm so the new elbow can swing freely.
+function pondPaint(c,a,item){
+ const {legs,x,y,pitch}=a;
+ pondLimb(c,legs[0]);pondLimb(c,legs[1]);
+ c.save();c.translate(x,y);c.rotate(pitch);c.scale(.385,.385);c.translate(-220,-135);
+ c.save();c.beginPath();c.moveTo(112,163);c.lineTo(122,88);c.lineTo(184,26);c.lineTo(238,-5);
+ c.lineTo(366,-5);c.lineTo(366,129);c.lineTo(281,136);c.lineTo(268,158);
+ c.quadraticCurveTo(248,202,181,207);c.quadraticCurveTo(113,209,112,163);
+ c.closePath();c.clip();c.drawImage(art.spring,0,0,400,386);
+ const belly=c.createLinearGradient(171,111,185,199);
+ belly.addColorStop(0,'#e1b16b');belly.addColorStop(.24,'#f0c67d');belly.addColorStop(1,'#fff2a9');
+ c.fillStyle=belly;c.beginPath();c.moveTo(133,130);c.bezierCurveTo(166,96,200,116,233,118);
+ c.lineTo(223,175);c.quadraticCurveTo(194,207,170,207);c.lineTo(137,199);c.closePath();c.fill();c.restore();
+ c.translate(200,386);outfit(c,2,400,386,item,0);c.restore();
+ pondLimb(c,legs[2]);pondLimb(c,legs[3])
+}
+
+// Tortoise's gait. Feet advance in a lateral sequence with a small overlap
+// between supports. One revolution of the race clock covers 194 road units.
+// Each row is hip, hip height, footprint centre, depth plane, contact phase.
+const shellTracks34=[
+ [-35,-27,-34,-3,.27], [26,-32,28,-3,.5],
+ [-45,-25,-44,0,.77], [13,-31,15,0,0]
+];
+const shellStep34=[
+ // Phase, footprint, clearance and roll. Ease off the heel and reach
+ // forwards with the toes lifted before setting the sole flat.
+ [0,26.19,0,0],[.27,-26.19,0,0],[.285,-29,.38,.03],[.33,-31.3,3.5,.23],
+ [.40,-26,6.4,.35],[.57,-8.5,10,.19],[.72,11,9,-.08],
+ [.88,29,6.5,-.3],[.95,31.4,2.7,-.18],[.985,29,.42,-.032]
+];
+function tortoisePose(phase,air=0,rise=.5,boost=0){
+ const p=phase-Math.floor(phase),t=p*TAU27;
+ const walk=(1-air)*(1-.5*boost);
+ const y=walk*(1.7*Math.cos(2*t-.64)+.5*Math.cos(t))+boost*3.1;
+ const pitch=walk*(.038*Math.cos(2*t-.96)-.014*Math.sin(t))+
+    air*(.123-.275*rise)-.021*boost;
+ const nod=walk*.079*Math.cos(2*t-1.56)+air*(.107-.185*rise)+.105*boost;
+ const u=Math.cos(pitch),v=Math.sin(pitch),legs=[];
+ for(let i=0;i<4;i++){
+  const [hip,h,mid,plane,start]=shellTracks34[i];
+  const delta=p-start,q=delta-Math.floor(delta+1e-10);
+  const rear=!(i&1),down=q<=.27+1e-10;
+  const x=hip*u-(h+42)*v,top=-42+y+hip*v+(h+42)*u;
+  const reach=down?26.19-q*194:gaitKey(shellStep34,q,1);
+  const lift=down?0:Math.max(0,gaitKey(shellStep34,q,2));
+  const angle=down?0:gaitKey(shellStep34,q,3);
+  const tx=mid+reach*(1-air)+air*(rear?6-23*rise:16-23*rise);
+  const ty=plane-lift*(1-air)*(1-.16*boost)-air*(rear?7+5*rise:3+12*rise);
+  const roll=angle*(1-air)+air*(rear?.08+.29*rise:-.16+.52*rise);
+  legs.push({x:x+(tx-mid)*(rear?.20:.22),top,tx,ty,plane,roll,support:down&&!air})
+ }
+ return {p,y,pitch,nod,boost,legs}
+}
+// Paint from the original, left-facing plate. A rigid foot carries the
+// painted toes. The upper leg extends from the shell to the ankle, never
+// rescaling either the shell or the planted foot.
+function tortoiseLeg34(c,l,rear,far){
+ const {x,top,tx,ty,roll}=l,im=art.tortoise;
+ const w=(rear?23:24)*(far?.91:1),h=(rear?13.5:15)*(far?.92:1);
+ const ankle=rear?-.4:-1.4;
+ const ax=tx+ankle*Math.cos(roll)+h*.5*Math.sin(roll),
+       ay=ty+ankle*Math.sin(roll)-h*.5*Math.cos(roll);
+ // The elbow folds outward as the foot recovers. Follow the sole
+ // through the final part of the curve so the ankle stays rounded.
+ const dx=ax-x,dy=ay-top;
+ const kx=x+.61*dx+(rear?-1:1)*4.5,ky=top+dy*.4;
+ const flare=(rear?-1:1)*3,b=w*(.51+Math.abs(dx)*.013);
+ c.save();c.beginPath();
+ c.moveTo(x-.52*w,top-4);
+ c.bezierCurveTo(x-.52*w+flare,top,kx-b,ky,ax-.40*w,ay-1);
+ c.bezierCurveTo(ax-.39*w,ay+4.6,ax+.31*w,ay+4.6,ax+.39*w,ay-1);
+ c.bezierCurveTo(kx+b,ky,x+.48*w+flare,top,x+.48*w,top-4);
+ c.quadraticCurveTo(x,top-14,x-.52*w,top-4);c.clip();
+ const left=Math.min(x,ax)-w,width=Math.abs(dx)+2*w;
+ c.drawImage(im,230,322,93,57,left,top-10,width,dy+16);
+ const shade=c.createLinearGradient(x,top-4,ax,Math.max(top+7,ay));
+ shade.addColorStop(0,'#2a1d00ad');shade.addColorStop(.44,'#3b290532');shade.addColorStop(1,'#ffde5900');
+ c.fillStyle=shade;c.fillRect(left,top-10,width,dy+16);
+ if(far){c.fillStyle='#21190774';c.fillRect(left,top-10,width,dy+16)}
+ c.restore();
+ c.save();c.translate(tx,ty);c.rotate(roll);c.scale(-1,1);
+ const sx=rear?474:206,sy=rear?349:355,sw=rear?114:121,sh=rear?66:75;
+ c.scale(w/sw,h/sh);c.translate(-sw/2-sx,-sy-sh);
+ c.beginPath();
+ if(rear){
+  c.moveTo(476,391);c.bezierCurveTo(478,353,583,345,586,375);
+  c.bezierCurveTo(594,406,540,418,494,414);
+  c.quadraticCurveTo(474,414,476,391)
+ }else{
+  c.moveTo(208,409);c.lineTo(224,378);c.bezierCurveTo(232,348,323,352,325,382);
+  c.lineTo(324,409);c.quadraticCurveTo(319,438,225,427);
+  c.quadraticCurveTo(205,424,208,409)
+ }
+ c.closePath();c.clip();c.drawImage(im,sx,sy,sw,sh,sx,sy,sw,sh);
+ if(far){c.fillStyle='#21190774';c.fillRect(sx,sy,sw,sh)}
+ c.restore()
+}
+function tortoiseBody34(c,a){
+ c.translate(0,-42+a.y);c.rotate(a.pitch);c.translate(0,42);
+ c.transform(-.222,0,0,.222,72,-96)
+}
+function tortoisePaint(c,a,item){
+ const im=art.tortoise;
+ for(let i=0;i<2;i++)tortoiseLeg34(c,a.legs[i],i===0,true);
+ c.save();tortoiseBody34(c,a);
+ // Tail, underside and the near side of the neck.
+ c.beginPath();c.moveTo(595,270);c.lineTo(646,320);c.lineTo(646,356);
+ c.lineTo(587,351);c.quadraticCurveTo(567,306,595,270);c.closePath();c.save();c.clip();c.drawImage(im,0,0);c.restore();
+ c.save();c.beginPath();c.ellipse(383,300,173,65,0,0,TAU27);c.clip();
+ c.drawImage(im,352,328,119,34,204,275,354,93);c.restore();
+ c.save();c.translate(246+32*a.boost,251);c.rotate(-a.nod);c.translate(-246,-251);
+ c.beginPath();c.moveTo(0,63);c.lineTo(192,63);c.lineTo(269,241);
+ c.lineTo(248,299);c.lineTo(222,329);c.quadraticCurveTo(171,310,127,270);
+ c.lineTo(0,276);c.closePath();c.clip();c.drawImage(im,0,0);c.restore();c.restore();
+ for(let i=2;i<4;i++)tortoiseLeg34(c,a.legs[i],i===2,false);
+ c.save();tortoiseBody34(c,a);
+ c.beginPath();c.moveTo(203,172);c.lineTo(230,0);c.lineTo(641,0);
+ c.lineTo(641,288);c.bezierCurveTo(625,319,463,345,367,324);
+ c.bezierCurveTo(273,305,199,252,203,172);c.closePath();c.clip();
+ c.drawImage(im,0,0);c.restore();
+ if(item){
+  c.save();c.translate(0,-42+a.y);c.rotate(a.pitch);c.translate(0,42);
+  outfit(c,3,160,106,item);c.restore()
+ }
+}
+
+// Keep the race clock, course RNG and saved replays independent of the
+// presentation clock. Only a landing, a restart or the finish changes phase.
+const friendClocks=new WeakMap();
+function friendClock(s){
+ let a=friendClocks.get(s);
+ if(!a){a={offset:0,sample:{pitch:1,offset:null}};friendClocks.set(s,a)}
+ return a
+}
+function friendPhase(s){
+ const a=friendClock(s);
+ return a.stop?.p??(s.runCycle+a.offset)
+}
+function friendPlant(s){
+ const a=friendClock(s);
+ a.offset=-s.runCycle;a.stop=null;a.rise=null
+}
+function friendStep(s,k,old,crossed){
+ const a=friendClock(s);
+ if(crossed){
+  a.sample.pitch=rand(.985,1.015);
+  a.sample.offset=prepareNoise06()?Math.random()*.3:null
+ }
+ if(Math.floor(old+a.offset)!==Math.floor(s.runCycle+a.offset))voice('foot',k,a.sample)
+}
+// Ease over the simultaneous velocity reversal of a second jump, and
+// anticipate the hard altitude cap above a pad. Sample on physics ticks,
+// never on draws, so low frame rates and paused previews cannot change it.
+function friendFlight(s,dt){
+ const a=friendClock(s);
+ if(!s.y||!s.jumps){a.rise=null;return}
+ const ceiling=s.super?353:325;
+ const speed=s.v>0?s.v*gaitEase((ceiling-s.y)/60):s.v;
+ const target=gaitEase((speed+450)/900);
+ a.rise=a.rise==null?target:a.rise+clamp(target-a.rise,-dt*9,dt*9)
+}
+function friendRest(k,p){
+ if(k===2)return p>.30?1.145:Math.max(.145,p);
+ return .125+Math.ceil((p-.125)*2)/2
+}
+function friendCoast(s,k,dt){
+ if(s.fall>.32||s.y)return;
+ const a=friendClock(s);
+ if(!a.stop){
+  const start=friendPhase(s)%1;
+  const target=friendRest(k,start);
+  a.stop={start,target,span:s.fall,p:start}
+ }
+ const end=a.stop;
+ end.p=end.start+(end.target-end.start)*gaitEase(1-(s.fall-dt)/end.span)
+}
+function friendPose(k,p,air,rise,boost){
+ return k===2?pondPose(p,air,rise):tortoisePose(p,air,rise,boost)
+}
+function friendFrame(s,k){
+ if(reduced)return friendPose(k,k===2?.14:.125,0,.5,0);
+ const height=window.run7.air(s),descending=s.y>0&&s.jumps&&s.v<=0;
+ const phase=descending?0:friendPhase(s);
+ const boost=s.boost?gaitEase(Math.min(s.duration-s.boost,s.boost)/.14):0;
+ // Short recoils have a lower apex. Fully enter the airborne pose before
+ // switching to the landing phase, even after hitting an obstacle.
+ const recovering=s.time-(s.impact19??-5)<.52;
+ const air=gaitEase(height/(recovering?28:61));
+ const rise=friendClock(s).rise??gaitEase((s.v+450)/900);
+ const a=friendPose(k,phase,air,rise,boost);
+ a.air=air;
+ return a
+}
+function friendPaint(c,k,a,item=wear15(k)){
+ const paint=k===2?pondPaint:tortoisePaint;
+ if((c.globalAlpha<1||c.shadowBlur>0)&&c.canvas?.width){
+  const layer=actorLayer(c);
+  paint(layer,a,item);layer.restore();
+  c.drawImage(actorBufferRC,-120,-192,240,240)
+ }else paint(c,a,item)
+}
+function friendShadow(c,s,k,a,x,y){
+ const lift=k===2?gaitEase((-a.y-34)/50):0;
+ shadow(x,y+4,74-s.y*.09-11*lift,(.4-s.y*.00065)*(1-.48*lift));
+ if(a.air||reduced)return;
+ for(const l of a.legs){
+  const alpha=.38*gaitEase(1-(l.plane-l.ty)/8);
+  if(alpha)shadow(x+l.tx,y-s.y+l.plane+.5,k===2?16:20,alpha)
+ }
+}
+function pondTongue(c,a,x,y,reach){
+ const {lipX,lipY}=a;
+ const endX=lipX+(x-lipX)*reach,endY=lipY+(y-lipY)*reach;
+ const lip=lipX+19*reach;
+ c.save();c.lineWidth=6;c.lineCap='round';c.strokeStyle='#bd465b';
+ c.beginPath();c.moveTo(lipX,lipY);c.lineTo(lip,lipY);
+ c.quadraticCurveTo(Math.max(lip+reach*16,(lip+endX)*.5),lipY+10*reach,endX,endY);
+ c.stroke();c.restore()
+}
+// A replay only stores time, distance and height. Use its own last
+// touchdown and neighboring samples to recover phase and vertical speed.
+function friendGhost(c,k,x,y,m,h,trace,index,f){
+ if(reduced||!runnerReady23(k))return false;
+ const b=trace[index],d=trace[index+1],n=trace.length-1;
+ const speed=i=>{
+  const a=trace[Math.max(0,i-1)],z=trace[Math.min(n,i+1)];
+  return (z[2]-a[2])/(z[0]-a[0]||.2)
+ };
+ const v=(1-f)*speed(index)+f*speed(index+1);
+ const supported=i=>{
+  const h=trace[i][2];
+  // Only the two Fence Line levels can be elevated ground in Cup mode.
+  return !h||((h===116||h===205)&&(trace[i-1]?.[2]===h||trace[i+1]?.[2]===h))
+ };
+ let j=index;
+ if(d[2]<b[2]&&supported(index+1))j++;
+ while(j>0&&!supported(j))j--;
+ while(j>0&&trace[j-1][2]===trace[j][2])j--;
+ const ground=Math.min(h,trace[j][2]);
+ const p=h>ground&&v<0?0:(m-trace[j][1])*32/(k===2?228:194);
+ const a=friendPose(k,p,gaitEase((h-ground)/61),gaitEase((v+550)/1100),0);
+ c.save();c.translate(x,y);friendPaint(c,k,a,null);c.restore();return true
+}
+// A stopped map avatar completes the current leap before coming to rest.
+// Keep its visual clock separate from hubWalk, which drives footstep audio.
+const mapClocks=new WeakMap();
+function friendWalk(canvas,k,moving,dt){
+ let a=mapClocks.get(canvas);
+ if(!a||a.k!==k||reduced){
+  a={k,p:friendRest(k,0)};mapClocks.set(canvas,a)
+ }
+ if(reduced)return a.p;
+ if(moving){
+  a.stop=null;a.p=(a.p+dt/.52)%1
+ }else{
+  if(!a.stop){
+   const target=friendRest(k,a.p);
+   a.stop={start:a.p,target,elapsed:0,duration:Math.max(.08,(target-a.p)*.42)}
+  }
+  const t=a.stop;
+  t.elapsed+=dt;
+  a.p=t.start+(t.target-t.start)*gaitEase(t.elapsed/t.duration)
+ }
+ return a.p
+}
+function friendHub(canvas,k,phase){
+ if(!runnerReady23(k))return false;
+ const c=canvas.getContext('2d');
+ if(!c)return false;
+ c.clearRect(0,0,400,320);c.save();c.translate(k===2?204:200,317);c.scale(2,2);
+ friendPaint(c,k,friendPose(k,phase,0,.5,0));c.restore();return true
+}
+
 function stride(c,k,w,h,t,air,item,airPitch=(g?.v||0)/740,bound){
  const layers=pieces[k],b=k===1;
  if(!layers.every(i=>i.naturalWidth)||(!b&&reduced)){
@@ -1906,6 +2265,8 @@ window.run7.blaze={advance:blazeAdvance,plant:blazePlant,ready:blazeReady,frame:
   c.drawImage(actorBufferRC,x-120,y-192,240,240);return true
  }
 };
+window.run7.friends={phase:friendPhase,plant:friendPlant,coast:friendCoast,foot:friendStep,flight:friendFlight,walk:friendWalk,
+ frame:friendFrame,paint:friendPaint,shadow:friendShadow,tongue:pondTongue,ghost:friendGhost,hub:friendHub};
 window.run7.shade=toeShade;
 // A short-lived pair of flecks peels from the toe during rear propulsion.
 // Distance drives their age, so a dash never outruns the trail. No RNG.
@@ -2049,7 +2410,7 @@ function model(c,k,item,t,action,stage=false){
  const motion=action===1||power,cycle=phase*(power&&k===1?1.35:1);
  const hop=jump?.58+.42*beat:win?.3+.7*beat:0;
  const stepPhase=phase/(2*Math.PI)%1;
- const pose=k!==2?0:jump?(Math.sin(phase)<0?1:0):win?(hop>.65?0:2):power?1:motion&&!still?(stepPhase<.39?0:stepPhase<.8?1:2):2;
+ const pose=0;
  if(item){
   const overlay=image('wardrobe16/'+item.id+'-'+pose+'.webp');
   if(!overlay.complete||!overlay.naturalWidth){
@@ -2058,8 +2419,8 @@ function model(c,k,item,t,action,stage=false){
    return false
   }
  }
- const lift=hop*(k===3?12:23)+(motion&&!still?(k===2?(pose===2?0:13):k===3?0:k===0?boundLift04(cycle)*(1-gaitEase(hop*1.22))*205/137:0):0);
- const press=(land?[.11,.13,.18,.075][k]:recover?.08:power&&k===3?.045:0)*(.36+.64*beat);
+ const lift=hop*(k===3?12:23)+(motion&&!still?(k===0?boundLift04(cycle)*(1-gaitEase(hop*1.22))*205/137:0):0);
+ const press=(land?[.11,.13,.18,.075][k]:recover?.08:0)*(.36+.64*beat);
  if(stage){
   c.save();c.translate(160,235);c.scale(1-lift*.009,1-lift*.015);
   c.fillStyle='#73502c30';c.beginPath();c.ellipse(0,0,[84,91,94,116][k],9,0,0,2*Math.PI);c.fill();
@@ -2078,7 +2439,6 @@ function model(c,k,item,t,action,stage=false){
   if(k<=1)for(let i=0;i<3;i++){
    c.beginPath();c.moveTo(-144,-74-i*18);c.lineTo(-115+(i%2)*11,-74-i*18);c.stroke()
   }
-  if(k===2){c.strokeStyle='#c34261';c.lineWidth=6;c.beginPath();c.moveTo(101,-94);c.quadraticCurveTo(124,-106,144,-117-10*beat);c.stroke()}
   c.restore()
  }
  if(k<2){
@@ -2088,12 +2448,14 @@ function model(c,k,item,t,action,stage=false){
    const p=motion&&!still?cycle/TAU27%1:land?.72:0;
    stride(c,k,201,185,cycle,0,item,0,blazePose(p,power?1:0,hop*78,.8*Math.cos(phase)))
   }else stride(c,k,w,h,cycle,hop*100,item,.8*Math.cos(phase))
- }else if(k===2){
-  const w=[209,264,219][pose],h=[200,177,177][pose];
-  c.drawImage([art.spring,art.glide,art.perch][pose],-w/2,-h,w,h);outfit(c,k,w,h,item,pose)
  }else{
-  const f=jump?1:motion?Math.floor(stepPhase*8):0;
-  c.drawImage(art.stride,f%4*360,(f>>2)*240+2,360,238,-147,-196*238/240,294,196*238/240);outfit(c,k,294,196,item,0,f)
+  const rest=k===2?.145:.125;
+  const p=motion&&!still?stepPhase:jump?0:rest;
+  const a=friendPose(k,p,still?0:gaitEase(hop*1.45),.5+.5*Math.cos(phase),power?1:0);
+  const scale=k===3?1.8:1.48;
+  c.scale(scale,scale);
+  if(k===2&&power&&stage)pondTongue(c,a,97,-75-8*beat,1);
+  friendPaint(c,k,a,item)
  }
  c.restore();return true
 }
@@ -2730,7 +3092,7 @@ const farmWorld=window.createFarmWorld(root,{
 
 function map(on){if(on)farmWorld.stop();overhead=on;root.hidden=on;hub.hidden=!on;hubRender6();if(on)wakeHub6();$('hubProgress').textContent=pages()+' / 34 pages · '+wallet()+' coins · '+count(v.secrets)+' / 6 trails';if(on)world6.focus({preventScroll:true});else render()}
 // The profile and fitting room only wait for the selected runner's own art.
-function runnerArt23(k){return [[art['frog-run']],[art['blaze-run']],[art.spring,art.perch,art.glide],[art.stride]][k]}
+function runnerArt23(k){return [[art['frog-run']],[art['blaze-run']],[art.spring,art.perch,art.glide],[art.stride,art.tortoise]][k]}
 function runnerReady23(k){return runnerArt23(k).every(im=>im.complete&&im.naturalWidth>2)}
 function paintFace23(){
  const k=idx(),face=$('face7'),look=wear15(k);

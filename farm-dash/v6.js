@@ -566,7 +566,7 @@ const locations6=[
 const hub=document.createElement('div');hub.id='hub6';hub.innerHTML=`
 <div id="farmViewport" aria-label="Illustrated free roaming farm">
 <div id="farmWorld" tabindex="0" aria-label="Farm map. Tap the ground to walk or tap a sign to approach.">
-<div id="hubTarget" hidden></div><div id="hubAvatar" data-runner="0"><img id="hubActor" alt="Selected runner"></div>
+<div id="hubTarget" hidden></div><div id="hubAvatar" data-runner="0"><img id="hubActor" alt="Selected runner"><canvas id="hubFriend" width="400" height="320" hidden aria-hidden="true" style="position:absolute;bottom:0;width:121%;height:97%;left:-10.5%"></canvas></div>
 </div><nav id="hubTop" aria-label="Farm settings"><button class="hubButton" id="hubSound">Sound</button><button class="hubButton" id="hubSettings">Settings</button><button class="hubButton" id="hubSaves">Farm 1</button></nav>
 <div id="hubMobileHint">Tap a sign to walk. Tap again to enter.</div><div id="hubControls" aria-label="Walk with directional buttons"><button data-dir="up" aria-label="Walk up">▲</button><button data-dir="left" aria-label="Walk left">◀</button><button data-dir="down" aria-label="Walk down">▼</button><button data-dir="right" aria-label="Walk right">▶</button></div>
 </div><aside id="hubSide"><header class="hubBrand"><strong>Frog’s Farm Dash</strong><p>The Living Storybook</p></header>
@@ -587,6 +587,7 @@ locations6.forEach((l,i)=>{
 });
 function hubRender6(){
  let i=cast.indexOf(profile.runner);$('hubRunnerPic').src=avatar(profile.runner);$('hubRunnerName').textContent=profile.runner;$('hubRunnerAbility').textContent=['Frog Leap','Lightning Dash','Tongue Snatch','Shell Guard'][i];$('hubAvatar').dataset.runner=i;$('hubActor').src=avatar(profile.runner);
+ $('hubActor').style.visibility='';$('hubFriend').hidden=true;
  $('hubSound').textContent=muted?'Sound off':'Sound on';$('hubSaves').textContent='Farm '+(slot6+1);$('hubProgress').textContent=cardsWon()+' / 36 pictures · '+won()+' / 20 medals · '+count(v.secrets)+' / 6 trails';updateNear6();
 }
 // Walkable ground is traced over the source page: structures, garden and pond stay solid.
@@ -641,8 +642,12 @@ function hubLoop(t){
   if(hubDirection.size){dx=Number(hubDirection.has('right'))-Number(hubDirection.has('left'));dy=Number(hubDirection.has('down'))-Number(hubDirection.has('up'))}
   else if(aim){dx=aim.x-hx;dy=aim.y-hy;if(Math.hypot(dx,dy)<.9){hx=aim.x;hy=aim.y;aim=walkQueue6.shift()||null;if(!aim){targetSign=-1;$('hubTarget').hidden=true}dx=dy=0}}
   let d=Math.hypot(dx,dy);if(d>0){let speed=[23,26,22,17][cast.indexOf(profile.runner)];let move=Math.min(speed*dt,aim?d:Infinity);let nx=clamp(hx+dx/d*move,6,95),ny=clamp(hy+dy/d*move,17,96);if(walkable6(nx,ny)){hx=nx;hy=ny}else if(walkable6(nx,hy)){hx=nx}else if(walkable6(hx,ny)){hy=ny}if(Math.abs(dx)>.1)hubFacing=dx<0?-1:1;hubWalk+=dt;if(hubWalk>.52){hubWalk=0;voice('foot');}
-    if(profile.runner==='Green Frog'&&!reduced){let next=['spring.webp','glide.webp','perch.webp'][Math.floor(t/150)%3];if(!$('hubActor').src.endsWith(next))$('hubActor').src=next;}
   }
+  const k=cast.indexOf(profile.runner),sprite=$('hubFriend');
+  const showing=k>=2&&window.run7?.friends?.hub(sprite,k,window.run7.friends.walk(sprite,k,!!d,dt));
+  sprite.hidden=!showing;
+  if(showing)sprite.style.transform='scaleX('+hubFacing+')';
+  $('hubActor').style.visibility=showing?'hidden':'';
   $('hubAvatar').style.left=hx+'%';$('hubAvatar').style.top=hy+'%';$('hubAvatar').classList.toggle('moving',!!d&&!reduced);$('hubActor').style.transform='scaleX('+(profile.runner==='Tortoise'?-hubFacing:hubFacing)+')';updateNear6()
  }else{hubDirection.clear();aim=null;walkQueue6=[];targetSign=-1}
  hubRAF=requestAnimationFrame(hubLoop)
@@ -745,7 +750,10 @@ draw=function(){
    const distance=Math.hypot(x-px,y-g.y);
    ctx.globalAlpha=Math.min(near?.085:.37,.045+.325*clamp((distance-24)/125,0,1));
    const ghostArt={'Frog':['frog-run',127,137],'Blaze':['blaze-run',138,128],'Green Frog':y>10?['spring',136,130]:['perch',126,102],'Tortoise':['tortoise',160,106]}[g.runner];
-   if(g.runner!==cast[1]||!window.run7.blaze.ghost(ctx,x,ground-y,m,y,(c[2]-b[2])/(c[0]-b[0]||.25)))
+   const who=cast.indexOf(g.runner);
+   const painted=who>=2?window.run7.friends.ghost(ctx,who,x,ground-y,m,y,a,k,f):
+    who===1&&window.run7.blaze.ghost(ctx,x,ground-y,m,y,(c[2]-b[2])/(c[0]-b[0]||.25));
+   if(!painted)
     picture(ghostArt[0],x,ground-y,ghostArt[1],ghostArt[2])
   }
  }

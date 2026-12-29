@@ -20,13 +20,13 @@ const pace=cli[0]?.split('=')[1]||current;
 let html=read('farm-dash/index.html').toString();
 if(cli[0]?.startsWith('--pace=')){
  const next=script.replace('const RACE_PACE26='+current+';', 'const RACE_PACE26='+pace+';');
- html=html.replace(/\?v=m33-1[123]5\b/g,'?v=m33-'+pace);
+ html=html.replace(/\?v=m34-1[123]5\b/g,'?v=m34-'+pace);
  if(next!==script)writeFileSync(resolve(root,'farm-dash/game.js'),next)
 }
 const clean=html.replace(/<meta name="farm-cache" content="[^"]*">/g,'');
 const runtime=new Map();
 for(const [,path,version] of html.matchAll(/(?:src|href)="([\w-]+\.(?:css|js|webmanifest))\?v=([\w.-]+)"/g)){
- if(!paths.includes(path)||version!=='m33-'+pace)throw Error('Unversioned or unknown runtime '+path);
+ if(!paths.includes(path)||version!=='m34-'+pace)throw Error('Unversioned or unknown runtime '+path);
  runtime.set(path,version)
 }
 const files=paths.filter(f=>!['sw.js','OFL.txt'].includes(f)&&!f.startsWith('story/'));

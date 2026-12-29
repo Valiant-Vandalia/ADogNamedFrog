@@ -1451,7 +1451,7 @@ function runnerFiles11(k,item){
 function loadRunner11(k,item){
  return Promise.all(runnerFiles11(k,item).map(src=>loadImage11(src,3)))
 }
-const pivots=[[[56,104],[141,71],[245,103],[111,211],[205,212],[55,139],[86,178]],[[203,84],[49,146],[161,198],[225,202]]];
+const dogPivots=[[56,104],[141,71],[245,103]];
 // The same fitted overlay is used in the store, runner selection and on the trail.
 function outfit(c,k,w,h,item,phase=0,t=0){
  if(!item||item.character!==k)return;
@@ -1641,7 +1641,7 @@ function dog27(c,w,h,t,air,item,airPitch){
  }
  const fly=gaitEase(air/82);
  function accessory(j,turn){
-  const [x,y]=pivots[0][j-1],im=pieces[0][j];
+  const [x,y]=dogPivots[j-1],im=pieces[0][j];
   c.save();c.translate(x,y);c.rotate(turn);
   c.drawImage(im,-x,-y,298,323);c.restore()
  }
@@ -1661,55 +1661,250 @@ function dog27(c,w,h,t,air,item,airPitch){
  c.lineTo(70,0);c.closePath();c.clip();c.drawImage(pieces[0][0],0,0,298,323);c.restore();c.restore();
  trunk();outfit(c,0,137*.969,137,item,air?1:2,t);c.restore();c.restore()
 }
-function stride(c,k,w,h,t,air,item,airPitch=(g?.v||0)/740){
+// Blaze runs in short pairs of contacts. A single weight transfer goes
+// from the forefeet to both hind feet. There is no second upstroke.
+// Positions are in track units, with the near paw's tread at y=0.
+const blazeStride=212,blazeState=new WeakMap();
+const blazeSpine=[
+ // phase, shoulder girdle height, body angle, ear lag, horizontal scale
+ [0,50,-.145,-.25,.91],[.057,55,-.225,-.14,.95],
+ [.135,66,-.29,.08,1.02],[.222,76,-.25,.19,1.047],
+ [.335,82,-.147,.18,1.067],[.445,80,-.054,.115,1.06],
+ [.54,71,.042,.015,1.04],[.615,60,.106,-.14,1.01],
+ [.714,51,.131,-.26,.975],[.815,48,.067,-.31,.931],
+ [.912,47,-.023,-.32,.90]
+];
+// Paw tracks start at contact. The last swing key and first clearance
+// key approach the same velocity as the dirt to avoid a skid at the seam.
+// Columns: contact-relative phase, toe x, clearance, angle of the foot.
+const blazeBack=[
+ [0,6,0,0],[.12,-19.44,0,0],[.21,-38.52,0,0],
+ [.253,-49,3,.57],[.313,-65,12,1.34],[.382,-81,27,2.25],
+ [.465,-87,43,2.85],[.55,-83,48,2.88],[.655,-73,34,2.59],
+ [.74,-58,22,1.94],[.815,-30,12,.85],[.90,3,8,.21],
+ [.948,11,3,.025],[.98,10.2,.58,0]
+];
+const blazeFront=[
+ [0,35,0,0],[.106,12.53,0,0],[.198,-6.976,0,0],
+ [.245,-15,4,.60],[.302,-9,10,1.19],[.379,6,13,1.36],
+ [.457,17,18,1.20],[.538,25,26,.89],[.622,36,36,.52],
+ [.723,49,41,.26],[.793,56,40,.175],[.877,53,24,.25],
+ [.95,45,8,.17],[.981,39,1.5,.04]
+];
+function blazeClock(s){
+ let a=blazeState.get(s);
+ if(!a){a={p:0,sprint:0,sample:{pitch:1,offset:null}};blazeState.set(s,a)}
+ return a
+}
+function blazePlant(s){blazeClock(s).p=.615}
+function blazeReady(s){blazeState.delete(s)}
+function blazeAdvance(s,dx,dt,crossed,coast=false){
+ const a=blazeClock(s),old=a.p;
+ // Only the airborne stretch lengthens when sprinting. Keep all support
+ // windows at exactly one world unit per unit of track displacement.
+ a.sprint=clamp(a.sprint+(s.boost&&!coast?1:-1)*dt*7,0,1);
+ const gain=gaitEase((old-.16)/.12)*gaitEase((.574-old)/.12);
+ a.p=(old+dx/(blazeStride+125*gain*a.sprint))%1;
+ if(coast&&s.fall<=.32&&!s.y){
+  // Choose the final rest pose once. Never wrap into a new bound as
+  // the finishing speed reaches zero.
+  a.last??={start:old,span:s.fall,target:old<=.12?.10:1};
+  const last=a.last;
+  a.p=last.start+(last.target-last.start)*gaitEase(1-(s.fall-dt)/last.span)
+ }
+ if(coast||s.y)return;
+ // Consume the same audio random draws as the original 153-unit clock.
+ // The stored timbre plays at paw contact, independent of render rate.
+ if(crossed){
+  a.sample.pitch=rand(.985,1.015);
+  a.sample.offset=prepareNoise06()?Math.random()*.3:null
+ }
+ // A jump landing already supplies the impact for this forefoot catch.
+ if(old<.63&&a.p>=.63&&s.time-(s.land8??-1)>.05)voice('foot',1,a.sample)
+}
+function blazePose(p,sprint=0,air=0,rise=0,recoil=0){
+ const fly=gaitEase(air/58),up=clamp(rise,-1,1);
+ const arc=gaitEase((p-.125)/.20)*gaitEase((.615-p)/.195),fast=sprint*arc;
+ const mix=(a,b)=>a+(b-a)*fly;
+ const y=-mix(gaitKey(blazeSpine,p,1)-fast*8,62);
+ const pitch=mix(gaitKey(blazeSpine,p,2)+fast*.035,-.11-up*.215)+.12*recoil;
+ const ears=mix(gaitKey(blazeSpine,p,3)+fast*.14,.09+up*.19);
+ const wide=mix(gaitKey(blazeSpine,p,4)+fast*.042,1.01+.02*Math.abs(up));
+ const tall=1+(1-wide)*.32,co=Math.cos(pitch),si=Math.sin(pitch);
+ const legs=[];
+ for(let j=0;j<4;j++){
+  const rear=j>1,far=j%2===1;
+  const hx=(rear?(far?-23:-35):(far?19:-1))*wide;
+  const hy=(rear?(far?1:5):(far?16:20))*tall;
+  const x=co*hx-si*hy,top=y+si*hx+co*hy;
+  const track=rear?blazeBack:blazeFront,contact=rear?.91:far?.648:.615;
+  const u=(p-contact+1)%1,support=u<=(rear?.21:.198);
+  const plane=far?-9:0,sole=rear?6.6:7.1;
+  let toe=support?track[0][1]-blazeStride*u:gaitKey(track,u,1);
+  let clear=support?0:Math.max(0,gaitKey(track,u,2));
+  let roll=support?0:gaitKey(track,u,3);
+  const tuck=1-up*up;
+  toe=mix(toe+fast*(rear?-7:4),rear?-67-12*up+12*tuck:33-13*up-9*tuck);
+  clear=mix(clear-fast*5,rear?21+5*tuck-6*up:21+4*tuck+2*up);
+  roll=mix(roll,rear?2.11+.43*up-.4*tuck:.53+.3*up+.41*tuck);
+  // Separate the silhouettes during flight. Both hind feet still strike
+  // and push on the same tick, with no lateral motion while supported.
+  const split=rear&&far?gaitEase(clear/30):0;
+  const tx=toe+(far?(rear?16-10*split:11):0),ty=plane-Math.max(0,clear)-8*split;
+  const pad=rear?21:9;
+  // The long hind soles turn back as the legs finish pushing. Heels sweep
+  // forward under the belly while the forefeet still bear the load.
+  const wx=tx-pad*Math.cos(roll),wy=ty-sole-pad*Math.sin(roll);
+  const dx=wx-x,dy=wy-top,len=Math.max(.001,Math.hypot(dx,dy));
+  // Project the folding knee and elbow in opposite directions. At full
+  // extension ease into the line of thrust instead of snapping the joint.
+  const reach=rear?57:44,flex=1-gaitEase((len-12)/(reach-12));
+  const bend=(rear?17:-10)*flex*len/Math.hypot(13,len),along=rear?.51:.47;
+  const kx=x+dx*along+dy*bend/len,ky=top+dy*along-dx*bend/len;
+  legs.push({x,top,kx,ky,wx,wy,tx,ty,roll,sole,support:support&&!fly,plane})
+ }
+ return {p,y,pitch,ears,wide,tall,legs,air,fly}
+}
+function blazeFrame(s){
+ if(reduced)return blazePose(.018);
+ const a=blazeClock(s),air=window.run7.air(s);
+ // A running surface may be a rail, not the bottom of the viewport.
+ const landing=s.y>0&&s.jumps&&s.v<=0;
+ const p=landing?.615:a.p;
+ const impact=gaitEase(1-(s.time-(s.impact19??-2))/.31);
+ const pose=blazePose(p,a.sprint,air,s.v/740,impact);
+ if(s.wait&&!s.resume21){
+  const ready=Math.sin(s.wait*6.3)**2;
+  pose.ears+=ready*.17;pose.y-=ready*1.7;
+  for(const l of pose.legs){l.top-=ready*1.7;l.ky-=ready*.8}
+ }
+ return pose
+}
+// Round tapered volumes, with the original cream coat sampled inside the
+// silhouette. The near and far legs have different lighting and depth.
+function blazeSegment(c,ax,ay,bx,by,r,s,far,fur=true){
+ const dx=bx-ax,dy=by-ay,d=Math.hypot(dx,dy);
+ if(d<.01)return;
+ c.save();c.transform(dx/d,dy/d,-dy/d,dx/d,ax,ay);
+ c.beginPath();c.arc(0,0,r,Math.PI/2,1.5*Math.PI);
+ c.bezierCurveTo(.36*d,-r,.77*d,-s,d,-s);c.arc(d,0,s,-Math.PI/2,Math.PI/2);
+ c.bezierCurveTo(.65*d,s,.31*d,r,0,r);c.closePath();
+ const grad=c.createLinearGradient(0,-r,0,r);
+ grad.addColorStop(0,far?'#c6ad8c':'#f2dfc5');
+ grad.addColorStop(.28,far?'#ead8bd':'#fff7eb');
+ grad.addColorStop(.65,far?'#d4b99b':'#f6e8d2');
+ grad.addColorStop(1,far?'#a8815d':'#cfad83');
+ c.fillStyle=grad;c.fill();
+ if(fur){
+  c.clip();c.globalAlpha*=far?.18:.47;
+  c.drawImage(pieces[1][0],126,266,80,79,-r,-r,r+d+s,2*r)
+ }
+ c.restore()
+}
+function blazeLeg(c,a,j){
+ const far=j%2===1,rear=j>1,sz=far?.935:1;
+ const {x,top,kx,ky,wx,wy,tx,ty,sole,roll}=a;
+ if(rear){
+  blazeSegment(c,kx,ky,wx,wy,10*sz,6*sz,far);
+  blazeSegment(c,wx,wy,tx,ty-sole,6*sz,sole,far);
+  blazeSegment(c,x,top,kx,ky,16.8*sz,12.6*sz,far);
+ }else{
+  blazeSegment(c,x,top,kx,ky,10.8*sz,8.1*sz,far);
+  blazeSegment(c,kx,ky,wx,wy,8.1*sz,6.7*sz,far);
+  blazeSegment(c,wx,wy,tx,ty-sole,6.6*sz,sole,far,false)
+ }
+ // Original painted toe creases and wristbands. The wristband follows
+ // the forearm so it cannot roll off the sleeve when the paw folds.
+ c.save();c.translate(tx,ty-sole);c.rotate(roll);
+ c.beginPath();c.ellipse(0,0,rear?7:8.9,sole,0,0,TAU27);c.clip();
+ c.rotate(-.76);c.scale(.208,.208);c.globalAlpha*=far?.59:.97;
+ c.drawImage(pieces[1][3],413,504,104,91,-60,-55,104,91);c.restore();
+ if(!rear){
+  const forearm=Math.atan2(wy-ky,wx-kx);
+  const delta=Math.atan2(Math.sin(forearm-roll),Math.cos(forearm-roll));
+  const angle=roll+clamp(delta,-.9,.9)*gaitEase(Math.hypot(wx-kx,wy-ky)/15);
+  c.save();c.translate(wx,wy);c.rotate(angle);c.scale(sz,sz);
+  c.beginPath();c.moveTo(-9,-7.35);c.quadraticCurveTo(-12,0,-9,7.35);
+  c.lineTo(-2,7.02);c.quadraticCurveTo(-5.1,0,-2,-7.02);c.closePath();
+  const band=c.createLinearGradient(0,-7,0,7);
+  band.addColorStop(0,'#ae2414');band.addColorStop(.29,'#ed4630');band.addColorStop(1,'#a5250e');
+  c.fillStyle=band;c.fill();c.restore()
+ }
+}
+function blazePaint(c,a,item){
+ const parts=pieces[1],legs=a.legs;
+ blazeLeg(c,legs[3],3);blazeLeg(c,legs[1],1);
+ c.save();c.translate(0,a.y);c.rotate(a.pitch);c.scale(a.wide,a.tall);
+ // Keep the original eyes, headband, expression, cotton tail and jersey.
+ c.save();c.scale(138.624/646,128/595);c.translate(-323,-298);
+ c.save();c.translate(427,176);c.rotate(a.ears);c.translate(-427,-163);
+ c.drawImage(parts[1],0,0);c.restore();
+ // Restore the vest under the arm before cropping the old fixed pose.
+ c.fillStyle='#076fa9';c.beginPath();c.ellipse(326,404,74,47,.08,0,TAU27);c.fill();
+ c.save();c.beginPath();c.moveTo(108,0);c.lineTo(646,0);c.lineTo(646,390);
+ c.lineTo(475,390);c.lineTo(451,428);c.lineTo(401,453);
+ c.bezierCurveTo(361,352,344,347,319,347);c.bezierCurveTo(272,347,253,412,302,448);
+ c.lineTo(196,430);c.lineTo(133,378);c.quadraticCurveTo(80,350,108,292);
+ c.closePath();c.clip();c.drawImage(parts[0],0,0);c.restore();c.restore();
+ c.save();c.translate(0,64.1);outfit(c,1,138.624,128,item);c.restore();
+ c.restore();
+ blazeLeg(c,legs[2],2);blazeLeg(c,legs[0],0)
+}
+function blazeShadow(c,s,a,x,y){
+ const flight=clamp((-a.y-51)/32,0,1);
+ shadow(x,y+4,76-s.y*.09-11*flight,(.395-s.y*.00065)*(1-.42*flight));
+ if(a.air>0||reduced)return;
+ for(const l of a.legs){
+  const alpha=.41*gaitEase(1-(l.plane-l.ty)/8);
+  if(!alpha)continue;
+  shadow(x+(l.tx+l.wx)*.5,y-s.y+l.plane+.5,18,alpha)
+ }
+}
+
+function stride(c,k,w,h,t,air,item,airPitch=(g?.v||0)/740,bound){
  const layers=pieces[k],b=k===1;
  if(!layers.every(i=>i.naturalWidth)||(!b&&reduced)){
   c.drawImage(art[b?'blaze-run':'frog-run'],-w/2,-h,w,h)
  }else if(!b){dog27(c,w,h,t,air,item,airPitch);return}
  else{
-  c.save();c.translate(-w/2,-h);c.scale(w/323,h/298);
-  function part(j){
-   const [x,y]=pivots[1][j-1],im=layers[j];
-   const pitch=Math.max(-.66,Math.min(.85,airPitch));
-   const swing=air?pitch:j===2?Math.cos(t-.36):j<=2?Math.cos(t+.4):Math.sin(t);
-   c.save();c.translate(x,y);c.rotate(reduced?0:[.075,.51,.132,-.144][j-1]*swing);
-   c.drawImage(im,-x,-y,323,298);c.restore()
-  }
-  part(1);part(2);part(4);c.drawImage(layers[0],0,0,323,298);part(3);c.restore()
+  const pose=bound||blazePose(t/TAU27%1,0,air,airPitch);
+  c.save();c.scale(w/138.624,h/128);blazePaint(c,pose,item);c.restore();return
  }
  outfit(c,k,w,h,item,air?1:2,t)
 }
 // Apply hit opacity and power glow to the completed animal, once. Otherwise
 // the same pixel is dimmed or lit multiple times at overlapping joints.
 let actorBufferRC;
-window.run7=(w,h,t,air=g.y)=>{
- const k=Math.max(0,cast.indexOf(g?.runner||profile.runner));
- ctx.save();
- if(!reduced){
-  if(g.wait&&idx()===1){ctx.translate(0,-3*Math.abs(Math.sin(g.wait*14)));t=g.wait*11}
-  // Keep Frog's supported sole registered even during effects and coast.
-  if(k!==0){
-   if(g.done&&earnedFinish23()){ctx.translate(0,-14*Math.abs(Math.sin(g.fall*7)));ctx.rotate(-.08)}
-   const compression=Math.max(0,1-((g.time-(g.land8??-1))/.14));
-   ctx.scale(1+.045*compression,1-.055*compression);
-   if(g.y>0)ctx.rotate(Math.min(.11,Math.max(-.13,-g.v*.00017))*Math.min(1,g.y/34));
-   if(g.shake)ctx.rotate(-g.shake*.42);
-   if(g.boost)ctx.rotate(.065)
-  }
+function actorLayer(c){
+ const size=480;
+ if(!actorBufferRC){
+  actorBufferRC=c.canvas.ownerDocument?.createElement('canvas')||new c.canvas.constructor(size,size);
+  actorBufferRC.width=actorBufferRC.height=size
  }
- const look=wear15(k);
+ const layer=actorBufferRC.getContext('2d');
+ layer.clearRect(0,0,size,size);layer.save();layer.translate(240,384);layer.scale(2,2);
+ return layer
+}
+window.run7=(w,h,t,air=g.y,bound)=>{
+ const k=Math.max(0,cast.indexOf(g?.runner||profile.runner)),look=wear15(k);
+ ctx.save();
  if((ctx.globalAlpha<1||ctx.shadowBlur>0)&&ctx.canvas?.width){
-  const size=480;
-  if(!actorBufferRC){
-   actorBufferRC=ctx.canvas.ownerDocument?.createElement('canvas')||new ctx.canvas.constructor(size,size);
-   actorBufferRC.width=actorBufferRC.height=size
-  }
-  const c=actorBufferRC.getContext('2d');
-  c.clearRect(0,0,size,size);c.save();c.translate(240,384);c.scale(2,2);
-  stride(c,k,w,h,t,air,look);c.restore();
+  const c=actorLayer(ctx);
+  stride(c,k,w,h,t,air,look,undefined,bound);c.restore();
   ctx.drawImage(actorBufferRC,-120,-192,240,240)
- }else stride(ctx,k,w,h,t,air,look);
+ }else stride(ctx,k,w,h,t,air,look,undefined,bound);
  ctx.restore()
+};
+window.run7.blaze={advance:blazeAdvance,plant:blazePlant,ready:blazeReady,frame:blazeFrame,shadow:blazeShadow,
+ phase:s=>blazeClock(s).p,
+ ghost(c,x,y,m,h,velocity){
+  if(reduced||!pieces[1].every(im=>im.naturalWidth))return false;
+  // Existing replays store distance and altitude, never live skeleton state.
+  const pose=blazePose((m*32/blazeStride)%1,0,h,velocity/740);
+  const layer=actorLayer(c);
+  blazePaint(layer,pose,null);layer.restore();
+  c.drawImage(actorBufferRC,x-120,y-192,240,240);return true
+ }
 };
 window.run7.shade=toeShade;
 // A short-lived pair of flecks peels from the toe during rear propulsion.
@@ -1863,7 +2058,7 @@ function model(c,k,item,t,action,stage=false){
    return false
   }
  }
- const lift=hop*(k===3?12:23)+(motion&&!still?(k===2?(pose===2?0:13):k===3?0:k===0?boundLift04(cycle)*(1-gaitEase(hop*1.22))*205/137:5*Math.max(0,Math.sin(cycle))):0);
+ const lift=hop*(k===3?12:23)+(motion&&!still?(k===2?(pose===2?0:13):k===3?0:k===0?boundLift04(cycle)*(1-gaitEase(hop*1.22))*205/137:0):0);
  const press=(land?[.11,.13,.18,.075][k]:recover?.08:power&&k===3?.045:0)*(.36+.64*beat);
  if(stage){
   c.save();c.translate(160,235);c.scale(1-lift*.009,1-lift*.015);
@@ -1889,7 +2084,10 @@ function model(c,k,item,t,action,stage=false){
  if(k<2){
   const w=k?218:199,h=k?200:205;
   if(!action){c.drawImage(art[k?'blaze-run':'frog-run'],-w/2,-h,w,h);outfit(c,k,w,h,item)}
-  else stride(c,k,w,h,cycle,hop*(k?45:100),item,.8*Math.cos(phase))
+  else if(k===1){
+   const p=motion&&!still?cycle/TAU27%1:land?.72:0;
+   stride(c,k,201,185,cycle,0,item,0,blazePose(p,power?1:0,hop*78,.8*Math.cos(phase)))
+  }else stride(c,k,w,h,cycle,hop*100,item,.8*Math.cos(phase))
  }else if(k===2){
   const w=[209,264,219][pose],h=[200,177,177][pose];
   c.drawImage([art.spring,art.glide,art.perch][pose],-w/2,-h,w,h);outfit(c,k,w,h,item,pose)

@@ -1164,7 +1164,7 @@ function cross(id,out=false){
 }
 function travel(dt){
  let a=g.transition;a.t+=dt;if(!reduced)g.runCycle+=dt*1.75;
- if(a.t>=1.0&&!a.swapped){a.swapped=true;if(a.out)exitSide();else enterSide(a.id)}
+ if(a.t>=1.0&&!a.swapped){a.swapped=true;if(a.out)exitSide();else enterSide(a.id);if(g.runner===cast[1])window.run7.blaze.ready(g)}
  if(a.t>=2.7){g.transition=null;statusBar()}
 }
 // The wipe covers exactly the existing scene handoff. Both halves use the
@@ -1473,7 +1473,7 @@ function hit(x){
 function restartGate(){
  let c=g.check;
  Object.assign(g,c,{hp:3,scroll:c.chapter*3200,m:c.chapter*100,items:[],fx:[],built:c.chapter-1,zone:route(c.chapter),prev:route(c.chapter),wait:1.1,v:0,jumps:0,y:0,follow:0,hurt:false,set:0,boost:0,charge:0,slip:0,entry:c.coins});
- g.manualJump23=false;g.shortBuffer23=false;g.trace=g.trace?.filter(a=>a[1]<g.m);g.nextTrace=g.time;g.buffer=0;g.queued=false;g.padFlight20=false;g.stumble17=0;g.hit=1.25;g.super=false;g.shortHop=false;g.time+=5;g.ghostIndex=0;g.retries++;g.finishCue17=false;g.finalGap17=null;g.chasing17=false;populate();scoreMusic();hud();toast(g.m+' m · 3 hearts · +5s',2)
+ g.manualJump23=false;g.shortBuffer23=false;g.trace=g.trace?.filter(a=>a[1]<g.m);g.nextTrace=g.time;g.buffer=0;g.queued=false;g.padFlight20=false;g.stumble17=0;g.hit=1.25;g.super=false;g.shortHop=false;g.time+=5;g.ghostIndex=0;g.retries++;if(g.runner===cast[1])window.run7.blaze.ready(g);g.finishCue17=false;g.finalGap17=null;g.chasing17=false;populate();scoreMusic();hud();toast(g.m+' m · 3 hearts · +5s',2)
 }
 // Check the interval travelled during this physics step, including fast frames.
 function contactHeight10(x,r){
@@ -1512,7 +1512,7 @@ function events(o,x){
  }else if(o.kind==='rail'){
   if(Math.abs(x)<o.w*.5&&g.v<=0&&g.y<=o.h+1&&g.before>=o.h-1){
    if(!o.landed20&&g.jumps){
-    if(g.runner===cast[0])window.run7?.plant?.(g);
+    plantRunner33();
     o.landed20=true;if(o.key27!=null&&g.jumps===1)armTrail27(o);g.rails20++;if(g.manualJump23)window.markLine24?.();g.land=.08;
     if(mode==='trial'&&mission===14)spark(g.rails20===1?'One rail to go!':'Rail landing!');
     voice('land')
@@ -1547,6 +1547,11 @@ function events(o,x){
  }
  return false
 }
+// Plant the leading paws equally on the road, on rails and past the finish.
+function plantRunner33(){
+ if(g.runner===cast[0])window.run7?.plant?.(g);
+ else if(g.runner===cast[1])window.run7.blaze.plant(g)
+}
 function spark(s){
  const priority=/^(Perfect|Precision|Frenzy|Blocked)/.test(s);
  if(!priority&&g.sparkLife>.28&&g.priority18)return;
@@ -1578,7 +1583,9 @@ function updateMotion(dt){
  if(g.boost&&g.side==null)g.extra23=(g.extra23||0)+Math.max(0,velocity-g.speed)*dt/32;
  const old=g.runCycle;
  g.dx9=dx;g.velocity=velocity;g.scroll+=dx;g.runCycle+=dx/(g.runner===cast[3]?194:g.runner===cast[2]?228:153);
- if(!g.y){
+ if(g.runner===cast[1]){
+  window.run7.blaze.advance(g,dx,dt,Math.floor(old)!==Math.floor(g.runCycle))
+ }else if(!g.y){
   const crossed=Math.floor(old)!==Math.floor(g.runCycle);
   if(g.runner===cast[0]&&window.run7?.foot){
    window.run7.foot(g,old,crossed)
@@ -1902,10 +1909,11 @@ function step(dt){
    const ease=clamp((g.fall-.05)/(g.goalMet23?1:.28),0,1);
    const dx=Math.min(385,g.velocity||g.speed)*dt*ease;
    g.coastRC=(g.coastRC||0)+dx;
+   if(g.runner===cast[1])window.run7.blaze.advance(g,dx,dt,false,true);
    g.runCycle+=dx/(g.runner===cast[3]?194:g.runner===cast[2]?228:153);
    if(g.y>0){
     g.v-=1420*dt*g.pace26;g.y=Math.max(0,g.y+g.v*dt*g.pace26);
-    if(!g.y){if(g.runner===cast[0])window.run7?.plant?.(g);g.v=0;g.jumps=0;g.super=false;g.land=.08}
+    if(!g.y){plantRunner33();g.v=0;g.jumps=0;g.super=false;g.land=.08}
    }
    g.land=Math.max(0,g.land-dt)
   }
@@ -1943,7 +1951,7 @@ function step(dt){
  if(g.y<=0){
   if(g.jumps){
    const k=cast.indexOf(g.runner),water=g.zone===2||g.zone===6;
-   g.land8=g.time;if(k===0)window.run7?.plant?.(g);voice('land');g.lastCleanJump=false;
+   g.land8=g.time;plantRunner33();voice('land');g.lastCleanJump=false;
    const dust=water?'#c7efff':g.zone===7?'#a26335':g.zone===4?'#f6ae42':'#ffe2a0';
    burst(-15,5,[9,6,11,13][k],dust,[107,153,132,84][k]);
    g.land=[.115,.085,.165,.14][k]||.11
@@ -1951,11 +1959,11 @@ function step(dt){
   if(g.trail27)g.trail27.lift=false;
   g.y=0;g.v=0;g.padFlight20=false;g.shortHop=false;g.super=false;g.jumps=0;g.manualJump23=false;if(g.buffer>0)flushJump23();
   // Keep the old particle slots and random draws on the course clock.
-  // Only the visible dog scuff follows the rephased foot, below.
+  // Only the visible dog or rabbit scuff follows the rephased foot, below.
   const paw=g.runner===cast[0],hop=g.runner===cast[2],shell=g.runner===cast[3];
   const scuff=g.runCycle-(paw?.204:hop?.81:shell?.04:.07);
   const push=Math.floor(scuff)!==Math.floor(scuff-dx/(shell?194:hop?228:153));
-  if(push&&!reduced&&!g.y){burst(paw?-69:shell?-37:hop?-33:20,paw?20:6,2,[2,6].includes(g.zone)?'#c2f1ff':'#ffedbd',61,paw&&!!window.run7?.dust)}
+  if(push&&!reduced&&!g.y){burst(paw?-69:shell?-37:hop?-33:20,paw?20:6,2,[2,6].includes(g.zone)?'#c2f1ff':'#ffedbd',61,(paw||g.runner===cast[1])&&!!window.run7?.dust)}
  }
  g.buffer=Math.max(0,g.buffer-dt);if(g.side==null)populate();
  for(let o of g.items){if(o.dead)continue;let x=sx(o);if(x>W+150||x< -300)continue;g.obstacle9=o.kind;if(events(o,x))break}
@@ -2384,12 +2392,12 @@ function paintVerge26(){
 // Keep the contact flecks on top and let the softer dust fall behind.
 function toePuff26(){
  if(reduced||g.y||g.wait||state!=='run'||g.transition)return;
- const k=cast.indexOf(g.runner),phase=k?g.runCycle:window.run7.phase(g);
- const d=phase-[.18,.07,.81,.04][k],u=(d-Math.floor(d))/.61;
+ const k=cast.indexOf(g.runner),phase=k===1?window.run7.blaze.phase(g):k?g.runCycle:window.run7.phase(g);
+ const d=phase-[.18,.12,.81,.04][k],u=(d-Math.floor(d))/.61;
  if(u>=1)return;
  const water=g.zone===2||g.zone===6;
  const strength=clamp((g.velocity-200)/450,.18,1);
- ctx.save();ctx.translate(px-[65,35,33,37][k]-u*72,ground-4-u*17);
+ ctx.save();ctx.translate(px-[65,49,33,37][k]-u*72,ground-4-u*17);
  for(let i=0;i<4;i++){
   const r=2.8+u*(13+i*2),s=i%2?-1:1;
   ctx.globalAlpha=(.39+strength*.3)*(1-u)*(1-i*.1);
@@ -3112,13 +3120,15 @@ function draw(){
  for(let p of g.fx){if(scuffSlots06.has(p))continue;ctx.globalAlpha=p.t/p.life;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(px+p.x,ground-p.y,p.r,0,7);ctx.fill()}ctx.globalAlpha=1;
  toePuff26();
  if(!reduced&&!g.y&&!g.wait&&g.runner===cast[0]&&state==='run')window.run7.dust(ctx,g,px,ground);
- shadow(px+(g.coastRC||0),ground+4,77-g.y*.09+(reduced?0:g.land*52),.4-g.y*.00065);
+ const bound=g.runner===cast[1]?window.run7.blaze.frame(g):null;
+ if(bound)window.run7.blaze.shadow(ctx,g,bound,px+(g.coastRC||0),ground);
+ else shadow(px+(g.coastRC||0),ground+4,77-g.y*.09+(reduced?0:g.land*52),.4-g.y*.00065);
  const stride=g.runCycle*Math.PI*2, dog=g.runner===cast[0],step=dog?window.run7.phase(g)*Math.PI*2:stride,cycle=reduced?0:Math.sin(stride);
  const air=dog?window.run7.air(g):g.y;
  const fraction=dog?Math.min(1,air/82):0;
  const gather=dog?1-fraction*fraction*(3-2*fraction):0;
- const lift=reduced?0:gather?gather*window.run7.lift(step):
-   g.y||g.runner===cast[3]?0:g.runner===cast[2]?25*Math.max(0,Math.sin(Math.PI*(g.runCycle%1)/.8)):11*Math.max(0,cycle);
+ const lift=reduced||bound?0:dog?gather*window.run7.lift(step):
+   g.y||g.runner===cast[3]?0:25*Math.max(0,Math.sin(Math.PI*(g.runCycle%1)/.8));
  const y=ground-g.y-lift;
  paintPrecision29(y);
  if(dog&&!reduced&&!air){
@@ -3126,15 +3136,14 @@ function draw(){
   window.run7.shade(ctx,step);ctx.restore()
  }
  ctx.save();ctx.translate(px+(g.coastRC||0),y);
- if(!reduced){
+ if(!reduced&&!bound){
    const k=cast.indexOf(g.runner),impact=Math.max(0,1-(g.time-(g.impact19??-5))/.42);
    if(!dog)ctx.rotate(impact*.13+(!g.y?[.016,-.025,.022,.011][k]*cycle:0));
-   if(k===1)ctx.transform(1,0,g.boost?-.10:!g.y?-.015:0,1,0,0);
    if(k===3&&!g.y)ctx.rotate(.014*Math.sin(stride*.5));
    if(k===2&&!g.y)ctx.scale(1+.046*cycle,1-.046*cycle);
    if(k===3&&g.boost)ctx.scale(1.04,.93);
  }
- if(!reduced&&!dog&&g.land){let k=g.land*(g.runner==='Blaze'?.42:g.runner===cast[2]?.94:.67);ctx.scale(1+k*.6,1-k)}if(g.hit&&!g.boost)ctx.globalAlpha=reduced?.82:.8+.14*Math.cos(g.time*9);
+ if(!reduced&&!dog&&!bound&&g.land){let k=g.land*(g.runner===cast[2]?.94:.67);ctx.scale(1+k*.6,1-k)}if(g.hit&&!g.boost)ctx.globalAlpha=reduced?.82:.8+.14*Math.cos(g.time*9);
  if(g.flow17&&!g.boost&&!reduced&&!(g.line29>=3)){
   ctx.save();ctx.globalAlpha=Math.min(.75,g.flow17*1.6);ctx.strokeStyle='#ffe39c';ctx.lineWidth=3;ctx.lineCap='round';
   for(let n=0;n<3;n++){ctx.beginPath();ctx.moveTo(-78,-30-n*16);ctx.lineTo(-110-(n%2)*30,-30-n*16);ctx.stroke()}ctx.restore()
@@ -3170,10 +3179,8 @@ function draw(){
   }
   ctx.drawImage([art.spring,art.glide,art.perch][n],-w/2,-h,w,h);window.wear7(w,h,n)
  }else{
- const bunny=g.runner==='Blaze';
- if(bunny&&!reduced)ctx.rotate(g.y?clamp(-g.v*.00024,-.27,.28):Math.cos(stride)*.065);
- const h=bunny?128+(g.y?0:cycle*3):137,w=h*(bunny?1.083:.969);
- window.run7(w,h,step,air)}ctx.restore();
+ if(bound)window.run7(138.624,128,step,air,bound);
+ else window.run7(137*.969,137,step,air)}ctx.restore();
  layers(true);window.spray7();curtain();if(inspectContacts20)showContacts20();
  if(!reduced&&g.flash>0&&state==='run'){ctx.fillStyle='rgba(255,93,37,'+g.flash+')';ctx.fillRect(0,0,W,H)}
  if(g.wait>0&&!window.raceDay30?.countdown(countdownText07())){ctx.fillStyle='#57341082';ctx.fillRect(0,0,W,H);ctx.font='bold 44px Farm';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText(countdownText07(),W/2,H*.48)}
@@ -3336,8 +3343,8 @@ function loop(now,deadline=false){
   if(deadline&&waiting&&!g.wait){delta%=.01;break}
  }
  if(g)g.carry17=delta;
- // Hold the static countdown between changes. Blaze bounces on the
- // spot, so keep his animation live. Refresh for late illustration loads.
+ // Hold the static countdown between changes. Blaze crouches and
+ // flicks his ears, so keep his animation live. Refresh for late illustration loads.
  const caption=state==='run'&&g.wait>0?countdownText07():'';
  const moving=advanced&&(!caption||(!reduced&&(g.runner===cast[1]||profile.runner===cast[1])));
  if(paintDirty07||moving||caption!==lastCountdown07||now-lastPaint07>=160){

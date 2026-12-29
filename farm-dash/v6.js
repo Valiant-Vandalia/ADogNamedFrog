@@ -745,7 +745,8 @@ draw=function(){
    const distance=Math.hypot(x-px,y-g.y);
    ctx.globalAlpha=Math.min(near?.085:.37,.045+.325*clamp((distance-24)/125,0,1));
    const ghostArt={'Frog':['frog-run',127,137],'Blaze':['blaze-run',138,128],'Green Frog':y>10?['spring',136,130]:['perch',126,102],'Tortoise':['tortoise',160,106]}[g.runner];
-   picture(ghostArt[0],x,ground-y,ghostArt[1],ghostArt[2])
+   if(g.runner!==cast[1]||!window.run7.blaze.ghost(ctx,x,ground-y,m,y,(c[2]-b[2])/(c[0]-b[0]||.25)))
+    picture(ghostArt[0],x,ground-y,ghostArt[1],ghostArt[2])
   }
  }
  ctx.restore()

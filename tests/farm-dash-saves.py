@@ -167,7 +167,7 @@ def cancel_during_boot(ctx):
     t.locator('#explore11').tap()
     t.locator('#skip21').wait_for()
     assert t.evaluate("state==='menu'&&!extra6.welcome25&&g===null")
-    return 'A canceled script preload completed after Back. Explore remained usable and no race started'
+    return 'A canceled script preload completed after Back. Begin adventure remained usable and no race started'
 
 
 @case
@@ -176,6 +176,7 @@ def valid_upgrade(ctx):
     assert t.locator('#start23').get_attribute('data-open') == 'continue'
     assert 'Farm 1' in t.locator('#start23').inner_text()
     assert t.locator('#audio23').get_attribute('aria-pressed') == 'false'
+    assert t.locator('#action11').inner_text().strip() == 'Continue Adventure'
     assert t.evaluate("document.querySelector('#music').paused")
     t.locator('#start23').focus()
     t.keyboard.press('Enter')
@@ -368,10 +369,27 @@ def script_failure_and_backup(ctx):
 def title_keyboard_and_back(ctx):
     t = open_tab(ctx)
     assert not t.evaluate("performance.getEntriesByType('resource').some(e=>e.name.includes('.mp3'))")
+    assert t.locator('#explore11').inner_text().strip() == 'Begin adventure'
     t.locator('#explore11').focus()
     t.keyboard.press('Space')
     t.locator('#quick22').wait_for()
     screenshot(t, 'explore')
+    assert t.locator('#watchStory31').is_visible()
+    assert not t.evaluate("performance.getEntriesByType('resource').some(e=>e.name.includes('/cinema31/'))")
+    # Missing movie must leave an accessible way back, even on a fresh farm.
+    t.route('**/cinema31/1.mp4*', lambda route: route.abort())
+    t.locator('#watchStory31').focus()
+    t.keyboard.press('Enter')
+    t.locator('.cinemaError31').wait_for()
+    t.keyboard.press('Escape')
+    t.locator('#storyDialog31').wait_for(state='detached')
+    assert t.evaluate("state==='menu'&&g===null&&!extra6.welcome25&&document.activeElement.id==='watchStory31'")
+    t.locator('.a31brief button').first.click()
+    t.locator('#storyDialog31 .a31input').wait_for()
+    t.keyboard.press('Escape')
+    t.locator('#storyDialog31').wait_for(state='detached')
+    assert t.evaluate("state==='menu'&&g===null&&!extra6.welcome25&&!extra6.tutorial")
+
     t.locator('#goBack21').click()
     assert t.locator('#start23').get_attribute('data-open') == 'play'
     t.locator('[data-open=guide]').focus()
@@ -380,7 +398,7 @@ def title_keyboard_and_back(ctx):
     t.keyboard.press('Escape')
     t.locator('#start23').wait_for()
     assert t.evaluate("state==='cover'&&document.activeElement.id==='start23'")
-    return 'No audio before intent, Space opened Explore, Enter opened Help, Back restored title focus'
+    return 'No audio before intent, Space opened Begin adventure, unavailable film and lesson closed without advancing the farm, Enter opened Help, Back restored title focus'
 
 
 @case

@@ -1,0 +1,140 @@
+/* Keep the game document, visible controls and keyboard focus behind the
+   browser's own modal layer. Shared by cinematics and the racing school. */
+#storyDialog31 {
+ --pine31:#174e3c;--ink31:#57331e;--edge31:#d9bf89;
+ border:1px solid #f6daa5;border-radius:20px;background:#fff7df;color:var(--ink31);
+ padding:0;width:min(720px,calc(100vw - 12px));max-width:calc(100vw - 12px);
+ max-height:calc(100dvh - 12px);box-sizing:border-box;overflow:hidden;
+ margin:auto;box-shadow:0 24px 60px #15110966,0 0 0 3px #3d2818;
+ touch-action:auto;overscroll-behavior:contain;text-align:left;
+ font:600 16px/1.3 Farm,system-ui,sans-serif;text-shadow:none;-webkit-text-stroke:0
+}
+#storyDialog31[open]{display:flex;flex-direction:column}
+#storyDialog31::backdrop{background:#142822ce;backdrop-filter:blur(4px)}
+#dialogHead31{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none;min-height:48px;
+ padding:0 7px 0 15px;background:#18533f;color:#fff5d0;border-bottom:1px solid #c29753}
+#dialogTitle31{font:bold clamp(17px,4.6vw,22px)/1.05 Georgia,serif;letter-spacing:-.015em}
+#storyDialog31 #close31{min-width:68px;min-height:44px;border:1px solid #ffffff48;
+ border-radius:13px;padding:5px 12px;background:#104333;color:#fff9e4;
+ font:750 15px/1.15 Farm,system-ui,sans-serif;box-shadow:none;text-shadow:none}
+#storyDialog31 :focus-visible{outline:3px solid #3181d4;outline-offset:-3px}
+#storyDialog31 #close31:focus-visible{outline-color:#ffdc75}
+#storyDialog31.cinema31{width:min(1120px,calc(100vw - 12px),calc((100dvh - 64px)*16/9));background:#0b181a;color:#fff9df}
+.cinemaStage31{position:relative;aspect-ratio:16/9;display:grid;place-items:center;min-height:0;overflow:auto}
+.cinemaStage31 video{width:100%;height:100%;display:block;object-fit:contain;touch-action:manipulation}
+.cinemaStage31 video::cue{font:600 clamp(13px,min(3.25vw,6dvh),27px)/1.22 system-ui,sans-serif;color:white;background:#10251ee6}
+.cinemaStatus31{position:absolute;top:10px;margin:0;text-align:center;font-size:14px;pointer-events:none}
+.cinemaError31{display:flex;align-items:center;gap:12px;padding:34px 13px 8px;font-size:clamp(13px,3.7vw,18px)}
+.cinemaError31 img{max-height:min(35dvh,32vw);max-width:33%;object-fit:contain;border-radius:10px}
+.cinemaError31 p{font:1em/1.2 Georgia,serif;margin:4px 0 9px}
+#storyDialog31 .continueFilm31,#storyDialog31 .againFilm31{
+ color:#133f32;background:#ffe4a8;border-radius:24px;min-height:44px;padding:5px 22px;
+ border:2px solid #fff5d2;box-shadow:0 3px 12px #24160c44
+}
+.continueFilm31{position:absolute;top:43%}
+@media(prefers-reduced-motion:reduce){#storyDialog31 *{transition:none;animation:none}}
+
+/* Chapters use the illustrated paper of the farm journal. */
+#app #album30 nav:has([data-tab=story]){grid-template-columns:repeat(5,minmax(0,1fr))}
+#app #album30 nav:has([data-tab=story]) button{padding-inline:1px;font-size:clamp(12px,3.3vw,14px)}
+#app #panel .study31{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:6px;margin:4px 0 8px}
+#app #panel #album30 .study31{grid-template-columns:repeat(2,minmax(0,1fr));margin:0}
+#app #panel .study31 [data-learn]{
+ min-width:0;min-height:44px;white-space:normal;background:#fff9e6;border:1px solid #bb9352;
+ border-radius:11px;padding:4px 3px;box-shadow:0 2px #d7b780;text-shadow:none;
+ font:750 clamp(13px,3.6vw,16px)/1.1 var(--type07);color:#56331d
+}
+#app #panel .study31 [data-learn=story]{background:linear-gradient(#276653,#154e41);color:#fff1c8;border-color:#143d2e;box-shadow:0 2px #0f392c}
+#app #panel .study31 [data-learn=films]{background:#ffebae;color:#633e17}
+#app #panel #album30 .shelf31{display:grid;gap:9px;grid-template-columns:minmax(0,1fr)}
+#app #panel #album30 .storyRibbon31{
+ padding:10px 16px 14px;background:linear-gradient(95deg,#082e30f7,#103d36e6 48%,#122b2999 75%,#19332f29),url(finish.webp) center 62%/cover;
+ text-shadow:0 1px 3px #190f07;color:#fff8df;border-radius:14px
+}
+#app #panel #album30 .storyRibbon31 small{
+ display:block;color:#ffdb80;text-transform:uppercase;font-size:12px;font-weight:800;letter-spacing:.07em
+}
+#app #panel #album30 .storyRibbon31 strong{font:bold clamp(22px,5.7vw,32px)/1.03 Georgia,serif;letter-spacing:-.025em}
+#app :is(#panel,#welcome19) button.sceneCard31{
+ --size31:clamp(72px,19vw,110px);display:grid;grid-template-columns:var(--size31) minmax(0,1fr) auto;
+ align-items:center;gap:clamp(8px,2.5vw,16px);width:100%;padding:0 clamp(7px,2vw,14px) 0 0;
+ overflow:hidden;border:1px solid #ae783f;border-radius:14px;min-height:76px;
+ background:linear-gradient(100deg,#fffaf0,#fff3cd);box-shadow:0 2px #d3ae72;text-align:left;
+ font:600 15px/1.23 var(--type07);color:#58321d;text-shadow:none;white-space:normal;margin:0
+}
+#app :is(#panel,#welcome19) .sceneCard31 img{
+ width:100%;max-width:none;height:100%;max-height:none;min-height:70px;inset:auto;position:static;
+ margin:0;display:block;object-fit:cover;object-position:center;border-radius:0;
+ filter:none;animation:none;aspect-ratio:1.32
+}
+#app :is(#panel,#welcome19) .sceneCard31 span {display:block;text-align:left;min-width:0;padding:8px 0}
+#app :is(#panel,#welcome19) .sceneCard31 :is(strong,b),#app #panel #album30 .locked31 b{
+ display:block;font:bold clamp(19px,4.7vw,24px)/1.08 Georgia,serif;letter-spacing:-.02em
+}
+#app :is(#panel,#welcome19) .sceneCard31 small,#app #panel #album30 .locked31 small{
+ display:block;font:800 clamp(11px,3vw,13px)/1.18 var(--type07);letter-spacing:.045em;color:#24604b;
+ text-transform:uppercase;margin:0 0 3px
+}
+#app #panel #album30 .sceneCard31 em{
+ display:block;font:500 clamp(13px,3.4vw,15px)/1.25 var(--type07);margin:4px 0 0;color:#69482c
+}
+#app :is(#panel,#welcome19) .sceneCard31 i,#app #panel #album30 .locked31 i{
+ display:grid;place-items:center;width:clamp(30px,8vw,42px);aspect-ratio:1;
+ font:700 clamp(13px,4vw,18px)/1 var(--type07);border-radius:50%;
+ color:#ffe7a0;background:#145343;border:2px solid #f6cf78;padding-left:2px;box-shadow:0 1px 3px #6b330652
+}
+#app #panel #album30 .locked31{
+ display:flex;align-items:center;gap:14px;padding:10px 14px;border-radius:12px;
+ border:1px dashed #bc9e6e;color:#735332;background:#f1e4c2bd
+}
+#app #panel #album30 .locked31 i{padding:0;background:#e5cea0;color:#724b22;box-shadow:none;border:1px solid #bc9e6e;flex:none}
+#app #panel #album30 .locked31 small{color:#735332}
+#app #panel #album30 .locked31 b{font-size:18px}
+#app #panel #newsStory31{
+ display:block;margin:6px 0;width:100%;min-height:50px;text-align:left;padding:8px 12px;
+ border-radius:4px;border:1px solid #caaf74;border-left:5px solid #1b503b;
+ background:#fff7de;color:#543422;box-shadow:none;text-shadow:none
+}
+#app #panel #newsStory31 small{display:block;text-transform:uppercase;letter-spacing:.07em;font:800 12px/1.2 var(--type07);color:#206149}
+#app #panel #newsStory31 strong{font:bold 18px/1.2 Georgia,serif}
+#app #panel .openingLine31{
+ font:bold clamp(16px,4.1vw,20px)/1.22 Georgia,serif;letter-spacing:-.015em;
+ color:#633a20;margin:10px auto 6px;max-width:43ch;text-align:center;text-wrap:balance
+}
+#app #welcome19 article:has(#watchStory31){touch-action:pan-y;overscroll-behavior:contain;padding:16px}
+#app #welcome19 article:has(#watchStory31)>img{height:clamp(60px,16dvh,130px);margin:8px auto}
+#app #welcome19 article:has(#watchStory31)>button{margin-top:9px;min-height:44px}
+#app #welcome19 #watchStory31{min-height:68px}
+#app #welcome19 #watchStory31 img{animation:none;min-height:66px}
+#app :is(#panel,#welcome19) :is(button.sceneCard31,[data-learn],#newsStory31):focus-visible{outline:3px solid #2a8cc6;outline-offset:-3px}
+@media(max-width:359px){
+ #app #panel #album30 nav:has([data-tab=story]){gap:2px}
+ #app #panel #album30 nav:has([data-tab=story]) button{font-size:11.5px;letter-spacing:-.3px}
+ #app :is(#panel,#welcome19) button.sceneCard31{--size31:61px}
+}
+@media(max-height:450px){
+ #app #panel #watchStory31{--size31:82px;min-height:59px}
+ #app #panel #watchStory31 img{min-height:57px}
+ #app #panel .openingLine31{font-size:16px;max-width:55ch}
+}
+#app :is(#panel,#welcome19) .sceneCard31 i::before{
+ content:"";border-left:.76em solid currentColor;border-top:.48em solid transparent;border-bottom:.48em solid transparent
+}
+@media(max-height:760px){
+ #app #panel:has(#watchStory31)>#heading:before{display:none}
+ #app #panel:has(#watchStory31) .note21 #firstPracticeRC{margin-top:6px;line-height:1.28}
+}
+@media(max-width:559px) and (max-height:750px){
+ #app #panel .study31+.grid21.modes28{margin:4px 0;gap:6px}
+ #app #panel .study31+.grid21.modes28 button{min-height:65px;padding:4px 2px}
+ #app #panel .study31+.grid21.modes28 img{height:26px}
+}
+#app #worldRoutes7 #plan19 #watchChapter31{
+ display:block;width:100%;min-height:46px;margin:9px 0 0;
+ padding:7px 11px;border:1px solid #bf9859;border-radius:10px;
+ text-align:left;white-space:normal;text-shadow:none;box-shadow:none;
+ background:#fff2c9;color:#62401f
+}
+#app #watchChapter31 strong{display:block;color:#145342;font:bold 17px/1.12 Georgia,serif}
+#app #watchChapter31 span{display:block;font:550 14px/1.25 var(--type07);margin-top:2px}
+#app #watchChapter31:focus-visible{outline:3px solid #2a8cc6;outline-offset:-3px}

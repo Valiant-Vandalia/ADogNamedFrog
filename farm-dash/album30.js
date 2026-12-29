@@ -153,7 +153,7 @@
  }
  function open(tab='awards'){
   if(typeof window.barnAlbumSource30!=='function')return;
-  const tabs={awards:'Awards',friends:'Friends',places:'Places',trails:'Trails'};
+  const tabs={awards:'Awards',friends:'Friends',places:'Places',trails:'Trails',story:'Story'};
   let section=Object.hasOwn(tabs,tab)?tab:'awards',k=Math.max(0,cast.indexOf(profile.runner));
   page('Farm Scrapbook','<div id="album30">'+
    '<nav aria-label="Scrapbook">'+Object.entries(tabs).map(([key,name])=>'<button data-tab="'+key+'">'+name+'</button>').join('')+'</nav>'+
@@ -163,7 +163,7 @@
    const s=snapshot();
    for(const b of root.querySelectorAll('[data-tab]'))b.setAttribute('aria-pressed',String(b.dataset.tab===section));
    content.setAttribute('aria-label',tabs[section]);
-   content.innerHTML=section==='friends'?friendsPage(s,k):section==='places'?placesPage():section==='trails'?trailsPage(s):awardsPage(s);
+   content.innerHTML=section==='story'?window.story31.gallery():section==='friends'?friendsPage(s,k):section==='places'?placesPage():section==='trails'?trailsPage(s):awardsPage(s);
    content.scrollTop=0;
    if(anchor){
     const target=$('leaf30-'+anchor);
@@ -176,7 +176,9 @@
    if(!btn)return;
    click();
    const {tab,friend,trail}=btn.dataset;
-   if(tab){section=tab;update()}
+   if(btn.dataset.film)window.story31.film(Number(btn.dataset.film));
+   else if(btn.dataset.learn)window.story31.study(btn.dataset.learn);
+   else if(tab){section=tab;update()}
    else if(friend){k=Number(friend);update();content.querySelector('[data-friend="'+k+'"]').focus({preventScroll:true})}
    else if(trail){section='trails';update(trail)}
    else if(btn.id==='albumCertificate30')window.barn30.certificate()

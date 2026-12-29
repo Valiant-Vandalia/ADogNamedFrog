@@ -230,7 +230,7 @@ function challengeSkill24(rule,s){
   ['precision','perfect24','Perfect jump','Aim for the top of your jump right over the obstacle.'];
  const need=rule[key],got=s?.[field]||0;
  const label=n=>n+' '+unit+(n===1?'':'s');
- return {need,got,label,tip}
+ return {key,need,got,label,tip}
 }
 function challengeObjective24(i,s){
  const rule=challengeRule24(i);
@@ -319,7 +319,7 @@ const musicTrack11=()=>music.getAttribute('src')?.replace(/\.mp3(?:\?.*)?$/,'');
 let cue=musicTrack11(),mixTimer=0;
 if(window.cover21)muted=window.cover21.quiet;
 let needTap=false;
-function titleActive(){return !window.pauseMenu23&&['cover','home','menu','runners'].includes(state)}
+function titleActive(){return !globalThis.story31?.active&&!window.pauseMenu23&&['cover','home','menu','runners'].includes(state)}
 function promptMusic(on){
  needTap=on;if(state==='cover')window.cover21?.updateSound?.(muted,on);
  $('sound').innerHTML=on?'♫':svg(muted?'muted':'speaker');
@@ -368,7 +368,7 @@ function stopEffects11(){
  playingFX11.clear()
 }
 function canSound11(){
- return !muted&&p.fx&&!document.hidden&&!window.pauseMenu23&&state!=='paused'
+ return !muted&&p.fx&&!document.hidden&&!window.pauseMenu23&&!globalThis.story31?.active&&state!=='paused'
 }
 function sample(i,rate=1){
  if(!canSound11()||!ac?.decodeAudioData)return;
@@ -407,7 +407,7 @@ function scoreMusic(){
  clearInterval(mixTimer);
  cue=musicTrack11();
  if(titleActive()&&!muted){titleMusic();return}
- if(!g||state!=='run'||muted||!v.volume||document.hidden){music.pause();return}
+ if(!g||state!=='run'||muted||!v.volume||document.hidden||globalThis.story31?.active){music.pause();return}
  const next=g.side!=null?'secret':mode==='step'?'sounds/dusk':mode==='cup'?'sounds/music-race-10':theme();
  function fade(){
   if(state!=='run'||window.pauseMenu23||document.hidden||muted||!v.volume)return;
@@ -443,7 +443,7 @@ function detail(i){
  page(a,'<img class="vista" src="'+backgrounds[c[0]]+'.webp" alt=""><p>'+b+'.</p><p class="note">'+d+' m · '+c.map(k=>names[k]).filter((x,i,a)=>x!==a[i-1]).join(' • ')+'</p>'+challengeNotes24(i),[['back','Back','wood',challenges],button('accept','Start',()=>{runKind6='';relay6=null;v.trial=i;choose('trial')})]);
  // page() first takes a history snapshot of the receipt or challenge
  // list underneath. Back → Replay must use that original course.
- mission=i
+ mission=i;globalThis.academy31?.brief?.('trial',i)
 }
 function book(first=false){
  const begin=[0,6,12,18,26,32,36],lo=begin[album],hi=begin[album+1];
@@ -3276,7 +3276,7 @@ function sleepGameRC(){
  if(frame)cancelAnimationFrame(frame);
  frame=0
 }
-function activeGame06(){return !document.hidden&&(state==='run'||state==='fall')}
+function activeGame06(){return !document.hidden&&!globalThis.story31?.active&&(state==='run'||state==='fall')}
 function armDeadline06(ms){
  const due=performance.now()+ms;
  if(deadline06&&deadline06.due<=due)return;
@@ -3318,6 +3318,7 @@ function wakeGame11(){
 function resumeFinishRC(){if(state==='fall')wakeGame11()}
 function loop(now,deadline=false){
  if(!activeGame06()){sleepGameRC();return}
+ if(g.transition&&state==='run'&&!g.wait&&globalThis.story31?.teachTrail())return;
  const waiting=state==='run'&&g.wait>0;
  const road=state==='run'&&!waiting;
  // Only an accepted press can bring the 200 ms safety deadline forward.
@@ -3375,6 +3376,7 @@ function bindJump23(surface){
 }
 bindJump23(canvas);
 addEventListener('keydown',e=>{
+ if(globalThis.story31?.active)return;
  if(!$('modal').hidden){
   if(e.key==='Tab'){
    const box=$('confirm10'),root=box&&!box.hidden?box:$('panel');

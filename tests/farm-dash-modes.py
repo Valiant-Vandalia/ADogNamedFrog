@@ -63,6 +63,21 @@ with sync_playwright() as pw:
     hit('games28')
     check_menu()
     shot('menu')
+    assert page.locator('.study31 [data-learn]').count() == 3
+    page.locator('[data-learn="story"]').tap()
+    page.locator('#albumPages30[aria-label="Story"]').wait_for()
+    assert page.locator('#albumPages30 [data-film]').count() == 1
+    assert page.locator('#albumPages30 .locked31').count() == 4
+    assert not page.evaluate(r"performance.getEntriesByType('resource').some(r=>/\.(?:mp4|vtt)(?:\?|$)/.test(r.name))")
+    page.locator('#panel button.return21', has_text='Back').tap()
+    check_menu()
+    for kind, label in [('school', 'Racing School'), ('films', 'Gold Academy')]:
+        page.locator('[data-learn="' + kind + '"]').tap()
+        page.locator('#storyDialog31 .a31shelf').wait_for()
+        assert page.locator('#dialogTitle31').inner_text() == label
+        hit('close31')
+        check_menu()
+
     for button, destination in (
         ('albumButton30', '#album30 #albumPages30[aria-label="Awards"]'),
         ('gazetteButton30', '#gazette30 #daily7'),

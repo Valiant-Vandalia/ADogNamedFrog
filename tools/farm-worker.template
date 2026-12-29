@@ -91,6 +91,8 @@ self.addEventListener('fetch',e=>{
  if(onlineOnlyRC)return;
  const req=e.request;if(req.method!=='GET')return;
  const u=new URL(req.url);if(u.origin!==scope.origin||!u.href.startsWith(scope.href))return;
+ // Let the browser stream films and range requests. Never add them to the shell cache.
+ if(/\/(?:academy31|cinema31)\//.test(u.pathname))return;
  const navigation=req.mode==='navigate'&&(u.pathname===scope.pathname||u.pathname===new URL(shell).pathname);
  u.searchParams.delete('retry');
  // The local cache is scoped to this release. Strip this version only for a

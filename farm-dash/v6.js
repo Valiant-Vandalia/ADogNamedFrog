@@ -489,6 +489,7 @@ function fieldGuide6(){
   groups.map(([title],i)=>'<button type="button" id="topic07'+i+'" aria-pressed="'+(!i)+'" aria-controls="lesson6">'+title+'</button>').join('')+
   '</div><div id="lesson6" class="list" role="region" aria-label="Moves">'+moves+'</div>',[homeB,button('practiceGuide','Practice',practice6)]);
  const body=$('lesson6');
+ window.story31?.teachMenu(body);
  groups.forEach(([title,kind],i)=>{
   const btn=$('topic07'+i);
   btn.onclick=()=>{
@@ -517,7 +518,8 @@ function dayId6(d=new Date()){let n=Math.floor(Date.UTC(d.getFullYear(),d.getMon
 function daily6(){
  let i=dayId6(),[n,b,places,d]=trials[i],r=extra6.daily[date6()];if(r&&r.id!==undefined&&r.id!==i)r=null;
  page('Today’s farm challenge','<img class="vista" src="'+backgrounds[places[0]]+'.webp" alt=""><h3>'+n+'</h3><p>'+b+' · '+d+' m</p>'+challengeNotes24(i)+'<p class="note">'+(r?'Today’s best · '+r.score+' points · '+r.coins+' coins':'A fresh challenge each day.')+'</p>',[homeB,button('dailyStart','Play today',()=>{runKind6='daily';mission=i;mode='trial';start()})])
- window.barn30?.daily(i,r)
+ window.barn30?.daily(i,r);
+ window.academy31?.brief?.('trial',i)
 }
 function relayPage6(){
  page('Family relay','<img class="vista" src="cards/208.webp" alt="The farm"><p>Two turns on the same 100 m Barnyard trail. Hand the device to the next player. Most points wins, then most coins, then fewest hits.</p><p class="note">Both use '+profile.runner+' and the same difficulty. No online account or extra purchase.</p>',[homeB,button('relayStart','Player 1',()=>{relay6={runner:profile.runner,gentle:v.gentle,turns:[]};runKind6='relay';mission=10;mode='trial';start()})])
@@ -541,7 +543,8 @@ function race6(){
  const runner=profile.runner,bestTime=runnerTime23(runner),personal=bestTime?'Your best · '+preciseTime17(bestTime):'Finish to save your first time.';
  const ghost=extra6.seven?.ghost===false?'Race ghost is off.':ghostFor23(runner)?'Race the shadow of your best run.':'Beat the silver marker. Your time becomes your ghost.';
  page('Big Barnyard Race','<img class="vista" src="finish.webp" alt="The race route"><p>'+runner+' · 1,200 m</p><p><b>'+personal+'</b><br>'+ghost+'</p><div class="raceGoals20"><b>Gold</b> Under '+preciseTime17(thresholds[runner][0])+' with '+goldJumps20+' precision jumps<br><b>Silver</b> Under '+preciseTime17(thresholds[runner][1])+'<br><b>Bronze</b> Cross the ribbon</div><p class="note">Center one jump over a hazard for a burst of speed. Coins bank every 300 m. A third hit resets the stretch and adds five seconds.</p>',[homeB,button('raceStart','Race now',()=>{runKind6='';choose('cup')})])
- window.barn30?.challenge()
+ window.barn30?.challenge();
+ window.academy31?.brief?.('cup',cast.indexOf(profile.runner))
 }
 function cabinet6(){
  page('Ribbon cabinet','<div class="v6Summary"><div><b>'+won()+'/20</b><small>Medals</small></div><div><b>'+count(p.master)+'/12</b><small>Masteries</small></div><div><b>'+count(v.secrets)+'/6</b><small>Secrets</small></div></div>'+tile('v6Records','ribbon.webp','Personal bests','Every runner and difficulty')+tile('v6Daily','maple.webp','Daily challenge','One new trail each day')+tile('v6Relay','cards/204.webp','Family relay','Two players, one device')+tile('v6Profile','frog-run.png','Farm saves','Three separate profiles'),[homeB,button('cabDone','Back to farm',home)]);

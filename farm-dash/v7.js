@@ -406,7 +406,7 @@ const guideText25=Object.freeze({
  75:{"text":"Look how far you’ve come. One step, then another.","duration":5.08},
 });
 function say(n,once=false){
- const text=guideText25[n];if(!text||reading||document.hidden||state==='paused')return;
+ const text=guideText25[n];if(!text||reading||document.hidden||state==='paused'||window.story31?.active)return;
  const cue={...text,src:window.farmVoice13?.[n]?.src};
  const rank=priority13[n]||1,now=performance.now();
  const farm=data(),lesson=({63:8,16:15,19:18})[n]||n;
@@ -1005,7 +1005,17 @@ function syncTrail27(id,enabled){
 }
 const ambient=new Audio();ambient.loop=true;
 let ambientKey='',unlocked=false;
+// Shared media and lesson dialogs own the soundscape only while visible.
+// Do not toggle a preference, resume a paused run or replay a victory sting.
+window.storyAudio31=opening=>{
+ if(opening){dismissCue13();quietBarks20();silenceGame11();ambient.pause();return}
+ if(document.hidden||reading||window.pauseMenu23||state==='paused')return;
+ syncAudio();
+ if(titleActive())titleMusic();
+ else if(state==='run')scoreMusic()
+};
 let proximity8=1;function syncAudio(){
+ if(window.story31?.active){ambient.pause();return}
  let zone=state==='home'?zones[focus]?.[2]:g?.zone;
  // Follow the actual scene, including shortcuts. Keep the final hill quiet
  // for the ribbon, cheers and guide instead of playing the duck crossing.
@@ -2289,6 +2299,11 @@ function paint19(){
   '<p>'+a.hint+'</p>'+(scope?'<small class="scope21">'+scope+'</small>':'')+'</div>'+
   '<div class="actions19"><button id="take19">'+action+'</button><button id="hide19">'+(d.hide19?'Show trail':'Hide trail')+'</button></div>'+
   '<button id="goals07" aria-expanded="false" aria-controls="list07">'+choose+'</button><div class="steps19" id="list07" hidden>'+rows+'</div>';
+ if(window.story31){
+  const episode=complete?5:chapter+1;
+  $('plan19').insertAdjacentHTML('beforeend',window.story31.chapterLink(episode));
+  bind('watchChapter31',()=>window.story31.film(episode))
+ }
  const close=()=>$('worldCloseRoutes7').click();
  bind('take19',()=>{close();follow19()});
  bind('hide19',()=>{d.hide19=!d.hide19;close();persist6();paint19();farmWorld.refresh()});
@@ -2305,11 +2320,28 @@ function welcome19(){
  const d=data(),k=d.welcome19?.[0];if(!k||!$('modal').hidden||reading)return;
  const finale=k===4,tag=finale?'One step, then another':runnerName19(k)+' has joined the race!';
  const box=make('section','welcome19','<article><small>'+(finale?'Adventure complete':'A new farm friend')+'</small><img src="'+(finale?'finish.webp':avatar(cast[k]))+'" alt=""><h2>'+tag+'</h2><p>'+(finale?'All four friends made it to the ribbon.':skills[k])+'</p><button class="primary" id="play19">'+(finale?'Explore farm mastery':'Play as '+runnerName19(k))+'</button><button class="wood" id="keep19">'+(finale?'Back to the farm':'Keep playing as '+profile.runner)+'</button></article>');
+ const play=box.querySelector('#play19');
+ if(window.story31){
+  play.insertAdjacentHTML('beforebegin',window.story31.hero(k+1));
+  box.querySelector('#watchStory31').onclick=()=>window.story31.film(k+1)
+ }
+ if(!finale&&window.academy31){
+  const tryIt=make('button','learnFriend31','Try '+runnerName19(k)+'’s power');
+  tryIt.className='wood';tryIt.onclick=()=>window.academy31.lesson('runner-'+k);play.before(tryIt)
+ }
  if(reduced)box.querySelector('article').classList.add('still19');box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label',tag);$('app').append(box);root.inert=true;paper();if(!finale)voice('win',k);
  dismissCue13();say(finale?75:70+k,true);
  function finish(use){dismissCue13();$('app').append(caption13);box.remove();root.inert=false;d.welcome19.shift();if(use&&!finale&&available(k)){profile.runner=cast[k];mode=v.mode='run';save()}persist6();render();if(finale&&use)$('worldMap7').click()}
- bind('play19',()=>finish(true));bind('keep19',()=>finish(false));$('play19').focus();
- box.onkeydown=e=>{if(e.key==='Escape')finish(false);if(e.key==='Tab'){e.preventDefault();(document.activeElement===$('play19')?$('keep19'):$('play19')).focus()}e.stopPropagation()}
+ bind('play19',()=>finish(true));bind('keep19',()=>finish(false));$('play19').focus({preventScroll:true});
+ box.onkeydown=e=>{
+  if(e.key==='Escape')finish(false);
+  if(e.key==='Tab'){
+   e.preventDefault();
+   const buttons=[...box.querySelectorAll('button')],position=buttons.indexOf(document.activeElement);
+   buttons[(position+(e.shiftKey?-1:1)+buttons.length)%buttons.length].focus()
+  }
+  e.stopPropagation()
+ }
 }
 
 window.pause19=()=>{
@@ -2514,6 +2546,7 @@ if(window.cover21){
  function showConflict23(){
   if(farmStore23.problem!=='changed'||document.hidden||conflictShown)return;
   if(alert24?.open)alert24.close();
+  if(window.story31?.active)window.story31.close();
   conflictShown=true;cancelStart20();pause();
   if(reading)interruptBook11();
   const prompt=make('dialog','conflict23','<h2 id="conflictHeading23">Farm saved in another tab</h2><p>Reload to see the latest farm. You can download this copy first, or play as a guest without changing any saved farm.</p><button id="copy23">Download this copy</button><button id="reload23">Reload latest farm</button><button id="stay23">Keep playing without saving</button>');
@@ -2737,7 +2770,7 @@ if(window.cover21){
   }
   // Keep scrolling content out of the bottom action row. Preserve its scroll
   // position across runner previews and navigation via the existing history.
-  const inset25=normal&&name!=='Welcome to the farm'&&name!=='Farm menu'&&
+  const inset25=normal&&name!=='Farm menu'&&
    (/class="(?:settingsList21|grid21|stable)|id="lesson6"|class="list"/.test(body)||
     actions.some(([id])=>['raceStart','dailyStart','relayStart','accept'].includes(id)));
   const oldTop25=same&&inset25?panel.querySelector('.pageScroll25')?.scrollTop:0;
@@ -2812,13 +2845,15 @@ if(window.cover21){
    ['trails28','Secret trails','Practice all 6 paths','pad.webp',trailMenu28],
    ['runner28','Choose runner',profile.runner,avatar(profile.runner),()=>runners()],
    ['explore28','Explore farm','Visit your friends','basket.webp',home],
-   ['albumButton30','Scrapbook','Awards, friends & places','coin.webp',()=>window.album30.open()],
+   ['albumButton30','Scrapbook','Stories, awards & places','coin.webp',()=>window.album30.open()],
    ['gazetteButton30','Barnyard Gazette','News from your farm','meadow.webp',board]
-  ],farmStore23.guest?'<p class="note">Guest play · Progress stays in this tab.</p>':'')
+  ],farmStore23.guest?'<p class="note">Guest play · Progress stays in this tab.</p>':'');
+  window.story31?.teachMenu(panel.querySelector('.modes28'))
  }
  function trailMenu28(){
   modeCards28('Secret trails',sideNames.map((name,i)=>['trail28-'+i,name,tasks[i],trinkets[i]+'.webp',()=>rehearse28(i)]),
-   '<p class="note">Practice for eight stars. Take the fork on an Adventure Run to keep your rewards.</p>')
+   '<p class="note">Practice for eight stars. Take the fork on an Adventure Run to keep your rewards.</p>');
+  window.academy31?.brief?.('trails')
  }
  function rehearse28(id){
   mode=id<0?'step':'run';runKind6='';relay6=null;
@@ -2848,6 +2883,7 @@ if(window.cover21){
    (isTrail?'Take this fork in Adventure to keep your stars.':'Unlock Tortoise on the farm to keep your progress.')+'</p>';
   screen(isTrail?sideNames[id]:'One Step',desc,[
    ['again28','Try again',()=>rehearse28(id),'lead21'],
+   ...(isTrail&&window.academy31?[['demoTrail31','Watch eight stars',()=>window.academy31.film('trail',id,$('again28'))]]:[]),
    ...(isTrail?[['other28','More trails',()=>{clear21();gameModes28();trailMenu28()}]]:[]),
    ['modes28','Game modes',returnToGames28]
   ])
@@ -2912,8 +2948,12 @@ if(window.cover21){
    if(fn===practice6){if(!waitingStart25)practice6();return}
    cancelStart20();extra6.welcome25=true;flush();fn()
   };
-  screen('Welcome to the farm','<div class="primer22"><span><img src="coin.webp" alt="">Collect coins</span><span><img src="hay.webp" alt="">Jump over hay</span><span><img src="carrot.webp" alt="">Heal a heart</span></div><p id="firstPracticeRC" role="status">Jump over a bale and finish Practice to earn 20 bonus coins and open your storybook.</p>',[
-   ['quick22','Play practice',choose(practice6),'lead21'],['follow21','Follow the paw prints',choose(follow19),'wide21'],['skip21','Explore on my own',choose(home),'wide21']])
+  const opening=(window.story31?.hero(1)||'')+
+   '<p class="openingLine31">Blaze has challenged Frog to a race. Help Frog find the courage to take his first step.</p>';
+  screen('Welcome to the farm',opening+'<div class="primer22"><span><img src="coin.webp" alt="">Collect coins</span><span><img src="hay.webp" alt="">Jump over hay</span><span><img src="carrot.webp" alt="">Heal a heart</span></div><p id="firstPracticeRC" role="status">Jump over a bale and finish Practice to earn 20 bonus coins and open your storybook.</p>',[
+   ['quick22','Play practice',choose(practice6),'lead21'],['follow21','Follow the paw prints',choose(follow19),'wide21'],['skip21','Explore on my own',choose(home),'wide21']]);
+  if($('watchStory31'))$('watchStory31').onclick=()=>window.story31.film(1);
+  window.academy31?.brief?.('intro')
  }
  function replace(i,restore=false){
   const backup=restore&&readBackup();
@@ -3042,10 +3082,12 @@ if(window.cover21){
   panel.querySelectorAll('.choices button').forEach(b=>{if(b.textContent.startsWith('Race with'))b.remove()});
   const preview=$('runnerLook15');
   preview.dataset.runner=i;
+  window.academy31?.brief?.('runner',i);
   const b=make('button','exitRunner21','‹ Back');b.className='wood';b.onclick=back;select.before(b);
   cast.forEach((_,k)=>bind('pet'+k,()=>{runners(k);if(available(k))voice('double',k)}))
  };
  window.addEventListener('keydown',e=>{
+  if(window.story31?.active)return;
   if($('post30')?.open){e.stopImmediatePropagation();return}
   if(state==='cover'||$('conflict23')?.open||alert24?.open){e.stopImmediatePropagation();return}
   if(waitingStart25){
@@ -3107,6 +3149,7 @@ if(window.cover21){
   if(rehearsal28){finishLesson28();return}
   oldEnd21();
   window.barn30?.recap();
+  window.academy31?.recap?.();
   if(!panel.classList.contains('results20'))return;
   if(!$('relayNext')){
    const modes=make('button','recapModes28','Game modes');

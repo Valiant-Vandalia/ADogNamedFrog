@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
-<meta name="farm-cache" content="frog-dash-build-d09501bc60b4b105"><meta name="farm-release" content="farm-dash-storybook">
+<meta name="farm-cache" content="frog-dash-build-a948dabb87f0953f"><meta name="farm-release" content="farm-dash-storybook">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Frog’s Farm Dash | A Dog Named Frog Racing Game</title>
 <meta name="description" content="Play Frog’s Farm Dash in your browser. Jump over hay bales, collect paw coins and unlock narrated pages from A Dog Named Frog as you race across the farm.">
@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#283d2a">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="manifest" href="manifest.webmanifest?v=m30-135">
+<link rel="manifest" href="manifest.webmanifest?v=m31-135">
 <link rel="preload" as="image" href="portrait.webp" media="not all and (min-aspect-ratio:4/5)" fetchpriority="high">
 <link rel="preload" as="image" href="scene.webp" media="(min-aspect-ratio:4/5)" fetchpriority="high">
 <link rel="preload" as="font" type="font/ttf" href="ui.ttf" crossorigin>
@@ -297,7 +297,7 @@ button:focus-visible{outline:3px solid #ffcc44;outline-offset:3px}
  #load24 button:focus-visible,#app #cancelTrail24:focus-visible{outline:3px solid #41769c;outline-offset:3px}
  #load24 #cancel24,#app #cancelTrail24{background:#fff9e4;color:#573418;border:1px solid #98713d}
  #app #cancelTrail24{margin:0 0 0 8px;pointer-events:auto}
- </style><link rel="stylesheet" href="v6.css?v=m30-135"><link rel="stylesheet" href="v7.css?v=m30-135"><link rel="stylesheet" href="farm-world.css?v=m30-135"><link rel="stylesheet" href="beta13.css?v=m30-135"><link rel="stylesheet" href="polish14.css?v=m30-135"><link rel="stylesheet" href="wardrobe15.css?v=m30-135"><link rel="stylesheet" href="looks20.css?v=m30-135"><link rel="stylesheet" href="edition20.css?v=m30-135"><link rel="stylesheet" href="edition21.css?v=m30-135"><link rel="stylesheet" href="edition23.css?v=m30-135"><link rel="stylesheet" href="race-day30.css?v=m30-135"><link rel="stylesheet" href="weather30.css?v=m30-135"><link rel="stylesheet" href="album30.css?v=m30-135"><link rel="stylesheet" href="barnyard30.css?v=m30-135"><style>
+ </style><link rel="stylesheet" href="v6.css?v=m31-135"><link rel="stylesheet" href="v7.css?v=m31-135"><link rel="stylesheet" href="farm-world.css?v=m31-135"><link rel="stylesheet" href="beta13.css?v=m31-135"><link rel="stylesheet" href="polish14.css?v=m31-135"><link rel="stylesheet" href="wardrobe15.css?v=m31-135"><link rel="stylesheet" href="looks20.css?v=m31-135"><link rel="stylesheet" href="edition20.css?v=m31-135"><link rel="stylesheet" href="edition21.css?v=m31-135"><link rel="stylesheet" href="edition23.css?v=m31-135"><link rel="stylesheet" href="race-day30.css?v=m31-135"><link rel="stylesheet" href="weather30.css?v=m31-135"><link rel="stylesheet" href="album30.css?v=m31-135"><link rel="stylesheet" href="barnyard30.css?v=m31-135"><link rel="stylesheet" href="academy31.css?v=m31-135"><link rel="stylesheet" href="adventure31.css?v=m31-135"><style>
  #cover21 h1.mark22{margin:0;font:inherit;line-height:0}
  #cover21 .mark22 svg{display:block}
  #cover21 .books24{
@@ -380,7 +380,7 @@ button:focus-visible{outline:3px solid #ffcc44;outline-offset:3px}
 <button id="start23"><span><svg viewBox="0 0 40 40" aria-hidden="true"><g fill="currentColor" transform="rotate(-14 20 20)"><ellipse cx="6" cy="17" rx="4" ry="5.5"/><ellipse cx="15" cy="9" rx="4.4" ry="6.2"/><ellipse cx="26" cy="9" rx="4.4" ry="6.2"/><ellipse cx="34" cy="17" rx="4" ry="5.5"/><path d="M8 31c0-5 8-14 12-14s12 9 12 14c0 8-7 4-12 4s-12 4-12-4Z"/></g></svg><span id="action11"></span></span><small hidden></small></button>
 <button id="games28" data-open="games" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M3 2h2v20H3zm3 1h15v12H6z"/><path fill="#fff5d2" d="M6 3h5v4H6zm10 0h5v4h-5zm-5 4h5v4h-5zm-5 4h5v4H6zm10 0h5v4h-5z"/></svg>Game modes</button>
 <button data-open="new" aria-label="New Game" hidden>New<span> Game</span></button><button data-open="load" aria-label="Load Game" hidden>Load<span> Game</span></button>
-<button id="explore11" data-open="explore" hidden>Explore</button>
+<button id="explore11" data-open="explore" hidden>Begin adventure</button>
 <button data-open="guide">How to Play</button><button data-open="settings">Settings</button>
 <p role="status" id="status21"></p></nav></section>
 <dialog id="load24" aria-labelledby="loadTitle24" aria-describedby="loadHint24">
@@ -415,7 +415,7 @@ button:focus-visible{outline:3px solid #ffcc44;outline-offset:3px}
 </dialog><div id="assetNotice11" hidden role="alert"><span id="assetMessage11"></span><button id="assetRetry11">Retry</button><button id="assetDismiss11" aria-label="Dismiss notice">Dismiss</button></div>
 <div id="feedback6" hidden role="status"></div><div id="modal" hidden><section class="panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="heading"></section></div>
 <audio id="author" src="author.mp3" preload="none"></audio><audio id="music" loop preload="none" src="sounds/music-farm-10.mp3"></audio>
-<div id="count21" hidden></div><div id="save21" role="status" hidden></div></main><template id="bundle21"><script src="game.js?v=m30-135"></script><script src="v6.js?v=m30-135"></script><script src="voices.js?v=m30-135"></script><script src="cues.js?v=m30-135"></script><script src="farm-render13.js?v=m30-135"></script><script src="farm-world.js?v=m30-135"></script><script src="catalog10.js?v=m30-135"></script><script src="trail-rules14.js?v=m30-135"></script><script src="polish14.js?v=m30-135"></script><script src="wardrobe-catalog15.js?v=m30-135"></script><script src="race-day30.js?v=m30-135"></script><script src="weather30.js?v=m30-135"></script><script src="album30.js?v=m30-135"></script><script src="barnyard30.js?v=m30-135"></script><script src="v7.js?v=m30-135"></script></template>
+<div id="count21" hidden></div><div id="save21" role="status" hidden></div></main><template id="bundle21"><script src="game.js?v=m31-135"></script><script src="v6.js?v=m31-135"></script><script src="voices.js?v=m31-135"></script><script src="cues.js?v=m31-135"></script><script src="farm-render13.js?v=m31-135"></script><script src="farm-world.js?v=m31-135"></script><script src="catalog10.js?v=m31-135"></script><script src="trail-rules14.js?v=m31-135"></script><script src="polish14.js?v=m31-135"></script><script src="wardrobe-catalog15.js?v=m31-135"></script><script src="race-day30.js?v=m31-135"></script><script src="weather30.js?v=m31-135"></script><script src="album30.js?v=m31-135"></script><script src="barnyard30.js?v=m31-135"></script><script src="academy31.js?v=m31-135"></script><script src="adventure31.js?v=m31-135"></script><script src="v7.js?v=m31-135"></script></template>
 <script>
 (()=>{
 const cover=document.getElementById('cover21'),status=document.getElementById('status21'),app=document.getElementById('app');
@@ -589,7 +589,7 @@ function title(preserve=false){
  const hasSave=!review&&!!db?.slots.some(used);
  const action=review?'review':used(o)?'continue':hasSave?'load':'play';
  start.dataset.open=action;
- node24('action11').textContent={review:'Check saves',continue:'Continue',load:'Load Game',play:'Play practice'}[action];
+ node24('action11').textContent={review:'Check saves',continue:'Continue Adventure',load:'Load Game',play:'Play practice'}[action];
  const detail=start.querySelector('small');
  detail.hidden=action!=='continue';
  if(!detail.hidden){

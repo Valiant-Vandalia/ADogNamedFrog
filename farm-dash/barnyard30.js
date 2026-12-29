@@ -142,10 +142,12 @@
    '<section><div class="pressPhoto30"><img alt="" src="'+lead.photo+'.webp"><img alt="" src="'+avatar(cast[lead.id===1?last.runner:i])+'"></div>'+
    '<div><h4>'+headline+'</h4><b>'+lead.fact+'</b><p>'+body+'</p></div></section>'+
    '<button id="daily7"><img src="'+avatar(cast[who])+'" alt=""><span><small>'+host+'’s daily pick</small><strong>'+trials[id][0]+'</strong><span>'+events[id]+'</span></span><b>›</b></button>'+
+   (window.story31?.chapterNews()||'')+
    '<div class="briefs30"><aside><b>Trail watch</b><p>'+columns[2][1][issue%4]+'</p></aside><aside><b>At the gate</b><p>'+names30[i]+' says, “'+quote(i,5)+'”</p></aside></div>'+
    '<div class="inklinks30"><button id="relay7">Family relay</button><button id="newsAlbum30">Scrapbook</button></div>'+
    '<p class="trackRecords30"><b>'+names30[i]+'’s bests</b><br>'+number(rec.coins)+' coins · '+number(rec.chain)+' streak · '+number(rec.clean)+' clean in a row</p></article>';
   page('Community Board',news,[homeB,button('pract7','Practice',practice)]);
+  if(window.story31)link('newsStory31',()=>window.album30.open('story'));
   link('daily7',daily6);link('relay7',relayPage6);link('newsAlbum30',()=>window.album30.open())
  }
  const previous=new WeakMap(),shown=new WeakSet();

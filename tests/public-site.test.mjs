@@ -258,7 +258,7 @@ test('the opening illustration, book plates and full-page reader retain the orig
   assert.match(home, /class="book-art">\s*<img src="assets\/book-cover.jpg"/);
   for (const page of [home, sequel]) {
     assert.match(page, /class="book-art">\s*<img src="assets\/big-barnyard-race-cover.webp"/);
-    assert.match(page, /styles.css\?v=20261231d/);
+    assert.match(page, /styles.css\?v=20261231g/);
     assert.match(page, /script.js\?v=20261231d/);
   }
   assert.deepEqual([...home.matchAll(/class="story-image"><img src="assets\/original-(\w+).webp"/g)].map(m => m[1]),

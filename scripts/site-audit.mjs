@@ -105,7 +105,8 @@ function localReference(value) {
 }
 
 async function auditLocal() {
-  const required = ['index.html', 'preorder.html', 'big-barnyard-race.html', 'game.html', '404.html', 'robots.txt', 'sitemap.xml', 'script.js', 'styles.css', '_config.yml'];
+  const analyticsFiles = ['analytics.js', 'analytics.css', 'privacy.html'];
+  const required = [...analyticsFiles, 'index.html', 'preorder.html', 'big-barnyard-race.html', 'game.html', '404.html', 'robots.txt', 'sitemap.xml', 'script.js', 'styles.css', '_config.yml'];
   for (const path of required) record(`required:${path}`, await exists(path), path);
 
   const [index, preorder, sequel, game, notFound, robots, sitemap, scriptJs, tuneJs] = await Promise.all([
@@ -184,8 +185,8 @@ async function auditLocal() {
   record('404:root-link', /<a href="\/">Return home<\/a>/.test(await readText('404.html')), 'nested missing pages return to the homepage');
   record(
     'publish:allowlist',
-    publishFiles.filter(path => !path.startsWith('farm-dash/')).length === 33 + raceAssets.length
-      && [...raceAssets, 'assets/farm-dash-gameplay.webp', 'assets/farm-dash-gameplay-640.webp',
+    publishFiles.filter(path => !path.startsWith('farm-dash/')).length === 33 + raceAssets.length + analyticsFiles.length
+      && [...raceAssets, ...analyticsFiles, 'assets/farm-dash-gameplay.webp', 'assets/farm-dash-gameplay-640.webp',
         'assets/farm-dash-gameplay.mp4', 'preorder.html', 'big-barnyard-race.html', 'assets/big-barnyard-race-cover.webp',
         'frog-tune.js', 'assets/preorder-art/hardcover-sunlit-tray.webp', 'assets/preorder-art/hardcover-cover.webp',
         'assets/preorder-art/hardcover-blue-spine.webp', 'assets/preorder-art/hardcover-gold-lettering.webp',
@@ -210,7 +211,7 @@ async function auditLocal() {
     'legacy branch publishing applies the internal-file exclusions'
   );
 
-  const publicSources = await Promise.all(['index.html', 'preorder.html', 'big-barnyard-race.html', 'game.html', '404.html', 'styles.css', 'script.js', 'frog-tune.js', 'robots.txt', 'sitemap.xml'].map(async path => [path, await readText(path)]));
+  const publicSources = await Promise.all([...analyticsFiles, 'index.html', 'preorder.html', 'big-barnyard-race.html', 'game.html', '404.html', 'styles.css', 'script.js', 'frog-tune.js', 'robots.txt', 'sitemap.xml'].map(async path => [path, await readText(path)]));
   const leakage = /(?:\/Users\/|\/home\/|file:\/\/|agent_attachment|workspace\/scratch)/i;
   const leakedFiles = publicSources.filter(([, content]) => leakage.test(content)).map(([path]) => path);
   record('public:no-local-paths', leakedFiles.length === 0, leakedFiles.length ? leakedFiles.join(', ') : 'no machine-local references');

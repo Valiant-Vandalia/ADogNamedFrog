@@ -29,6 +29,7 @@
   <link rel="preload" href="assets/race/meadow.webp" as="image">
   <link rel="preload" href="assets/race/Fraunces_700Bold.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="styles.css?v=20261228r1">
+  <link rel="stylesheet" href="analytics.css">
   <noscript><style>
     @media (max-width: 900px) {
       .site-header{position:relative}
@@ -341,7 +342,11 @@
   <footer>
     <a class="footer-brand" href="./"><img src="assets/race/logotype.webp" width="370" height="197" loading="lazy" alt="A Dog Named Frog"></a>
     <p>© <span data-year>2026</span> Joshua Allen Lanham. All rights reserved.</p>
-    <a href="mailto:joshualanham55@gmail.com">Contact Josh</a>
+    <div class="privacy-links">
+      <a href="mailto:joshualanham55@gmail.com">Contact Josh</a>
+      <a href="privacy.html">Privacy</a>
+      <button type="button" data-analytics-settings hidden>Analytics settings</button>
+    </div>
   </footer>
   <dialog class="trailer" aria-labelledby="film-title">
     <div class="reader-tools">
@@ -356,5 +361,6 @@
     </div>
   </dialog>
   <script src="script.js?v=20261228r1" defer></script>
+  <script src="analytics.js" defer></script>
 </body>
 </html>

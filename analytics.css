@@ -1,0 +1,27 @@
+/* Nonmodal, keyboard accessible preference bar. */
+footer .privacy-links { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:0 1rem }
+[data-analytics-settings] { text-decoration:underline; text-underline-offset:.23em; font-weight:700; min-height:44px }
+.analytics-choice { position:fixed; z-index:14; bottom:0; left:0; right:0; max-height:50dvh; overflow:auto;
+  display:flex; justify-content:center; gap:.75rem 1.5rem; align-items:center;
+  background:var(--paper); color:var(--deep); border-top:1px solid #dcc9a0;
+  box-shadow:0 -2px 16px #49270a12; padding:.65rem 4% calc(.65rem + env(safe-area-inset-bottom));
+  font-size:.96rem; line-height:1.35 }
+.analytics-choice strong { display:block; font:700 1.1rem var(--serif); margin-bottom:.16rem }
+.analytics-choice div { display:flex; gap:.55rem; flex-shrink:0 }
+.analytics-choice a { font-weight:700 }
+.analytics-choice button { color:var(--deep); background:transparent; border:1.5px solid currentColor;
+  font-size:.94rem; font-weight:700; min-height:44px; padding:.45rem 1rem; border-radius:2rem; white-space:nowrap }
+.analytics-choice button:hover { background:var(--cream) }
+body.analytics-visible { padding-bottom:calc(7rem + env(safe-area-inset-bottom)) }
+.analytics-visible .mobile-buy { display:none }
+html:has(.analytics-visible) { scroll-padding-bottom:8rem }
+@media (max-width:760px) {
+  .analytics-choice { flex-direction:column; gap:.48rem; font-size:.89rem; text-align:center }
+  .analytics-choice strong { display:inline; font-family:inherit; font-size:inherit; margin-right:.25rem }
+  body.analytics-visible { padding-bottom:calc(10rem + env(safe-area-inset-bottom)) }
+  html:has(.analytics-visible) { scroll-padding-bottom:10rem }
+}
+@media (max-height:480px) {
+  .analytics-choice { position:static; max-height:none }
+  body.analytics-visible { padding-bottom:0 }
+}

@@ -224,7 +224,7 @@ test('nested 404 pages return visitors to the site root', async () => {
 
 test('production artifact keeps the book site and Farm Dash on an explicit allowlist', async () => {
   const files = JSON.parse(await read('site-files.json'));
-  assert.equal(files.filter(path => !path.startsWith('farm-dash/')).length, 44);
+  assert.equal(files.filter(path => !path.startsWith('farm-dash/')).length, 47);
   for (const [check, ok] of Object.entries(farmDashChecks(files))) assert.ok(ok, check);
   for (const path of ['preorder.html', 'frog-tune.js', 'assets/preorder-art/portrait-frog.svg', 'assets/preorder-art/sunny-valley-backdrop.svg']) assert.ok(files.includes(path));
   assert.ok(files.includes('index.html'));

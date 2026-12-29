@@ -11,6 +11,7 @@ const [home, sequel, script, list] = await Promise.all(['index.html', 'big-barny
 test('exact public file inventory outside the scoped game', () => {
   const marketing = JSON.parse(list).filter(path => !path.startsWith('farm-dash/'));
   assert.deepEqual(marketing.sort(), [
+    'analytics.css', 'analytics.js', 'privacy.html',
     '404.html', 'big-barnyard-race.html', 'CNAME', 'favicon.svg', 'game.html', 'index.html',
     'preorder.html', 'robots.txt', 'script.js', 'frog-tune.js', 'sitemap.xml', 'styles.css',
     'assets/race/Fraunces_700Bold.woff', 'assets/race/Fraunces_700Bold_Italic.woff',

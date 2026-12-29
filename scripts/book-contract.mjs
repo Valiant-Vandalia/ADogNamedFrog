@@ -132,7 +132,7 @@ export function homepageModuleChecks(html) {
       '#main', '#top', 'big-barnyard-race.html', '#book-one', '#author', '#gift-shop',
       '#true-story', '#inside', '#visits', '/farm-dash/', sequelJump,
       'mailto:joshualanham55@gmail.com?subject=A%20Dog%20Named%20Frog%20school%20or%20library%20visit',
-      ...homeGifts, sequelJump, '#top', contact, sequelJump
+      ...homeGifts, sequelJump, '#top', contact, 'privacy.html', sequelJump
     ])
   };
 }
@@ -221,7 +221,7 @@ export function sequelPageLinkChecks(html) {
     'page-link-set': hrefsMatch(pageBody(html).replace(module, ''), [
       '#main', './', '#big-barnyard-race', './#book-one', './#author', '#gift-shop',
       './#true-story', './#inside', './#visits', '/farm-dash/', sequelJump,
-      ...raceGifts, sequelJump, './', contact, sequelJump
+      ...raceGifts, sequelJump, './', contact, 'privacy.html', sequelJump
     ])
   };
 }

@@ -3,26 +3,39 @@ const nav = document.querySelector('[data-nav]');
 const header = document.querySelector('[data-header]');
 
 if (menu && nav) {
+  const groups = [...nav.querySelectorAll('details')];
   function setMenu(open) {
     menu.setAttribute('aria-expanded', String(open));
     menu.querySelector('.sr-only').textContent = open ? 'Close menu' : 'Open menu';
     nav.classList.toggle('open', open);
+    if (!open) groups.forEach(group => { group.open = false; });
   }
   menu.addEventListener('click', () => setMenu(!nav.classList.contains('open')));
   nav.addEventListener('click', event => {
     if (event.target.closest('a')) setMenu(false);
   });
   document.addEventListener('keydown', event => {
-    if (event.key !== 'Escape' || !nav.classList.contains('open')) return;
-    setMenu(false);
-    menu.focus();
+    if (event.key !== 'Escape') return;
+    const expanded = groups.find(group => group.open);
+    if (expanded) {
+      expanded.open = false;
+      expanded.querySelector('summary').focus();
+    } else if (nav.classList.contains('open')) {
+      setMenu(false);
+      menu.focus();
+    }
   });
   function closeOutside(event) {
-    if (nav.classList.contains('open') && !menu.contains(event.target) && !nav.contains(event.target)) setMenu(false);
+    if (menu.contains(event.target)) return;
+    if (!nav.contains(event.target)) {
+      if (nav.classList.contains('open') || groups.some(group => group.open)) setMenu(false);
+    } else {
+      for (const group of groups) if (!group.contains(event.target)) group.open = false;
+    }
   }
   document.addEventListener('focusin', closeOutside);
   document.addEventListener('pointerdown', closeOutside);
-  window.matchMedia('(max-width: 780px)').addEventListener?.('change', () => setMenu(false));
+  window.matchMedia('(max-width: 900px)').addEventListener?.('change', () => setMenu(false));
 }
 
 window.addEventListener('scroll', () => header?.classList.toggle('scrolled', scrollY > 12), { passive: true });
@@ -38,21 +51,6 @@ if (preorderBanner && mobileBuy) {
   updateMobileBuy();
 }
 
-const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-if (reducedMotion || !('IntersectionObserver' in window)) {
-  document.querySelectorAll('.reveal').forEach((el) => el.classList.add('visible'));
-} else {
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('visible');
-        observer.unobserve(entry.target);
-      }
-    });
-  }, { threshold: 0.12 });
-  document.querySelectorAll('.reveal').forEach((el) => observer.observe(el));
-}
-
 const year = document.querySelector('[data-year]');
 if (year) year.textContent = String(new Date().getFullYear());
 
@@ -61,7 +59,7 @@ if (slideshow) {
   const slides = [...slideshow.querySelectorAll('.slide')];
   const dots = [...slideshow.querySelectorAll('[data-slide-dot]')];
   let current = 0;
-  let timer = null;
+
   const show = index => {
     current = (index + slides.length) % slides.length;
     slides.forEach((slide, i) => {
@@ -75,23 +73,9 @@ if (slideshow) {
       else dot.removeAttribute('aria-current');
     });
   };
-  const start = () => {
-    if (timer || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    timer = window.setInterval(() => show(current + 1), 4500);
-  };
-  const stop = () => {
-    window.clearInterval(timer);
-    timer = null;
-  };
   slideshow.querySelector('[data-slide-prev]').addEventListener('click', () => { show(current - 1); });
   slideshow.querySelector('[data-slide-next]').addEventListener('click', () => { show(current + 1); });
   dots.forEach((dot, i) => dot.addEventListener('click', () => { show(i); }));
-  slideshow.addEventListener('pointerenter', stop);
-  slideshow.addEventListener('pointerleave', start);
-  slideshow.addEventListener('focusin', stop);
-  slideshow.addEventListener('focusout', start);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); else start(); });
-  start();
 }
 
 // KDP specified UTC for print. Kindle has a date but no confirmed hour.
@@ -101,7 +85,8 @@ if (race) {
   const status = race.querySelector('.format-status[data-release-url]');
   const kindle = race.querySelector('[data-race-kindle]');
   const label = race.querySelector('[data-race-label]');
-  const promo = document.querySelector('[data-race-promo]');
+  const order = race.querySelector('[data-order]');
+  const orderLabel = race.querySelector('[data-order-label]');
   let wakeup;
   let currentLink;
   let released;
@@ -131,12 +116,16 @@ if (race) {
     if (released === live) return;
     released = live;
 
-    if (promo) promo.textContent = live ? 'Shop Book Two · The Big Barnyard Race' : 'Book Two · Coming December 31, 2026';
+    // Keep the verified Kindle path until a valid print destination is released.
+    if (order && orderLabel && kindle) {
+      order.href = kindle.href;
+      orderLabel.textContent = live ? 'Kindle on Amazon · $4.99' : 'Pre-order Kindle · $4.99';
+    }
     if (label) label.textContent = live ? 'Published ' : 'Coming ';
     if (kindle) kindle.textContent = live ? 'Kindle on Amazon' : 'Pre-order Kindle';
     if (!status) return;
     if (!live) {
-      status.textContent = 'December 31 at 00:00 UTC';
+      status.textContent = 'Coming December 31';
       if (currentLink) {
         currentLink.replaceWith(status);
         currentLink = undefined;
@@ -157,6 +146,10 @@ if (race) {
     link.rel = 'noopener';
     link.textContent = 'Paperback on Amazon';
     status.replaceWith(link);
+    if (order && orderLabel) {
+      order.href = url;
+      orderLabel.textContent = 'Paperback · $14.99';
+    }
     currentLink = link;
     syncEdition(url);
   }
@@ -206,67 +199,56 @@ if (reader && typeof reader.showModal === 'function') {
   });
 }
 
-// The poster is the only preview resource loaded before a visitor asks to watch.
-const preview = document.querySelector('.dash-preview');
-if (preview) {
-  const clip = preview.querySelector('video');
-  const poster = preview.querySelector('img');
-  const playClip = preview.querySelector('[data-play-clip]');
-  const watch = preview.querySelector('[data-watch]');
-  const message = preview.querySelector('[role="status"]');
-  let attempt = 0;
-
-  function failed() {
-    attempt++;
-    clip.hidden = true;
-    poster.hidden = false;
-    playClip.hidden = false;
-    clip.pause();
-    clip.removeAttribute('src');
-    clip.load();
-    watch.textContent = 'Retry preview';
-    message.textContent = 'The preview didn’t load. You can still play the game.';
-  }
-
-  watch.hidden = false;
-  playClip.hidden = false;
-  playClip.addEventListener('click', () => {
-    watch.focus({ preventScroll: true });
-    watch.click();
-  });
-  watch.addEventListener('click', () => {
-    if (!clip.paused) {
-      clip.pause();
-      return;
+// Use the public, spoiler-free opening scene. No media requests before a tap.
+const trailer = document.querySelector('.trailer');
+const trigger = document.querySelector('[data-preview]');
+if (trigger && trailer && typeof trailer.showModal === 'function') {
+  const clip = trailer.querySelector('video');
+  const status = trailer.querySelector('[role="status"]');
+  trigger.hidden = false;
+  trigger.addEventListener('click', () => {
+    trailer.showModal();
+    status.textContent = '';
+    if (!clip.hasAttribute('src') || clip.error) {
+      const track = document.createElement('track');
+      track.kind = 'captions';
+      track.label = 'English';
+      track.srclang = 'en';
+      track.default = true;
+      track.src = 'assets/race/the-challenge.vtt';
+      clip.replaceChildren(track);
+      clip.src = 'assets/race/the-challenge.mp4';
     }
-    const ticket = ++attempt;
-    if (!clip.hasAttribute('src')) {
-      clip.poster = poster.currentSrc || poster.src;
-      clip.src = 'assets/farm-dash-gameplay.mp4';
-      clip.hidden = false;
-      poster.hidden = true;
-      playClip.hidden = true;
-    }
-    if (clip.ended) clip.currentTime = 0;
-    message.textContent = '';
-    watch.textContent = 'Loading…';
+    clip.currentTime = 0;
     clip.play().catch(error => {
-      if (attempt === ticket && error.name !== 'AbortError') failed();
+      if (!trailer.open || error.name === 'AbortError') return;
+      status.textContent = clip.error
+        ? 'The preview couldn’t load. Close it and try again, or see editions below.'
+        : 'Press play to start the preview.';
     });
   });
-  clip.addEventListener('playing', () => {
-    message.textContent = '';
-    watch.textContent = 'Pause preview';
-  });
+  trailer.querySelector('[data-close]').addEventListener('click', () => trailer.close());
+  trailer.querySelector('a').addEventListener('click', () => trailer.close());
+  trailer.addEventListener('close', () => clip.pause());
   clip.addEventListener('error', () => {
-    if (clip.hasAttribute('src')) failed();
+    status.textContent = 'The preview couldn’t load. Close it and try again, or see editions below.';
   });
-  clip.addEventListener('pause', () => {
-    if (clip.hidden) return;
-    message.textContent = '';
-    watch.textContent = clip.ended ? 'Replay preview' : 'Resume preview';
-  });
-  clip.addEventListener('ended', () => { watch.textContent = 'Replay preview'; });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) clip.pause(); });
+  clip.addEventListener('playing', () => { status.textContent = ''; });
   window.addEventListener('pagehide', () => clip.pause());
+  document.addEventListener('visibilitychange', () => { if (document.hidden) clip.pause(); });
+}
+for (const dialog of document.querySelectorAll('dialog')) {
+  dialog.addEventListener('click', event => {
+    if (event.target !== dialog) return;
+    const rect = dialog.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right
+      || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+  });
+}
+
+// Third-party catalog thumbnails can fail independently of the product pages.
+for (const photo of document.querySelectorAll('.gift-product img')) {
+  const omitBrokenPreview = () => { photo.hidden = true; };
+  photo.addEventListener('error', omitBrokenPreview, { once: true });
+  if (photo.complete && !photo.naturalWidth) omitBrokenPreview();
 }

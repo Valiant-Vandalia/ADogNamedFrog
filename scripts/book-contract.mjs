@@ -9,6 +9,8 @@ const bookmarkMonday = 'https://www.wsaz.com/2022/11/07/bookmark-monday-dog-name
 const bookOneReview = 'https://www.amazon.com/review/create-review?asin=B0BH33T6S3';
 const contact = 'mailto:joshualanham55@gmail.com';
 const sequelJump = '#book-two-formats';
+// Hero order, format jump and cover, Kindle row, then the story's closing link.
+const sequelHrefs = [sequelKindle, sequelJump, sequelJump, sequelKindle, sequelJump];
 
 function attributeValues(html, name, linkTagsOnly = false) {
   const tags = /<!--[\s\S]*?-->|(<[a-z][^\s/>]*(?:[^"'<>]|"[^"]*"|'[^']*')*>)/gi;
@@ -44,6 +46,19 @@ export function approvedAmazonHref(href) {
 const pageBody = html => html.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i)?.[1] ?? '';
 const hrefsMatch = (html, expected) =>
   isDeepStrictEqual(attributeValues(html, 'href', true).sort(), [...expected].sort());
+
+// Keep the game reachable through one native, initially closed navigation menu.
+// Exclude metadata so the game's existing structured-data references can stay.
+export function gameInExploreOnly(html) {
+  const body = pageBody(html);
+  const nav = body.match(/<nav\b[^>]*>[\s\S]*?<\/nav>/i)?.[0] ?? '';
+  const explore = nav.match(/<details\b[^>]*>\s*<summary>\s*Explore\b[\s\S]*?<\/details>/i)?.[0] ?? '';
+  return Boolean(explore)
+    && !attributeValues(explore, 'open').length
+    && /<a href="\/farm-dash\/">Play Frog’s Farm Dash<\/a>/.test(explore)
+    && attributeValues(body, 'href', true).filter(url => url === '/farm-dash/').length === 1
+    && !/farm-dash|Farm Dash|dash-preview/i.test(body.replace(explore, ''));
+}
 
 // The public edition includes the cover, the first four illustrated pages and their narration.
 const previewFiles = Array.from({ length: 5 }, (_, n) => [
@@ -106,19 +121,18 @@ export function homepageModuleChecks(html) {
   ];
   return {
     'book-module-order': Boolean(bookOne && bookTwo)
-      && html.indexOf(bookOne) < html.indexOf(bookTwo)
-      && !bookOne.includes(bookTwo),
+      && html.indexOf(bookTwo) < html.indexOf(bookOne)
+      && !bookTwo.includes(bookOne),
     'book-one-formats': rows.length === oneFormats.length && oneFormats.every(([format, label, href]) =>
       linksMatch(rows.find(([heading]) => heading === format)?.[1] ?? '', { [label]: href })
     ) && bookOne.includes('Choose Kindle under Format options on the Amazon page'),
     'book-one-link-scope': hrefsMatch(bookOne, [...oneFormats.map(([, , href]) => href), bookmarkMonday, bookOneReview]),
-    'book-two-link-scope': hrefsMatch(bookTwo, ['big-barnyard-race.html', sequelJump, sequelKindle]),
+    'book-two-link-scope': isDeepStrictEqual(attributeValues(bookTwo, 'href', true), sequelHrefs),
     'outside-module-links': hrefsMatch(outsideBooks, [
-      '#gift-shop', ...homeGifts,
-      '#main', '#top', '#book-one', '#big-barnyard-race', '#inside', '#true-story', '#author', '#books',
-      '/farm-dash/', '/farm-dash/', '/farm-dash/',
+      '#main', '#top', 'big-barnyard-race.html', '#book-one', '#author', '#gift-shop',
+      '#true-story', '#inside', '#visits', '/farm-dash/', sequelJump,
       'mailto:joshualanham55@gmail.com?subject=A%20Dog%20Named%20Frog%20school%20or%20library%20visit',
-      '#book-one', '#big-barnyard-race', '#big-barnyard-race', '#top', contact
+      ...homeGifts, sequelJump, '#top', contact, sequelJump
     ])
   };
 }
@@ -134,6 +148,9 @@ export function soldOutFormatsMatch(html) {
 
 export function sequelPurchaseChecks(html) {
   const module = bookSection(html, 'big-barnyard-race');
+  const firstSection = html.match(/<main\b[^>]*>[\s\S]*?(<section\b[^>]*>)/)?.[1] ?? '';
+  const hero = module.match(/<div class="hero">([\s\S]*?)<div class="editions"/)?.[1] ?? '';
+  const order = hero.match(/<a\b[^>]*\sdata-order(?=[\s=>])[^>]*>[\s\S]*?<\/a>/)?.[0] ?? '';
   const rows = formatRows(module);
   const paperbackHeading = 'Paperback <span>$14.99</span>';
   const hardcoverHeading = 'Hardcover <span>$26.99</span>';
@@ -144,6 +161,14 @@ export function sequelPurchaseChecks(html) {
   const markers = html.match(/\sdata-release-url(?=\s|=|\/?>)/gi) ?? [];
   const [scheduledUrl] = attributeValues(paperback, 'data-release-url');
   return {
+    'sequel-first': attributeValues(firstSection, 'id').includes('big-barnyard-race')
+      && Boolean(hero) && hero.includes('id="sequel-title"'),
+    'hero-order': attributeValues(html, 'data-order').length === 1
+      && attributeValues(html, 'data-order-label').length === 1
+      && hrefsMatch(order, [sequelKindle])
+      && order.includes('<span data-order-label>Kindle on Amazon</span>')
+      && attributeValues(order, 'target')[0] === '_blank' && attributeValues(order, 'rel')[0] === 'noopener',
+    'game-in-explore-only': gameInExploreOnly(html),
     'sequel-formats-and-prices': isDeepStrictEqual(rows.map(([label]) => label).sort(),
       [hardcoverHeading, kindleHeading, paperbackHeading]),
     'paperback-release': scheduledUrl === sequelPaperback
@@ -154,7 +179,9 @@ export function sequelPurchaseChecks(html) {
       && !/\s(?:href|data-release-url)(?=\s|=|\/?>)/i.test(hardcover),
     'kindle-link': linksMatch(row(kindleHeading), { 'Kindle on Amazon': sequelKindle })
       && /<a [^>]* data-race-kindle>/.test(row(kindleHeading)),
-    'format-jump': module.includes('<a class="format-link sequel-jump" href="#book-two-formats">Choose a format</a>')
+    'format-jump': hero.includes('<a class="sequel-jump" href="#book-two-formats">See all formats &amp; prices')
+      && hero.includes('<a class="cover-link" href="#book-two-formats"')
+      && /<header\b[^>]*>[\s\S]*?<a class="nav-buy" href="#book-two-formats"[\s\S]*?<\/header>/.test(html)
       && attributeValues(html, 'id').filter(id => id === sequelJump.slice(1)).length === 1
       && /<div class="purchase-panel" id="book-two-formats" tabindex="-1"[^>]*>\s*<ul class="format-cards"/.test(module)
   };
@@ -190,9 +217,12 @@ export const raceGifts = [...homeGifts];
 export function sequelPageLinkChecks(html) {
   const module = bookSection(html, 'big-barnyard-race');
   return {
-    'sequel-module-links': hrefsMatch(module, [sequelJump, sequelKindle, '/farm-dash/']),
-    'page-link-set': hrefsMatch(pageBody(html).replace(module, ''), ['#main', './', './#book-one', './', contact, ...raceGifts]),
-    'byline-jump': /<p class="sequel-byline">[^<]+<\/p>\s*<a\b[^>]*href="#book-two-formats"[^>]*>Choose a format<\/a>/.test(module)
+    'sequel-module-links': isDeepStrictEqual(attributeValues(module, 'href', true), sequelHrefs),
+    'page-link-set': hrefsMatch(pageBody(html).replace(module, ''), [
+      '#main', './', '#big-barnyard-race', './#book-one', './#author', '#gift-shop',
+      './#true-story', './#inside', './#visits', '/farm-dash/', sequelJump,
+      ...raceGifts, sequelJump, './', contact, sequelJump
+    ])
   };
 }
 
@@ -206,12 +236,15 @@ const sequelStory = [
 
 export function sequelCopyChecks(html) {
   const module = bookSection(html, 'big-barnyard-race');
-  const title = module.match(/<h([12])\b[^>]*id="sequel-title"[^>]*>([\s\S]*?)<\/h\1>/)?.[2];
+  const title = module.match(/<h1\b[^>]*id="sequel-title"[^>]*>([\s\S]*?)<\/h1>/)?.[1];
+  const byline = module.match(/<p class="sequel-byline">([\s\S]*?)<\/p>/)?.[1];
   const story = module.match(/<div class="sequel-story">([\s\S]*?)<\/div>/)?.[1] ?? '';
   const storyPart = /<(h[23]|p)>([^<]*)<\/\1>/g;
   const parts = [...story.matchAll(storyPart)];
   return {
     'sequel-title': title?.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim() === sequelTitle,
+    'sequel-byline': byline?.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim() === 'By Joshua Lanham · Illustrated by Kelly Chuong'
+      && module.indexOf(byline) < module.indexOf('data-order>'),
     'sequel-story': !story.replace(storyPart, '').trim()
       && /^h[23]$/.test(parts[0]?.[1] ?? '')
       && parts.slice(1).every(([, tag]) => tag === 'p')
@@ -249,6 +282,7 @@ export function bookSchemaMatches(html, page) {
     if (multiple) {
       const site = JSON.parse(tags[1][1]);
       if (site['@type'] !== 'WebSite' || site.url !== 'https://adognamedfrog.com/' ||
+          site.mainEntity?.['@id'] !== 'https://adognamedfrog.com/big-barnyard-race.html#book' ||
           site.name !== 'A Dog Named Frog' || site.hasPart?.url !== 'https://adognamedfrog.com/farm-dash/') return false;
     }
     book = JSON.parse(tags[index][1]);

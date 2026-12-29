@@ -14,8 +14,10 @@
   const base = new URL('../_site/', location.href);
   const checks = [];
   const expect = (ok, message) => { if (!ok) throw Error(message); };
+  const paperback = 'https://www.amazon.com/dp/B0HXLWRSBV';
+  const kindle = 'https://www.amazon.com/dp/B0HXM2VKH4';
 
-  async function check(path, source, width, live) {
+  async function check(source, width, live) {
     frame.width = width;
     const cutoff = Date.UTC(2026, 11, 31);
     const loaded = new Promise(resolve => { frame.onload = resolve; });
@@ -27,17 +29,25 @@
     await doc.fonts.ready;
     const race = doc.querySelector('#big-barnyard-race');
     const panel = race.querySelector('#book-two-formats');
+    const order = race.querySelector('.hero a[data-order]');
+    const preview = race.querySelector('.hero button[data-preview]');
+    const navBuy = doc.querySelector('header a.nav-buy');
+    const formatJump = race.querySelector('a.sequel-jump');
+    expect(order && preview, 'primary book actions missing');
+    expect(navBuy?.hash === '#book-two-formats' && formatJump?.hash === navBuy.hash, 'incorrect format links');
     const buttons = panel.querySelectorAll('a');
     expect(buttons.length === (live ? 2 : 1), 'incorrect number of retailers');
-    expect(buttons[buttons.length - 1].href === "https://www.amazon.com/dp/B0HXM2VKH4", "wrong Kindle link");
+    expect(buttons[buttons.length - 1].href === kindle, "wrong Kindle link");
     expect(buttons[buttons.length - 1].textContent === (live ? "Kindle on Amazon" : "Pre-order Kindle"), "stale Kindle label");
-    expect([...buttons].every(a => a.target === "_blank" && a.relList.contains("noopener")), "retailer link safety");
-    expect(buttons[0].href === 'https://www.amazon.com/dp/' + (live ? 'B0HXLWRSBV' : 'B0HXM2VKH4'), 'wrong format');
+    expect([order, ...buttons].every(a => a.target === "_blank" && a.relList.contains("noopener")), "retailer link safety");
+    expect(buttons[0].href === (live ? paperback : kindle), 'wrong format');
+    expect(order.href === buttons[0].href, 'hero and format links disagree');
+    expect(order.querySelector('[data-order-label]').textContent ===
+      (live ? 'Paperback · $14.99' : 'Pre-order Kindle · $4.99'), 'stale hero label');
     expect(!panel.querySelector('li:nth-child(2) a'), 'unconfirmed hardcover link');
     expect(doc.documentElement.scrollWidth <= width, 'horizontal scrolling');
     expect(race.querySelector('.book-art img').naturalWidth > 0, 'cover missing');
-    const actions = [...race.querySelectorAll("a")];
-    if (path === 'index.html') actions.push(doc.querySelector('.announcement a'));
+    const actions = [navBuy, preview, ...race.querySelectorAll('a')];
     for (const action of actions) {
       action.focus({preventScroll: true});
       action.scrollIntoView({block: 'center', behavior: 'instant'});
@@ -46,20 +56,33 @@
       expect(r.height >= 44 && r.width >= 44 && r.left >= 0 && r.right <= width, 'size or clipping ' + action.textContent);
       expect(action.contains(doc.elementFromPoint(r.x + r.width/2, r.y + r.height/2)), 'obscured ' + action.textContent);
     }
-    const [first, second] = [...panel.querySelectorAll('li')].map(li => li.getBoundingClientRect());
-    expect(width <= 600 ? first.bottom <= second.top : first.right <= second.left, 'format grid');
+    const cards = [...panel.querySelectorAll('li')].map(li => li.getBoundingClientRect());
+    expect(cards.length === 3, 'wrong format count');
+    const stacked = width < 760;
+    cards.sort((a, b) => stacked ? a.top - b.top : a.left - b.left);
+    for (const [i, card] of cards.entries()) {
+      expect(card.left >= 0 && card.right <= width && card.height > 0, 'format clipped');
+      if (i === 0) continue;
+      const last = cards[i - 1];
+      expect(stacked ? last.bottom <= card.top && last.left === card.left :
+        last.right <= card.left && last.top === card.top, 'format grid');
+    }
   }
 
   try {
     for (const path of ['index.html', 'big-barnyard-race.html']) {
       const response = await fetch(new URL(path, base));
       expect(response.ok, 'Run npm run build and serve the repository root');
-      const source = (await response.text()).replaceAll('loading="lazy"', 'loading="eager"');
-      for (const width of [320, 375, 390, 430, 600, 601, 780, 820, 1440]) {
+      // Keep remote merchandise outside the test. Give each placeholder its original aspect ratio.
+      const source = (await response.text())
+        .replaceAll(/<img\b[^>]*src="https:\/\/cdn\.fourthwall\.com\/[^"]+"[^>]*>/g, tag =>
+          tag.replace(/src="[^"]+"/, 'src="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%271536%27 height=%272048%27/%3E"'))
+        .replaceAll('loading="lazy"', 'loading="eager"');
+      for (const width of [320, 375, 390, 430, 600, 601, 759, 760, 780, 820, 1024, 1440]) {
         for (const live of [false, true]) {
           const label = [path, width, live ? 'release' : 'before'].join(' / ');
           try {
-            await check(path, source, width, live);
+            await check(source, width, live);
             checks.push(true);
             report.textContent += 'PASS ' + label + '\n';
           } catch (error) {

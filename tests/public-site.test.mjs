@@ -13,12 +13,13 @@ test('homepage keeps each book’s purchase paths in its own module', async () =
   const html = await read('index.html');
   assert.doesNotMatch(html, /Frog(?:'|’)?s Quest|game\.html|frog-quest|fishing game/i);
   assert.match(html, /<link rel="canonical" href="https:\/\/adognamedfrog\.com\/">/);
-  assert.match(html, /<meta property="og:image:alt" content="Cover of A Dog Named Frog by Joshua Allen Lanham">/);
+  assert.match(html, /<title>A Dog Named Frog \| The Big Barnyard Race &amp; More<\/title>/);
+  assert.match(html, /<meta property="og:image:alt" content="Cover of A Dog Named Frog and the Big Barnyard Race">/);
   assert.match(html, /mailto:joshualanham55@gmail\.com/);
   assert.ok(bookSchemaMatches(html, 'homepage'), 'Book One schema must include the Barnes & Noble hardcover');
-  assert.match(html, /<strong>35 pages<\/strong><span>Paperback print length<\/span>/);
+  assert.match(html, /Illustrated by Ke AG [^\n]*<strong>35 pages<\/strong> in paperback/);
   assert.match(html, /href="https:\/\/www\.amazon\.com\/review\/create-review\?asin=B0BH33T6S3"/);
-  assert.match(html, /<p class="purchase-note">Paperback and Kindle editions on Amazon\. Hardcover at Barnes & Noble\.<\/p>/);
+  assert.match(html, /<a\b[^>]*href="https:\/\/www\.wsaz\.com\/2022\/11\/07\/bookmark-monday-dog-named-frog\/"[^>]*>Featured on WSAZ Bookmark Monday<\/a>/);
   assert.doesNotMatch(html, /<iframe\b|preorder-form|signed-hardcover|farm-tune-toggle|frog-tune\.js/i);
   assert.doesNotMatch(html, /signed-promo|href="preorder\.html"/);
   assert.doesNotMatch(html, /<form\b/i);
@@ -28,22 +29,38 @@ test('homepage keeps each book’s purchase paths in its own module', async () =
   for (const [check, ok] of Object.entries(homepageModuleChecks(html))) {
     assert.ok(ok, check);
   }
-  const hero = html.match(/<section class="series-hero"[\s\S]*?<\/section>/)[0];
-  assert.deepEqual([...hero.matchAll(/href="([^"]+)"/g)].map(match => match[1]), ['#books', '/farm-dash/']);
-  const play = hero.match(/<a [^>]*href="\/farm-dash\/"[^>]*>([\s\S]*?)<\/a>/)[1];
-  assert.match(play, /<span>Play <span class="dash-name">Frog’s <\/span>Farm Dash<\/span>\s*$/);
-  assert.match(play, /<svg [^>]*aria-hidden="true"/);
-  const finalCta = html.match(/<section class="final-cta"[\s\S]*?<\/section>/)[0];
-  assert.deepEqual([...finalCta.matchAll(/href="([^"]+)"/g)].map(match => match[1]), ['#book-one', '#big-barnyard-race']);
-  assert.ok(html.indexOf('id="big-barnyard-race"') < html.indexOf('id="true-story"'));
-  assert.ok(html.indexOf('id="true-story"') < html.indexOf('id="author"'));
+  const sections = [...html.matchAll(/<section\b[^>]*\sid="([^"]+)"/g)].map(match => match[1]);
+  assert.deepEqual(sections, ['big-barnyard-race', 'book-one', 'true-story', 'author', 'gift-shop']);
+  const [first, second] = [...html.matchAll(/<section\b[\s\S]*?<\/section>/g)].map(m => m[0]);
+  const reversed = html.replace(first, '').replace(second, second + first);
+  assert.equal(homepageModuleChecks(reversed)['book-module-order'], false);
+  assert.equal(sequelPurchaseChecks(reversed)['sequel-first'], false);
+});
+
+test('both book pages lead with a direct sequel order and return to the same edition selector', async () => {
+  for (const path of ['index.html', 'big-barnyard-race.html']) {
+    const html = await read(path);
+    const links = block => [...block.matchAll(/<a\b[^>]*href="([^"]+)"/g)].map(match => match[1]);
+    const hero = html.match(/<div class="hero">[\s\S]*?<div class="editions"/)[0];
+    assert.deepEqual(links(hero), ['https://www.amazon.com/dp/B0HXM2VKH4', '#book-two-formats', '#book-two-formats']);
+    assert.match(hero, /<a class="cover-link" href="#book-two-formats"[^>]*>[\s\S]*?assets\/big-barnyard-race-cover\.webp/);
+    for (const region of [/<section class="final-cta"[\s\S]*?<\/section>/, /<dialog class="trailer"[\s\S]*?<\/dialog>/]) {
+      assert.deepEqual(links(html.match(region)[0]), ['#book-two-formats']);
+    }
+    const wrongBook = html.replace(hero, hero.replace('B0HXM2VKH4', 'B0BH33T6S3'));
+    assert.equal(sequelPurchaseChecks(wrongBook)['hero-order'], false);
+    const wrongJump = html.replace(hero, hero.replace('#book-two-formats', '#book-one'));
+    assert.equal(sequelPurchaseChecks(wrongJump)['format-jump'], false);
+    const firstPromo = html.replace('<main id="main" tabindex="-1">', '$&<section id="promo"></section>');
+    assert.equal(sequelPurchaseChecks(firstPromo)['sequel-first'], false);
+  }
 });
 
 test('homepage contract rejects purchase links under the wrong book or outside both modules', async () => {
   const html = await read('index.html');
   const addLink = (at, href) => html.replace(at, `${at}<a href="${href}">Book</a>`);
   const bookOne = 'id="book-one-title">A Dog Named Frog</h2>';
-  const bookTwo = 'id="sequel-title">A Dog Named Frog and <span>the Big Barnyard Race</span></h2>';
+  const bookTwo = 'id="sequel-title">A Dog Named Frog <em>and the</em> <span>Big Barnyard Race</span></h1>';
   for (const asin of ['B0HXLWRSBV', 'B0HXM2VKH4']) {
     assert.equal(homepageModuleChecks(addLink(bookOne, `https://www.amazon.com/dp/${asin}`))['book-one-link-scope'], false);
   }
@@ -104,7 +121,9 @@ test('approved sequel copy rejects identical drift on both pages', async () => {
     const html = await read(path);
     assert.equal(sequelCopyChecks(html.replace('The Big Race Is On!', 'The Big Race Is Here!'))['sequel-story'], false);
     assert.equal(sequelCopyChecks(html.replace('He is just a dog.', 'He is only a dog.'))['sequel-story'], false);
-    assert.equal(sequelCopyChecks(html.replace('Frog and <span>the Big', 'Frog: <span>The Big'))['sequel-title'], false);
+    assert.equal(sequelCopyChecks(html.replace('<em>and the</em>', '<em>or the</em>'))['sequel-title'], false);
+    assert.equal(sequelCopyChecks(html.replace('<strong>Kelly Chuong</strong>', '<strong>Other</strong>'))['sequel-byline'], false);
+    assert.equal(sequelCopyChecks(html.replace('datetime="2026-12-31"', 'datetime="2026-12-30"'))['sequel-release-date'], false);
   }
 });
 
@@ -155,7 +174,7 @@ test('signed hardcover page is a sold-out notice with no order form', async () =
   const section = html.match(/<section\b[^>]*id="signed-hardcover"[^>]*>([\s\S]*?)<\/section>/)[1];
   assert.match(section, /All 25 signed hardcovers are spoken for/);
   assert.ok(soldOutFormatsMatch(section), 'sold-out panel must offer the correct Hardcover, Paperback, and Kindle links');
-  assert.match(html, /href="\.\/#book-one">Shop the book/);
+  assert.match(html, /href="\.\/#book-two-formats">Shop Book Two/);
   assert.match(html, /class="nav-cta" href="\.\/#book-one">Shop Book One<\/a>/);
   assert.match(html, /<a class="mobile-buy" data-mobile-buy href="\.\/#book-one"/);
   assert.doesNotMatch(html, /<form\b|preorder-form|entry\.\d+|forms\.gle|docs\.google\.com\/forms/i);
@@ -205,7 +224,7 @@ test('nested 404 pages return visitors to the site root', async () => {
 
 test('production artifact keeps the book site and Farm Dash on an explicit allowlist', async () => {
   const files = JSON.parse(await read('site-files.json'));
-  assert.equal(files.filter(path => !path.startsWith('farm-dash/')).length, 33);
+  assert.equal(files.filter(path => !path.startsWith('farm-dash/')).length, 44);
   for (const [check, ok] of Object.entries(farmDashChecks(files))) assert.ok(ok, check);
   for (const path of ['preorder.html', 'frog-tune.js', 'assets/preorder-art/portrait-frog.svg', 'assets/preorder-art/sunny-valley-backdrop.svg']) assert.ok(files.includes(path));
   assert.ok(files.includes('index.html'));
@@ -252,14 +271,16 @@ test('legacy GitHub Pages builds exclude retained internal source', async () => 
   }
 });
 
-test('the opening illustration, book plates and full-page reader retain the original artwork', async () => {
+test('both book pages prioritize the original sequel cover and the first book retains its page reader', async () => {
   const [home, sequel, js] = await Promise.all(['index.html','big-barnyard-race.html','script.js'].map(read));
-  assert.match(home, /class="farm-scene">\s*<img src="assets\/art-sunny-farm.webp"/);
   assert.match(home, /class="book-art">\s*<img src="assets\/book-cover.jpg"/);
   for (const page of [home, sequel]) {
-    assert.match(page, /class="book-art">\s*<img src="assets\/big-barnyard-race-cover.webp"/);
-    assert.match(page, /styles.css\?v=20261231g/);
-    assert.match(page, /script.js\?v=20261231d/);
+    assert.match(page, /class="book-art">\s*<img src="assets\/big-barnyard-race-cover\.webp"[^>]*fetchpriority="high"/);
+    assert.match(page, /<link rel="preload" href="assets\/big-barnyard-race-cover\.webp" as="image" fetchpriority="high">/);
+    assert.match(page, /<link rel="preload" href="assets\/race\/meadow\.webp" as="image">/);
+    assert.match(page, /<img src="assets\/race\/rivals\.webp"[^>]*loading="lazy"/);
+    assert.match(page, /styles\.css\?v=20261228r\d+/);
+    assert.match(page, /script\.js\?v=20261228r\d+/);
   }
   assert.deepEqual([...home.matchAll(/class="story-image"><img src="assets\/original-(\w+).webp"/g)].map(m => m[1]),
     ['family', 'pond', 'courage', 'name']);

@@ -12,15 +12,22 @@ const kindle = 'https://www.amazon.com/dp/B0HXM2VKH4';
 const pages = ['index.html', 'big-barnyard-race.html'];
 const schemas = html => [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
   .map(([, textContent]) => ({ textContent }));
+const orderLink = html => html?.match(/<a\b(?=[^>]*\sdata-order(?=[\s=>]))[^>]*>[\s\S]*?<\/a>/)?.[0];
+const href = tag => tag?.match(/\shref="([^"]+)"/)?.[1];
 
 // Execute the shipped script against a small DOM and a controllable UTC clock.
 // Read product URLs and JSON-LD from each actual page. Never contact a retailer.
 function render(html, now) {
   const state = { now, timers: new Map(), links: [], tags: schemas(html) };
   const events = {};
-  const listen = (event, handler) => { events[event] = handler; };
+  const listen = (event, handler) => {
+    const prior = events[event];
+    events[event] = () => { prior?.(); handler(); };
+  };
   const module = html.match(/<section [^>]*id="big-barnyard-race"[\s\S]*?<\/section>/)?.[0];
-  const promo = html.includes('data-race-promo') ? {} : null;
+  const hero = orderLink(module);
+  const order = { href: href(hero) };
+  const orderLabel = { textContent: hero?.match(/<span\b[^>]*\sdata-order-label[^>]*>([^<]+)<\/span>/)?.[1] };
   const status = {
     dataset: { releaseUrl: module?.match(/data-release-url="([^"]+)"/)?.[1] },
     isConnected: true,
@@ -35,15 +42,17 @@ function render(html, now) {
     }
   };
   const label = {};
-  const ebook = { href: module?.match(/<a [^>]*href="([^"]+)"[^>]*data-race-kindle>/)?.[1] };
+  const ebook = { href: href(module?.match(/<a\b[^>]*\sdata-race-kindle[^>]*>/)?.[0]) };
   const elements = {
     '.format-status[data-release-url]': status,
     '[data-race-label]': label,
-    '[data-race-kindle]': ebook
+    '[data-race-kindle]': ebook,
+    '[data-order]': order,
+    '[data-order-label]': orderLabel
   };
   const race = module && { querySelector: selector => elements[selector] };
   const document = {
-    querySelector: selector => ({ '#big-barnyard-race': race, '[data-race-promo]': promo })[selector],
+    querySelector: selector => selector === '#big-barnyard-race' ? race : null,
     querySelectorAll: selector => selector === 'script[type="application/ld+json"]' ? state.tags : [],
     createElement: name => ({ name }),
     addEventListener: listen
@@ -54,7 +63,7 @@ function render(html, now) {
     setTimeout(fn, delay) { state.timers.set(fn, delay); return fn; },
     clearTimeout(fn) { state.timers.delete(fn); }
   });
-  return Object.assign(state, { events, status, label, ebook, promo, document });
+  return Object.assign(state, { events, status, label, ebook, order, orderLabel, document });
 }
 
 for (const path of pages) {
@@ -64,15 +73,17 @@ for (const path of pages) {
   const released = structuredClone(expected);
   released.at(-1).workExample.find(book => book.isbn === '9798983435025').url = paperback;
 
-  function verify(state, live) {
+  function verify(state, live, printReady = live) {
     assert.equal(state.ebook.href, kindle);
     assert.equal(state.ebook.textContent, live ? 'Kindle on Amazon' : 'Pre-order Kindle');
     assert.equal(state.label.textContent.trim(), live ? 'Published' : 'Coming');
-    if (home) assert.match(state.promo.textContent, live ? /^Shop Book Two/ : /Coming December 31, 2026/);
-    assert.equal(state.status.isConnected, !live);
+    assert.equal(state.order.href, printReady ? paperback : kindle);
+    assert.equal(state.orderLabel.textContent, printReady ? 'Paperback · $14.99'
+      : live ? 'Kindle on Amazon · $4.99' : 'Pre-order Kindle · $4.99');
+    assert.equal(state.status.isConnected, !printReady);
     assert.equal(state.timers.size, 1);
-    assert.deepEqual(state.tags.map(tag => JSON.parse(tag.textContent)), live ? released : expected);
-    assert.deepEqual(state.links, live ? [{
+    assert.deepEqual(state.tags.map(tag => JSON.parse(tag.textContent)), printReady ? released : expected);
+    assert.deepEqual(state.links, printReady ? [{
       name: 'a', className: 'format-link', href: paperback, target: '_blank',
       rel: 'noopener', textContent: 'Paperback on Amazon'
     }] : []);
@@ -84,7 +95,14 @@ for (const path of pages) {
     assert.match(html, /<meta property="og:description" content="[^"]*Big Barnyard Race/);
     assert.match(html, /<meta name="description" content="[^"]*Big Barnyard Race/);
     assert.match(html, /<meta name="twitter:card" content="summary_large_image">/);
-    assert.equal(html.match(/data-race-promo/g)?.length ?? 0, home ? 1 : 0);
+    assert.doesNotMatch(html, /data-race-promo/);
+    assert.equal(html.match(/\sdata-order(?=[\s=>])/g)?.length, 1);
+    assert.equal(html.match(/\sdata-order-label(?=[\s=>])/g)?.length, 1);
+    const order = orderLink(html);
+    assert.equal(href(order), kindle);
+    assert.match(order, /<a\b[^>]*\starget="_blank"/);
+    assert.match(order, /<a\b[^>]*\srel="[^"]*\bnoopener\b/);
+    assert.match(order, /<span\b[^>]*\sdata-order-label[^>]*>Kindle on Amazon<\/span>/);
     assert.equal(html.match(/data-race-kindle/g).length, 1);
     const page = home ? 'homepage-sequel' : 'sequel';
     assert.ok(bookSchemaMatches(html, page));
@@ -100,7 +118,7 @@ for (const path of pages) {
   });
 
   test(path + ' | open tab, suspended tab and history restoration', () => {
-    for (const event of ['timer', 'visibilitychange', 'pageshow']) {
+    for (const event of ['timer', 'focus', 'visibilitychange', 'pageshow']) {
       const state = render(html, cutoff - 1);
       verify(state, false);
       const [[wake, delay]] = state.timers;
@@ -108,6 +126,7 @@ for (const path of pages) {
       state.now = cutoff;
       if (event === 'timer') wake();
       else state.events[event]();
+      verify(state, true);
       state.events.pageshow();
       state.events.visibilitychange();
       verify(state, true);
@@ -129,16 +148,20 @@ for (const path of pages) {
   });
 
   test(path + ' | reject other ASINs, tracking redirects and malformed destinations', () => {
-    for (const url of [kindle, 'https://www.amazon.com/dp/B0BH33T6S3', paperback + '?ref=test', paperback + '/']) {
-      const state = render(html.replace(paperback, url), cutoff);
-      assert.equal(state.links.length, 0);
-      assert.deepEqual(state.tags.map(tag => JSON.parse(tag.textContent)), expected);
+    for (const url of ['', kindle, 'https://www.amazon.com/dp/B0BH33T6S3', paperback + '?ref=test', paperback + '/']) {
+      const state = render(html.replace(paperback, url), cutoff - 1);
+      verify(state, false);
+      state.now = cutoff;
+      state.events.pageshow();
+      verify(state, true, false);
       assert.match(state.status.textContent, /9798983435025/);
     }
   });
 
   test(path + ' | malformed unrelated schema cannot break the paperback transition', () => {
     const state = render('<script type="application/ld+json">{</script>' + html, cutoff);
+    assert.equal(state.order.href, paperback);
+    assert.equal(state.orderLabel.textContent, 'Paperback · $14.99');
     assert.equal(state.links[0].href, paperback);
     assert.deepEqual(JSON.parse(state.tags.at(-1).textContent), released.at(-1));
   });
@@ -150,8 +173,7 @@ for (const path of pages) {
     wake();
     verify(state, false);
     const broken = render(html.replace(paperback, 'https://example.com/'), cutoff);
-    assert.equal(broken.links.length, 0);
-    assert.deepEqual(broken.tags.map(tag => JSON.parse(tag.textContent)), expected);
+    verify(broken, true, false);
   });
 }
 
@@ -164,11 +186,15 @@ test('no release work on signed-copy or unrelated pages', () => {
   }
 });
 
-test('Book Two schema agrees across pages and the mobile announcement stays accessible', async () => {
+test('Book Two schema agrees across pages and both format jumps lead to a focusable panel', async () => {
   const [index, sequel, css] = await Promise.all([...pages, 'styles.css'].map(read));
   assert.deepEqual(JSON.parse(schemas(index).at(-1).textContent), JSON.parse(schemas(sequel)[0].textContent));
-  assert.match(css, /\.home-page \.announcement\s*\{[^}]*display:\s*flex/);
-  assert.match(css, /\.home-page \.announcement a\s*\{[^}]*min-height:\s*44px/);
-  assert.match(css, /\.format-link,\s*\.format-status\s*\{[^}]*min-height:\s*44px/);
-  assert.match(css, /@media \(max-width: 600px\)\s*\{\s*\.book-two \.sequel-jump \{ width: 100%/);
+  for (const html of [index, sequel]) {
+    const header = html.match(/<header\b[^>]*>[\s\S]*?<\/header>/)[0];
+    const race = html.match(/<section [^>]*id="big-barnyard-race"[\s\S]*?<\/section>/)[0];
+    assert.equal(href(header.match(/<a\b[^>]*class="[^"]*\bnav-buy\b[^"]*"[^>]*>/)?.[0]), '#book-two-formats');
+    assert.equal(href(race.match(/<a\b[^>]*class="[^"]*\bsequel-jump\b[^"]*"[^>]*>/)?.[0]), '#book-two-formats');
+    assert.match(race, /<div\b(?=[^>]*id="book-two-formats")(?=[^>]*tabindex="-1")[^>]*>/);
+  }
+  assert.match(css, /\.format-link,\s*\.format-status\s*\{[^}]*min-height:\s*48px/);
 });

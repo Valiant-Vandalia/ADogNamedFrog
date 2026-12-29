@@ -87,3 +87,22 @@ test('Cup coaching respects the actual strict time and precision thresholds for 
     assert.equal(coaching('cup',i,{...run,retries:1},2)[1],'damage');
   });
 });
+
+test('Barnyard chapters match the encoded film lengths and the race judge',()=>{
+  for(const [i,runner] of Object.keys(thresholds).entries()){
+    const id='cup-'+i,clip=clips[id],data=readFileSync(asset('academy31/'+id+'.mp4'));
+    // Check the ISO movie header in the actual published file, in seconds.
+    const header=data.indexOf('mvhd');
+    assert.ok(header>0 && header<data.indexOf('mdat'),id);
+    const version=data[header+4];
+    assert.ok(version===0 || version===1);
+    const offset=header+(version===1?24:16),scale=data.readUInt32BE(offset);
+    const ticks=version===1?Number(data.readBigUInt64BE(offset+4)):data.readUInt32BE(offset+4);
+    assert.ok(Math.abs(ticks/scale-clip.duration)<.02,id+' caption duration');
+    const result=/^Gold · ([\d.]+) s · (\d+) precise$/.exec(clip.result);
+    assert.ok(result,id);
+    assert.equal(raceRank(runner,+result[1],+result[2]),3,id);
+    assert.equal(clip.cues.map(c=>c.kind).sort().join(','),'finish,pad,power,precision,rail');
+    assert.ok(clip.cues.every(c=>c.time<+result[1]));
+  }
+});

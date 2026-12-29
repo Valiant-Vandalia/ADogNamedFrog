@@ -6,8 +6,8 @@ import { farmDashChecks } from '../scripts/book-contract.mjs';
 
 const read = file => readFile(new URL('../' + file, import.meta.url));
 const source = async file => (await read('farm-dash/' + file)).toString();
-const [game, html, sw, manifest, inventory] = await Promise.all([
-  source('game.js'), source('index.html'), source('sw.js'),
+const [game, v7, html, sw, manifest, inventory] = await Promise.all([
+  source('game.js'), source('v7.js'), source('index.html'), source('sw.js'),
   source('manifest.webmanifest').then(JSON.parse), read('site-files.json').then(JSON.parse)
 ]);
 
@@ -44,20 +44,45 @@ test('worker and HTML identity agree, runtime URLs match and private entries are
 // so the test can observe concurrency, priority, entry identity and failed retries.
 function assets() {
   const jobs = [];
-  class Image {}
-  const code = game.slice(game.indexOf('function artPathRC'), game.indexOf('let W,H,ground'));
+  class Image {complete=false;naturalWidth=0}
+  const code = game.slice(game.indexOf('function artPathRC'), game.indexOf('let W,H,ground')) +
+    v7.slice(v7.indexOf('const pieceNames11='),v7.indexOf('const dogPivots=')) +
+    v7.slice(v7.indexOf('function runnerReady23('),v7.indexOf('function paintFace23('));
   const api = runInNewContext(code + `
     decodeImage11 = (url,im) => new Promise((resolve,reject) => jobs.push({url,im,resolve,reject}));
-    ({loadImage11,imageEntry11,coursePlan11,active:()=>activeImages11})
+    ({loadImage11,imageEntry11,coursePlan11,runnerFiles11,loadRunner11,runnerReady23,active:()=>activeImages11})
   `, {jobs, Image, URL, document:{baseURI:'https://example.invalid/farm-dash/'}});
   return {...api, jobs};
 }
+test('Green Frog and Tortoise load just their active painting and one fitted overlay', async () => {
+  for (const [k, plate, id] of [[2,'spring.webp','pond-01'], [3,'tortoise.webp','tortoise-01']]) {
+    const {runnerFiles11,loadRunner11,runnerReady23,jobs} = assets();
+    const outfit = 'wardrobe16/' + id + '-0.webp';
+    assert.deepEqual([...runnerFiles11(k,null)], [plate]);
+    assert.deepEqual([...runnerFiles11(k,{id})], [plate,outfit]);
+    assert.ok(inventory.includes('farm-dash/' + outfit));
+    const request = loadRunner11(k,{id});
+    assert.equal(jobs.length,2);
+    assert.equal(runnerReady23(k),false);
+    jobs[0].reject(new Error('missing plate'));
+    jobs[1].resolve(jobs[1].im);
+    await assert.rejects(request,/missing plate/);
+    assert.equal(runnerReady23(k),false);
+    const retry = loadRunner11(k,{id});
+    assert.equal(jobs.length,3);
+    assert.ok(jobs[2].url.endsWith('/' + plate));
+    jobs[2].resolve(Object.assign(jobs[2].im,{complete:true,naturalWidth:400}));
+    await retry;
+    assert.equal(runnerReady23(k),true);
+  }
+});
 test('Practice requests the short course with optional rooster, longer routes include the other zones', () => {
   const {coursePlan11} = assets();
   const short = coursePlan11(true), long = coursePlan11(false);
   assert.deepEqual([...short.required].sort(), ['coin.webp','hay.webp','road.webp','track.webp']);
   assert.deepEqual([...short.optional], ['rooster.webp']);
   assert.ok(long.required.includes('moon.webp') && long.required.includes('pond.webp'));
+  assert.ok(long.optional.includes('tortoise.webp') && !long.required.includes('tortoise.webp'));
   for (const name of [...long.required, ...long.optional]) assert.ok(inventory.includes('farm-dash/' + name));
 });
 test('one decoded request per resolved URL, six simultaneous decodes, raised priority and selective retry', async () => {

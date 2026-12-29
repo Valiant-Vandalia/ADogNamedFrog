@@ -310,7 +310,7 @@ test('Farm Dash keeps the opening pages local and requests earned media through 
   const reader = await game('v7.js');
   assert.ok(reader.includes('https://frog-farm-storybook.lanhamal.chatgpt.site/v1'));
   assert.match(reader, /FrogReader\.page\(n\)/);
-  assert.match(reader, /FrogReader\.movie\(\)/);
+  assert.match(reader, /FrogReader\.movie\(showProgress\)/);
   assert.doesNotMatch(reader, /Farm Note|OAI-Sites-Authorization|FARM_SOURCE/);
   assert.match(index, /name="farm-release" content="farm-dash-storybook"/);
   assert.doesNotMatch(worker + await game('v7.js'), /story\/(?:movie\.mp4|captions\.vtt)/);

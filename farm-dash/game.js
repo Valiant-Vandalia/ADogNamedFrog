@@ -73,19 +73,21 @@ function assetNotice11(fatal=false){
  $('assetMessage11').textContent=fatal?'A required game illustration could not load. Check your connection and retry.':'Some illustrations could not load. You can keep playing or retry the download.';
  $('assetDismiss11').hidden=fatal
 }
-const runnerPlatesRC=['frog-run','blaze-run','spring','stride'];
+const runnerPlatesRC=['frog-run','blaze-run','spring','tortoise'];
 const courseArt11=['track','woods','pond','garden','orchard','finish','moon','meadow','mud','fence','hollow','crossing',
  'pad','pool','carrot','pile','maple','road','ribbon','rail','post','coin','hay','crate','log','baby','pig','duck',
  'hen','rooster','judge','basket','apple','puddle','tortoise','pond-frog-jump'];
 const artSource11=id=>id+(id.includes('-')&&id!=='pond-frog-jump'?'.png':'.webp');
-for(const id of [...courseArt11,...runnerPlatesRC,'glide','perch','frog-worried']){
+for(const id of new Set([...courseArt11,...runnerPlatesRC,'frog-worried'])){
  art[id]=imageEntry11(artSource11(id)).im
 }
 // Practice and relay use mission 10's only section (zone 0). The wide bale
 // is drawn with the hay texture, the finish ribbon is drawn procedurally.
 // Other modes have forks or changing routes, so load the full course set.
 function coursePlan11(short){
- const optional=['pig','duck','hen','rooster','judge','pond-frog-jump','maple','log','crate','ribbon'];
+ // Tortoise can be a spectator or the selected runner. The runner list
+ // makes his painting required only when it is needed to play.
+ const optional=['pig','duck','hen','rooster','judge','tortoise','pond-frog-jump','maple','log','crate','ribbon'];
  const list=short?['track','road','coin','hay','rooster']:courseArt11;
  return {required:list.filter(id=>!optional.includes(id)).map(artSource11),
   optional:list.filter(id=>optional.includes(id)).map(artSource11)}

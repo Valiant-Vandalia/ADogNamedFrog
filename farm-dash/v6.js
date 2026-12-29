@@ -394,6 +394,7 @@ window.markLine24=function(){
  if(mode==='trial'&&g.line24)section24().skill=true;
  if(mode==='run')g.aimed24=true
 };
+const pressBudget24=elapsed=>Math.max(6,Math.ceil(elapsed*1.15));
 // Track cadence in constant space, even on an endless run. Buffered landings
 // do not count the same finger press twice. A deliberate double tap is fine.
 window.notePress24=function(){
@@ -403,14 +404,14 @@ window.notePress24=function(){
  // break in rapid or evenly repeated taps, including a restart after spam.
  if(g.practice25){
   const rhythmic=g.metronome24&&n>=3&&delta<2.4&&Math.abs(delta-g.spacing24)<.055;
-  const rapid=n>Math.max(6,Math.ceil(now*1.15))&&delta<1.25;
+  const rapid=n>pressBudget24(now)&&delta<1.25;
   g.calmPress25=!rhythmic&&!rapid
  }
  if(n===1)g.metronome24=now<2.25;
  if(n===2)g.spacing24=delta;
  if(n>=2&&(delta>=2.4||Math.abs(delta-g.spacing24)>=.055))g.metronome24=false;
  g.lastPress24=now;
- g.frequent24=!!(n>=4&&g.metronome24||n>Math.max(6,Math.ceil(now*1.15)))
+ g.frequent24=!!(n>=4&&g.metronome24||n>pressBudget24(now))
 };
 function qualify24(){
  const legs=Object.values(g.line24);
@@ -418,13 +419,20 @@ function qualify24(){
  // whole section, including its lead-in and automatic lily-pad sequence.
  const timed=legs.filter(x=>x.skill);
  const practice=runKind6==='practice';
- // Practice already checks participation at each takeoff. The challenge
- // budget belongs to ranked routes, never to a learner at the ribbon.
- if(!practice)g.frequent24=!!(g.frequent24||g.inputs20>Math.max(5,Math.ceil(g.courseTime26*.82))||
-  g.inputs20>Math.ceil(jumpGoal20(mission)*1.7));
+ const complete=challengeObjective24(mission,g);
+ if(!practice){
+  // A sprint can leave a stale rate flag at the last jump. Check the
+  // full course only if every press counted and the objective was met.
+  // Keep rhythmic tapping, excess presses and partial-run checks intact.
+  const goal=jumpGoal20(mission);
+  const deliberate=complete&&!g.metronome24&&g.pressCount24===g.inputs20&&
+   g.inputs20<=Math.max(goal,pressBudget24(g.courseTime26));
+  const excessive=g.inputs20>Math.ceil(goal*1.7);
+  const rushed=!complete&&g.inputs20>Math.max(5,Math.ceil(g.courseTime26*.82));
+  g.frequent24=!!(g.frequent24&&!deliberate||excessive||rushed)
+ }
  const ok=practice?g.done&&g.practiceClear23:!g.frequent24&&timed.length>0&&g.inputs20>0;
  if(!ok)return false;
- const complete=challengeObjective24(mission,g);
  const qualified=practice||complete||runKind6==='relay'||timed.length===legs.length;
  g.credited24=qualified?g.coins:timed.reduce((sum,x)=>sum+x.coins,0);
  // All the run's qualifying events count once, regardless of which bale came first.
@@ -624,14 +632,36 @@ $('hubSaves').onclick=()=>{click();profiles6()};
 $('hubSound').onclick=()=>{mute();hubRender6()};
 world6.onpointerdown=e=>{if(state!=='home'||e.target.closest('button'))return;unlock();world6.focus({preventScroll:true});const r=world6.getBoundingClientRect();let x=clamp((e.clientX-r.left)*100/r.width,6,94),y=clamp((e.clientY-r.top)*100/r.height,17,95);if(!pathTo6(x,y))return;targetSign=-1;hubDirection.clear();let end=walkQueue6.at(-1)||aim;$('hubTarget').hidden=false;$('hubTarget').style.left=end.x+'%';$('hubTarget').style.top=end.y+'%'};
 const keyDir6={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyW:'up',KeyS:'down',KeyA:'left',KeyD:'right'};
+function manualWalk6(){
+ aim=null;walkQueue6=[];targetSign=-1;$('hubTarget').hidden=true
+}
 window.hub6Key=e=>{
  if(state!=='home')return false;
- if(keyDir6[e.code]){e.preventDefault();if(document.activeElement!==world6)world6.focus({preventScroll:true});aim=null;walkQueue6=[];targetSign=-1;hubDirection.add(keyDir6[e.code]);$('hubTarget').hidden=true;return true}
+ if(keyDir6[e.code]){e.preventDefault();if(document.activeElement!==world6)world6.focus({preventScroll:true});manualWalk6();hubDirection.add(keyDir6[e.code]);return true}
  if((e.code==='Enter'||e.code==='Space')&&(!document.activeElement||document.activeElement===document.body||document.activeElement===world6)){e.preventDefault();if(near6>=0)enter6(near6);return true}return false
 };
 addEventListener('keyup',e=>{if(keyDir6[e.code])hubDirection.delete(keyDir6[e.code])});
-addEventListener('blur',()=>hubDirection.clear());
-$('hubControls').querySelectorAll('button').forEach(b=>{b.onpointerdown=e=>{e.preventDefault();unlock();b.setPointerCapture(e.pointerId);aim=null;walkQueue6=[];targetSign=-1;hubDirection.add(b.dataset.dir);$('hubTarget').hidden=true};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>hubDirection.delete(b.dataset.dir);b.onclick=e=>e.preventDefault()});
+addEventListener('blur',()=>{hubDirection.clear();if(aim?.nudge)aim=null});
+$('hubControls').querySelectorAll('button').forEach(b=>{
+ const dir=b.dataset.dir;
+ b.onpointerdown=e=>{
+  if(state!=='home'||hub.hidden||e.button>0)return;
+  e.preventDefault();unlock();b.setPointerCapture(e.pointerId);manualWalk6();hubDirection.add(dir)
+ };
+ b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>hubDirection.delete(dir);
+ // A keyboard or assistive click takes one short step, leaving focus on the
+ // button. Pointer movement already ran during the hold.
+ b.onclick=e=>{
+  if(e.detail!==0||state!=='home'||hub.hidden||hubDirection.size)return;
+  unlock();manualWalk6();
+  const dx=Number(dir==='right')-Number(dir==='left'),dy=Number(dir==='down')-Number(dir==='up');
+  for(let d=3;d>=1;d--){
+   const end={x:clamp(hx+d*dx,6,95),y:clamp(hy+d*dy,17,96),nudge:true};
+   if(lineWalk6({x:hx,y:hy},end)){aim=end;break}
+  }
+  wakeHub6()
+ }
+});
 function wakeHub6(){
  if(!hubRAF&&state==='home'&&!hub.hidden&&!document.hidden){hubLast=0;hubRAF=requestAnimationFrame(hubLoop)}
 }
@@ -749,12 +779,12 @@ draw=function(){
    const near=g.items.some(o=>!o.dead&&['log','hay','pool','apple','crate'].includes(o.kind)&&Math.abs(px+sx(o)-x)<116);
    const distance=Math.hypot(x-px,y-g.y);
    ctx.globalAlpha=Math.min(near?.085:.37,.045+.325*clamp((distance-24)/125,0,1));
-   const ghostArt={'Frog':['frog-run',127,137],'Blaze':['blaze-run',138,128],'Green Frog':y>10?['spring',136,130]:['perch',126,102],'Tortoise':['tortoise',160,106]}[g.runner];
    const who=cast.indexOf(g.runner);
-   const painted=who>=2?window.run7.friends.ghost(ctx,who,x,ground-y,m,y,a,k,f):
-    who===1&&window.run7.blaze.ghost(ctx,x,ground-y,m,y,(c[2]-b[2])/(c[0]-b[0]||.25));
-   if(!painted)
-    picture(ghostArt[0],x,ground-y,ghostArt[1],ghostArt[2])
+   if(who>=2)window.run7.friends.ghost(ctx,who,x,ground-y,m,y,a,k,f);
+   else if(who===1){
+    if(!window.run7.blaze.ghost(ctx,x,ground-y,m,y,(c[2]-b[2])/(c[0]-b[0]||.25)))
+     picture('blaze-run',x,ground-y,138,128)
+   }else picture('frog-run',x,ground-y,127,137)
   }
  }
  ctx.restore()
@@ -844,7 +874,10 @@ end=function(){
  if(!g.played23&&thisKind!=='relay'){
   const practice=thisKind==='practice',step=mode==='step',daily=thisKind==='daily';
   const retry=practice?practice6:daily?()=>{runKind6='daily';mission=dayId6();mode='trial';start()}:start;
-  const hint=g.frequent24?'Wait for the jump cue. Try one tap per obstacle to keep your coins.':mode==='trial'&&!practice?([3,12].includes(mission)?'Jump over a hay bale. Then stay low to bounce on the pads.':mission===14?'Jump onto a low rail to earn your coins.':'Time a jump over a hazard or catch a high pickup to keep your coins.'):practice?(g.miss23==='early'?'Wait for Jump before tapping. ':g.inputs20?'Tap a little earlier, as soon as you see Jump. ':'Tap or press Space when you see Jump. ')+'Clear any one of the three bales, then reach the ribbon.':step?'Jump or use Shell Guard in two different 100 m stretches. You have four chances.':'Tap the trail or press Space to jump and keep your paw coins.';
+  const cadenceHint=mode==='trial'&&g.challenge24?.high
+   ?'Wait for the jump cue. Tap again in the air for a high pickup, then let your runner land.'
+   :'Wait for the jump cue. Try one tap per obstacle to keep your coins.';
+  const hint=g.frequent24?cadenceHint:mode==='trial'&&!practice?([3,12].includes(mission)?'Jump over a hay bale. Then stay low to bounce on the pads.':mission===14?'Jump onto a low rail to earn your coins.':'Time a jump over a hazard or catch a high pickup to keep your coins.'):practice?(g.miss23==='early'?'Wait for Jump before tapping. ':g.inputs20?'Tap a little earlier, as soon as you see Jump. ':'Tap or press Space when you see Jump. ')+'Clear any one of the three bales, then reach the ribbon.':step?'Jump or use Shell Guard in two different 100 m stretches. You have four chances.':'Tap the trail or press Space to jump and keep your paw coins.';
   modal(g.frequent24?'One step. Then another.':practice?'Up and over the hay':step?'Try two stretches':'Ready to jump?', '<img class="portrait" alt="" src="'+(practice?'hay.webp':avatar(g.runner))+'"><p>'+hint+'</p><p class="note">No coins banked this time.</p>',[homeB,button(practice?'practiceGo':daily?'dailyAgain':'replay','Try again',retry)]);
   return
  }

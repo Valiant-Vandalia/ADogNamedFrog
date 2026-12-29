@@ -22,7 +22,7 @@ const href=k=>new URL(k,scope).href,urls=new Set(known.map(href));
 const changedArtRC=new Set(known.filter(k=>/^\.\/(?:stride\.webp|frog-run\.png|parts\/(?:frog|blaze)(?:-clean|\d)?\.webp|wardrobe16\/(?:sheet-[03]|frog-07-0|(?:frog|tortoise)-\d{2}-thumb)\.webp)$/.test(k)).map(href));
 const shell=href('index.html'),denied=href('__access_lost_24');
 const book=Array.from({length:5},(_,i)=>['story/'+String(i).padStart(2,'0')+'.webp','story/'+i+'.mp3']).flat();
-const bookUrls=new Set(book.map(href)),wardrobe=known.filter(k=>/^\.\/wardrobe16\/.+-\d\.webp$/.test(k)&&!k.includes('sheet-'));
+const bookUrls=new Set(book.map(href)),wardrobe=known.filter(k=>/^\.\/wardrobe16\/.+-0\.webp$/.test(k)&&!k.includes('sheet-'));
 const reusable=new Set([...bookUrls,...[...urls].filter(url=>url.startsWith(href('wardrobe16/'))&&!changedArtRC.has(url))]);
 function restricted(res){
  return /(?:no-store|no-cache|must-revalidate)/i.test(res?.headers.get('cache-control')||'')

@@ -214,10 +214,10 @@ window.FrogReader=(()=>{
   for(let i=0;i<len;i++)buf[i]=bin.charCodeAt(i);
   return new Blob([buf],{type:mime})
  }
- async function read(s,asset,page){
+ async function read(s,asset,page,onProgress){
   // Repeat transient transport failures only. A denied page stays denied.
   for(let attempt=0;;attempt++){
-   try{return await transfer(s,asset,page)}
+   try{return await transfer(s,asset,page,onProgress)}
    catch(e){
     if(!e.retryable&&e.name!=='TypeError'||attempt>=2||active!==s||s.owner!==data())throw e;
     await new Promise(resolve=>setTimeout(resolve,350*(attempt+1)));
@@ -225,9 +225,13 @@ window.FrogReader=(()=>{
    }
   }
  }
- async function transfer(s,asset,page){
+ async function transfer(s,asset,page,onProgress){
   const movie=asset==='movie',controller=new AbortController(),abort=()=>controller.abort();
-  const timer=setTimeout(abort,movie?55000:18000);
+  // For a movie, limit silence between chunks instead of the total download.
+  // Older browsers without streamed responses get a bounded whole-file wait.
+  let timer;
+  function watch(ms){clearTimeout(timer);timer=setTimeout(abort,ms)}
+  watch(movie?55000:18000);
   s.controller?.signal.addEventListener('abort',abort,{once:true});
   try{
    const response=await fetch(endpoint,{method:'POST',mode:'cors',credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer',signal:controller.signal,
@@ -237,6 +241,26 @@ window.FrogReader=(()=>{
    if([500,502,503,504].includes(response.status))throw Object.assign(Error('Connection interrupted'),{retryable:true});
    if(!response.ok||response.status!==200||!response.headers.get('Content-Type')?.toLowerCase().startsWith(mime))throw Error('Story unavailable');
    if(asset==='page')return await response.json();
+   if(movie&&response.body?.getReader){
+    const reader=response.body.getReader(),buffer=new Uint8Array(sizes.movie);
+    let loaded=0;watch(55000);
+    try{
+     for(;;){
+      const {done,value}=await reader.read();
+      if(controller.signal.aborted||active!==s||s.owner!==data()||pages()<34)throw Error('Movie interrupted');
+      if(done)break;
+      if(!value.byteLength)continue;
+      if(loaded+value.byteLength>buffer.length)throw Error('Unexpected movie size');
+      buffer.set(value,loaded);loaded+=value.byteLength;
+      watch(55000);
+      onProgress?.(Math.floor(100*loaded/buffer.length))
+     }
+    }catch(error){abort();throw error}
+    finally{reader.releaseLock()}
+    if(loaded!==buffer.length)throw Error('Incomplete movie');
+    return new Blob([buffer],{type:mime})
+   }
+   if(movie)watch(300000);
    const blob=await response.blob();
    if(blob.size!==sizes[asset])throw Error('Incomplete movie');
    return blob
@@ -281,9 +305,9 @@ window.FrogReader=(()=>{
     return {image:object(s,im),audio:object(s,audio),text:result.text}
    })
   },
-  movie(){
+  movie(onProgress){
    return use('movie',34,async s=>{
-    const [video,captions]=await Promise.all([read(s,'movie'),read(s,'captions')]);
+    const [video,captions]=await Promise.all([read(s,'movie',undefined,onProgress),read(s,'captions')]);
     return {video:object(s,video),captions:object(s,captions)}
    })
   }
@@ -1355,18 +1379,22 @@ function movie(){
  const owner=data();
  function open(){
   const ticket=++readerTurn7,interruption=bookInterruption11;
-  shelf.innerHTML='<header><button id="leave7">‹ Back</button>Storytime with Joshua A. Lanham</header><div role="status" id="filmStatus7" style="text-align:center;margin:auto">Opening your movie…</div><video hidden id="movie7" controls playsinline preload="metadata"><track kind="captions" label="English" srclang="en"></video>';
-  const video=$('movie7'),status=$('filmStatus7');
+  shelf.innerHTML='<header><button id="leave7">‹ Back</button>Storytime with Joshua A. Lanham</header><div id="filmStatus7" style="text-align:center;margin:auto"><div role="status">Opening your movie…</div><div id="filmProgress7" role="progressbar" aria-label="Movie download" hidden></div></div><video hidden id="movie7" controls playsinline preload="metadata"><track kind="captions" label="English" srclang="en"></video>';
+  const video=$('movie7'),status=$('filmStatus7'),progress=$('filmProgress7');
   const valid=()=>reading&&ticket===readerTurn7&&owner===data()&&pages()===34&&$('movie7')===video;
+  function showProgress(percent){
+   if(!valid()||progress.getAttribute('aria-valuenow')===String(percent))return;
+   progress.hidden=false;progress.setAttribute('aria-valuenow',percent);progress.textContent=percent+'%'
+  }
   $('leave7').onclick=closeBook;$('leave7').focus();
   const failed=(error={})=>{
    if(!valid())return;
    ++readerTurn7;video.pause();window.FrogReader.release();
-   video.hidden=true;status.hidden=false;status.innerHTML='<p>'+
+   video.hidden=true;status.hidden=false;status.innerHTML='<p role="alert">'+
     (error.denied?'The movie is unavailable for this farm here.':'Check your connection to watch the movie.')+'</p><button id="retryMovie7">Try again</button>';
    $('retryMovie7').onclick=open
   };
-  Promise.resolve().then(()=>window.FrogReader.movie()).then(film=>{
+  Promise.resolve().then(()=>window.FrogReader.movie(showProgress)).then(film=>{
    if(!valid())return;
    if(!film?.video||!film.captions)return failed();
    const captions=data().readCaptions14??data().captions13??true;
@@ -1443,20 +1471,20 @@ function library(){
 // Articulated cutouts from the book. Coordinates are local pivots on each original plate.
 const pieceNames11=['frog','blaze'].map((name,i)=>Array.from({length:i?5:8},(_,k)=>'parts/'+name+(k||'-clean')+'.webp'));
 const pieces=pieceNames11.map(set=>set.map(src=>imageEntry11(src).im));
+// The current rigs move each look with its body. The extra Green Frog
+// wardrobe plates belonged to the retired three-image animation.
+const outfitPath11=item=>'wardrobe16/'+item.id+'-0.webp';
 function runnerFiles11(k,item){
- const main=k===2?['spring','glide','perch']:k===3?['stride','tortoise']:[runnerPlatesRC[k]];
- const look=item?Array.from({length:k===2?3:1},(_,n)=>'wardrobe16/'+item.id+'-'+n+'.webp'):[];
- return [...main.map(artSource11),...(pieceNames11[k]||[]),...look]
+ return [artSource11(runnerPlatesRC[k]),...(pieceNames11[k]||[]),...(item?[outfitPath11(item)]:[])]
 }
 function loadRunner11(k,item){
  return Promise.all(runnerFiles11(k,item).map(src=>loadImage11(src,3)))
 }
 const dogPivots=[[56,104],[141,71],[245,103]];
 // The same fitted overlay is used in the store, runner selection and on the trail.
-function outfit(c,k,w,h,item,phase=0,t=0){
+function outfit(c,k,w,h,item,t=0){
  if(!item||item.character!==k)return;
- const pose=k===2?Math.max(0,Math.min(2,phase|0)):0;
- const im=image('wardrobe16/'+item.id+'-'+pose+'.webp');
+ const im=image(outfitPath11(item));
  if(!im.complete||!im.naturalWidth)return;
  const shellY=k===3?[0,-3,-6,-3,0,-2,-4,-2][t&7]*h/240:0;
  c.drawImage(im,-w/2,-h+shellY,w,h)
@@ -1659,7 +1687,7 @@ function dog27(c,w,h,t,air,item,airPitch){
  c.lineTo(167,230);c.quadraticCurveTo(146,239,116,225);
  c.lineTo(79,216);c.lineTo(50,177);c.quadraticCurveTo(14,135,47,101);
  c.lineTo(70,0);c.closePath();c.clip();c.drawImage(pieces[0][0],0,0,298,323);c.restore();c.restore();
- trunk();outfit(c,0,137*.969,137,item,air?1:2,t);c.restore();c.restore()
+ trunk();outfit(c,0,137*.969,137,item);c.restore();c.restore()
 }
 // Blaze runs in short pairs of contacts. A single weight transfer goes
 // from the forefeet to both hind feet. There is no second upstroke.
@@ -1959,7 +1987,7 @@ function pondPaint(c,a,item){
  belly.addColorStop(0,'#e1b16b');belly.addColorStop(.24,'#f0c67d');belly.addColorStop(1,'#fff2a9');
  c.fillStyle=belly;c.beginPath();c.moveTo(133,130);c.bezierCurveTo(166,96,200,116,233,118);
  c.lineTo(223,175);c.quadraticCurveTo(194,207,170,207);c.lineTo(137,199);c.closePath();c.fill();c.restore();
- c.translate(200,386);outfit(c,2,400,386,item,0);c.restore();
+ c.translate(200,386);outfit(c,2,400,386,item);c.restore();
  pondLimb(c,legs[2]);pondLimb(c,legs[3])
 }
 
@@ -2126,8 +2154,9 @@ function friendCoast(s,k,dt){
 function friendPose(k,p,air,rise,boost){
  return k===2?pondPose(p,air,rise):tortoisePose(p,air,rise,boost)
 }
+function friendStill(k){return friendPose(k,k===2?.14:.125,0,.5,0)}
 function friendFrame(s,k){
- if(reduced)return friendPose(k,k===2?.14:.125,0,.5,0);
+ if(reduced)return friendStill(k);
  const height=window.run7.air(s),descending=s.y>0&&s.jumps&&s.v<=0;
  const phase=descending?0:friendPhase(s);
  const boost=s.boost?gaitEase(Math.min(s.duration-s.boost,s.boost)/.14):0;
@@ -2168,8 +2197,8 @@ function pondTongue(c,a,x,y,reach){
 }
 // A replay only stores time, distance and height. Use its own last
 // touchdown and neighboring samples to recover phase and vertical speed.
-function friendGhost(c,k,x,y,m,h,trace,index,f){
- if(reduced||!runnerReady23(k))return false;
+function friendReplayPose(k,m,h,trace,index,f){
+ if(reduced)return friendStill(k);
  const b=trace[index],d=trace[index+1],n=trace.length-1;
  const speed=i=>{
   const a=trace[Math.max(0,i-1)],z=trace[Math.min(n,i+1)];
@@ -2187,7 +2216,11 @@ function friendGhost(c,k,x,y,m,h,trace,index,f){
  while(j>0&&trace[j-1][2]===trace[j][2])j--;
  const ground=Math.min(h,trace[j][2]);
  const p=h>ground&&v<0?0:(m-trace[j][1])*32/(k===2?228:194);
- const a=friendPose(k,p,gaitEase((h-ground)/61),gaitEase((v+550)/1100),0);
+ return friendPose(k,p,gaitEase((h-ground)/61),gaitEase((v+550)/1100),0)
+}
+function friendGhost(c,k,x,y,m,h,trace,index,f){
+ if(!runnerReady23(k))return false;
+ const a=friendReplayPose(k,m,h,trace,index,f);
  c.save();c.translate(x,y);friendPaint(c,k,a,null);c.restore();return true
 }
 // A stopped map avatar completes the current leap before coming to rest.
@@ -2229,7 +2262,7 @@ function stride(c,k,w,h,t,air,item,airPitch=(g?.v||0)/740,bound){
   const pose=bound||blazePose(t/TAU27%1,0,air,airPitch);
   c.save();c.scale(w/138.624,h/128);blazePaint(c,pose,item);c.restore();return
  }
- outfit(c,k,w,h,item,air?1:2,t)
+ outfit(c,k,w,h,item)
 }
 // Apply hit opacity and power glow to the completed animal, once. Otherwise
 // the same pixel is dimmed or lit multiple times at overlapping joints.
@@ -2268,6 +2301,25 @@ window.run7.blaze={advance:blazeAdvance,plant:blazePlant,ready:blazeReady,frame:
 window.run7.friends={phase:friendPhase,plant:friendPlant,coast:friendCoast,foot:friendStep,flight:friendFlight,walk:friendWalk,
  frame:friendFrame,paint:friendPaint,shadow:friendShadow,tongue:pondTongue,ghost:friendGhost,hub:friendHub};
 window.run7.shade=toeShade;
+// The three power lessons follow a level track. Reuse the classic racing
+// poses without touching a live runner's clock, wardrobe or saved ghost.
+window.run7.lesson=async k=>{
+ await loadRunner11(k,null);
+ const scale=k===1?.56:k===2?.55:.53;
+ const stride=k===1?blazeStride:k===2?228:194;
+ return (c,distance,powered,still,target)=>{
+  c.save();c.scale(scale,scale);
+  const phase=distance/(stride*scale)%1;
+  if(k===1){
+   blazePaint(c,blazePose(still?.75:phase,powered?1:0),null)
+  }else{
+   const a=still?friendStill(k):friendPose(k,phase,0,.5,powered?1:0);
+   if(k===2&&target)pondTongue(c,a,target.x/scale,target.y/scale,target.reach);
+   friendPaint(c,k,a,null)
+  }
+  c.restore()
+ }
+};
 // A short-lived pair of flecks peels from the toe during rear propulsion.
 // Distance drives their age, so a dash never outruns the trail. No RNG.
 window.run7.dust=(c,s,x,y)=>{
@@ -2318,7 +2370,7 @@ window.run7.air=s=>{
  }
  return height
 };
-window.wear7=(w,h,n)=>{const k=Math.max(0,cast.indexOf(g?.runner||profile.runner));const frame=k===3&&!reduced?(g.y?1:Math.floor(g.runCycle*8)%8):0;outfit(ctx,k,w,h,wear15(k),n,frame)};
+window.wear7=(w,h)=>{const k=Math.max(0,cast.indexOf(g?.runner||profile.runner));const frame=k===3&&!reduced?(g.y?1:Math.floor(g.runCycle*8)%8):0;outfit(ctx,k,w,h,wear15(k),frame)};
 const leafFiles11=['parts/leaf1.webp','maple.webp','parts/leaf2.webp'];
 const leaves=leafFiles11.map(src=>imageEntry11(src).im);
 window.leaf7=(i,t)=>{let im=leaves[i%3],s=13+(i%5)*3;if(im.naturalWidth){ctx.translate(Math.sin(t*1.6+i)*22,0);ctx.scale(.37+.63*Math.abs(Math.cos(i+t*2)),1);ctx.drawImage(im,-s*.5,-s*.43,s,s*.86)}};
@@ -2410,9 +2462,8 @@ function model(c,k,item,t,action,stage=false){
  const motion=action===1||power,cycle=phase*(power&&k===1?1.35:1);
  const hop=jump?.58+.42*beat:win?.3+.7*beat:0;
  const stepPhase=phase/(2*Math.PI)%1;
- const pose=0;
  if(item){
-  const overlay=image('wardrobe16/'+item.id+'-'+pose+'.webp');
+  const overlay=image(outfitPath11(item));
   if(!overlay.complete||!overlay.naturalWidth){
    const sheet=image('wardrobe16/sheet-'+k+'.webp'),n=item.index;
    if(sheet.complete&&sheet.naturalWidth)c.drawImage(sheet,n%6*240,Math.floor(n/6)*200,240,200,20,8,280,233);
@@ -2494,7 +2545,7 @@ function sheetStyle15(item){
 }
 async function cacheWardrobe15(k,button){
  if(!mediaWorkerRC()){button.disabled=true;button.textContent='Online play only';return}
- const files=wardrobe15.forCharacter(k).flatMap(o=>Array.from({length:k===2?3:1},(_,p)=>'wardrobe16/'+o.id+'-'+p+'.webp'));
+ const files=wardrobe15.forCharacter(k).map(outfitPath11);
  await download24(button,'Wardrobe',files,()=>caches.open(document.querySelector('meta[name=farm-cache]').content))
 }
 function shop(itemId=null,filter=null,note='',classic=false){
@@ -2623,7 +2674,7 @@ function shop(itemId=null,filter=null,note='',classic=false){
    d.wear[k]=previous===item.id?null:item.id
   }))return;
   if(d.wear[k]){
-   for(let pose=0;pose<(k===2?3:1);pose++)image('wardrobe16/'+item.id+'-'+pose+'.webp');
+   image(outfitPath11(item));
    if(bought){effect(720,930,.09,.045);effect(1120,1560,.15,.028,'sine',.08);pulse(12)}
    else paper()
   }
@@ -2701,9 +2752,9 @@ function shop(itemId=null,filter=null,note='',classic=false){
   view20.observe(cv)
  }
  refreshPreview();
- // The queue may hold a surface before its src is set. Wait for the
- // actual load promise instead of decoding an as-yet empty Image.
- Promise.all([loadRunner11(k,classic?null:item),loadImage11('wardrobe16/sheet-'+k+'.webp',2)])
+ // The catalog sheet loads independently. A failed thumbnail must not
+ // consume the redraw before the runner and its outfit are ready.
+ loadRunner11(k,classic?null:item)
  .catch(()=>{if(cv.isConnected&&$('fit15')===cv)assetNotice11()}).then(()=>{
   if(!cv.isConnected||$('modal').hidden||$('fit15')!==cv)return;
   assetsReady=true;refreshPreview()
@@ -3092,8 +3143,10 @@ const farmWorld=window.createFarmWorld(root,{
 
 function map(on){if(on)farmWorld.stop();overhead=on;root.hidden=on;hub.hidden=!on;hubRender6();if(on)wakeHub6();$('hubProgress').textContent=pages()+' / 34 pages · '+wallet()+' coins · '+count(v.secrets)+' / 6 trails';if(on)world6.focus({preventScroll:true});else render()}
 // The profile and fitting room only wait for the selected runner's own art.
-function runnerArt23(k){return [[art['frog-run']],[art['blaze-run']],[art.spring,art.perch,art.glide],[art.stride,art.tortoise]][k]}
-function runnerReady23(k){return runnerArt23(k).every(im=>im.complete&&im.naturalWidth>2)}
+function runnerReady23(k){
+ const im=art[runnerPlatesRC[k]];
+ return im.complete&&im.naturalWidth>2
+}
 function paintFace23(){
  const k=idx(),face=$('face7'),look=wear15(k);
  if(!face)return;
@@ -3366,6 +3419,7 @@ if(window.cover21){
   const plan=coursePlan11(short);
   if(!short)plan.optional.push('world/mesh-hd/house-boards.webp',...leafFiles11);
   const required=[...new Set([...runnerFiles11(player,look),...plan.required])];
+  plan.optional=plan.optional.filter(src=>!required.includes(src));
   const current=()=>!document.hidden&&state===source&&scene===sourceScene&&slot6===slot&&
    data()===farm&&selected===idx()&&look===wear15(player)&&kind===runKind6&&mode===raceMode&&course===mission;
   function enter(){

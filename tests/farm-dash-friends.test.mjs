@@ -12,13 +12,15 @@ function section(begin,end){
 function rig(reduced=false){
  const calls={draws:0,steps:[]};
  const env={window:{run7:{}},reduced,clamp:(v,a,b)=>Math.min(b,Math.max(a,v)),
+  art:{spring:'spring',tortoise:'tortoise'},runnerReady23:()=>true,
+  outfit:(c,k,w,h,item)=>assert.equal(item,null),
   rand:()=>{calls.draws++;return 1},prepareNoise06:()=>false,
   voice:(e,k,sample)=>{assert.equal(e,'foot');assert.equal(sample.pitch,1);calls.steps.push(k)}};
  const api=vm.runInNewContext(
   section("// Frog's running rig.",'function toeShade')+
   section('// Green Frog. A 228-unit leap','function stride(c,k,w,h,t,air,item')+
   section('window.run7.plant=','window.wear7=')+
-  '({pose:friendPose,walk:friendWalk,flight:friendFlight,frame:friendFrame,phase:friendPhase,plant:friendPlant,foot:friendStep,coast:friendCoast,tongue:pondTongue})',env);
+  '({pose:friendPose,walk:friendWalk,flight:friendFlight,frame:friendFrame,phase:friendPhase,plant:friendPlant,foot:friendStep,coast:friendCoast,tongue:pondTongue,ghost:friendGhost,paint:friendPaint})',env);
  return {...api,calls}
 }
 const state=()=>({time:0,runCycle:0,v:0,y:0,jumps:0,pace26:1.35,velocity:480,scroll:0,items:[]});
@@ -133,6 +135,26 @@ test('Reduced motion holds a fixed pose, and finish coasting cannot strand a run
    const t={...state(),runCycle:i/64};
    for(let n=32;n>0;n--){t.fall=n/100;t.runCycle+=.003;live.coast(t,k,.01)}
    assert.ok(live.frame(t,k).legs.some(l=>l.support))
+  }
+ }
+});
+
+test('Reduced-motion ghosts keep the same forward-facing pose as the runner through a jump',()=>{
+ const {ghost,frame,paint}=rig(true);
+ const trace=[[0,0,0],[.25,4,115],[.5,8,0]];
+ function record(draw){
+  const commands=[];
+  const c=new Proxy({globalAlpha:1,shadowBlur:0,createLinearGradient:()=>({addColorStop(){}})},
+   {get:(obj,key)=>obj[key]??((...args)=>commands.push([key,...args]))});
+  draw(c);
+  return commands
+ }
+ for(const k of [2,3]){
+  const standing=record(c=>paint(c,k,frame(state(),k),null));
+  if(k===3)assert.ok(standing.some(([key,x])=>key==='transform'&&x<0),'flip the left-facing painting');
+  for(const h of [0,9,11,115]){
+   const commands=record(c=>assert.equal(ghost(c,k,15,500-h,4*h/115,h,trace,0,h/115),true));
+   assert.deepEqual(commands,[['save'],['translate',15,500-h],...standing,['restore']])
   }
  }
 });

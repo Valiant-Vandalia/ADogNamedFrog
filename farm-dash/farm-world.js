@@ -587,6 +587,7 @@ window.createFarmWorld=function(root,api){
    const framing=framing20(w,h),f=framing.f,eye=[.91,.79,.57,.52][api.runner()],horizon=framing.horizon+(api.reduced()?0:([Math.sin(step),Math.sin(step*1.33),Math.abs(Math.sin(step*.83))*2-1,Math.sin(step*.7)][api.runner()])*motion*Math.min([3,4,6,1.5][api.runner()],h*.008)),cos=Math.cos(camera.yaw),sin=Math.sin(camera.yaw),vw=w/2;
    let sky=ctx.createLinearGradient(0,0,0,h*.65);sky.addColorStop(0,'#8ccde6');sky.addColorStop(1,'#d4e6de');ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
    const skyIm=images['world/sky.webp'];if(ok(skyIm)){let tw=w*1.6,shift=camera.yaw/TAU*tw*4;for(let i=-1;i<6;i++){if(i*tw-shift+tw<0||i*tw-shift>w)continue;ctx.save();ctx.translate(i*tw-shift,0);if((i+4)%2){ctx.translate(tw,0);ctx.scale(-1,1)}ctx.drawImage(skyIm,0,0,tw,horizon+5);ctx.restore()}}
+   window.weather30?.sky(ctx,w,h,f,horizon,camera,t,api.reduced(),tier20);
    // Same sky bearing as the painted horizon. Keep the flock behind the
    // distant hills and the complete scene, with no extra frame requests.
    if(!api.reduced()&&tier20>=2&&window.flockRC){
@@ -619,6 +620,7 @@ window.createFarmWorld=function(root,api){
     for(let i=0;i<(tier20<2?5:11);i++){let y=(i*.37+t*.000045)%1;ctx.globalAlpha=.42*Math.sin(y*Math.PI);ctx.beginPath();ctx.arc(w*(.5+.39*Math.sin(27*i)+.035*Math.cos(6*y+i)),h*(.84-.58*y),h*.0018,0,TAU);ctx.fill()}
     ctx.restore()
    }else if(!api.reduced()&&dist(camera,pond)>10){let leaves=['parts/leaf1.webp','parts/leaf2.webp'];for(let i=0;i<(tier20<2?2:5);i++){let im=images[leaves[i%2]];if(!ok(im))continue;let phase=(t*.000044+i*.217)%1,x=((i*.31+phase*.15+Math.sin(phase*8+i)*.07)%1+1)%1*w,y=(phase*1.2-.1)*h,s=h*(.014+i*.0025);ctx.save();ctx.translate(x,y);ctx.rotate(phase*9+i);ctx.globalAlpha=.6;ctx.drawImage(im,-s/2,-s/2,s,s*im.naturalHeight/im.naturalWidth);ctx.restore()}}
+   window.weather30?.light(ctx,w,h,horizon,camera,project,t,api.reduced(),tier20,clearLine);
    let wash=ctx.createLinearGradient(0,0,0,h);wash.addColorStop(0,'#12291311');wash.addColorStop(.22,'#00000000');wash.addColorStop(.65,'#00000000');wash.addColorStop(1,'#16220f4b');ctx.fillStyle=wash;ctx.fillRect(0,0,w,h);measure20(t,performance.now()-drawStart13)
  }
  return {start:reset,stop,key,go:routeTo,get direct(){return direct25},refresh(){if(direct25){showDirect25();return}needDraw=true;lastStatus='';wakeWorld11();},save,get ready(){return warmFarm11()},inspect:()=>({...pos,target,renderer:direct25?'direct':scene13?.mode(),triangles:scene13?.triangleCount,visible:scene13?.stats(),quality:renderQuality13}),...(inspect10?{view(p){pos=safePose(p);viewYaw14=pos.yaw;draw(performance.now());drawMap();return scene13?.mode()}}:{})}

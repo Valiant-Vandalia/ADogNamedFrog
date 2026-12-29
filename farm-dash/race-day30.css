@@ -1,0 +1,16 @@
+/* Only the existing progress strip changes in the last 100 m. Leave both
+   the silver marker and the measured width of the progress indicator intact. */
+#app #raceLine[data-stretch30]{
+ border-color:#fff8c2;
+ box-shadow:0 0 0 1px #644111,0 0 8px #ffcf6d99
+}
+#app #raceLine[data-stretch30]>i{
+ background:linear-gradient(to right,#d9902c,#ffed88 81%,#fffde4)
+}
+#app #raceLine[data-stretch30=record]{
+ border-color:#e3ffe8;
+ box-shadow:0 0 0 1px #2b4e25,0 0 10px #8dffdfbb
+}
+#app #raceLine[data-stretch30=record]>i{
+ background:linear-gradient(to right,#3ba274,#a1ffbd 81%,#fffde4)
+}

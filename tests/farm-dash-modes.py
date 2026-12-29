@@ -48,13 +48,32 @@ with sync_playwright() as pw:
                     exceptions=errors, httpErrors=failures)
         (args.output / 'starts.json').write_text(json.dumps(data, indent=2))
 
+    def check_menu():
+        page.locator('#cup28').wait_for()
+        visible = page.locator('.modes28 button:visible').evaluate_all('buttons => buttons.map(b => b.id)')
+        assert visible == [
+            'cup28', 'adventure28', 'practice28', 'challenges28', 'daily28',
+            'relay28', 'step28', 'trails28', 'runner28', 'explore28',
+            'albumButton30', 'gazetteButton30',
+        ], visible
+
     page.locator('#games28').wait_for()
     page.evaluate('document.fonts.ready')
     shot('title')
     hit('games28')
-    page.locator('#cup28').wait_for()
+    check_menu()
     shot('menu')
-    assert page.locator('.modes28 button:visible').count() == 10
+    for button, destination in (
+        ('albumButton30', '#album30 #albumPages30[aria-label="Awards"]'),
+        ('gazetteButton30', '#gazette30 #daily7'),
+    ):
+        hit(button)
+        page.locator(destination).wait_for()
+        shot(button)
+        # The default page button and custom action rows use different IDs.
+        page.locator('#panel button.return21', has_text='Back').tap()
+        check_menu()
+    print('PASS 12 game menu buttons, Scrapbook and Gazette round trips', flush=True)
 
     def run(tag, mode, kind='', index=None):
         hit(tag + '28')
@@ -109,7 +128,7 @@ with sync_playwright() as pw:
             hit('keep21')
             hit('switch28')
         hit('leave21')
-        page.locator('#cup28').wait_for()
+        check_menu()
         assert page.locator('#runner28 small').inner_text() == 'Frog'
 
     run('cup', 'cup')
@@ -134,7 +153,7 @@ with sync_playwright() as pw:
     page.locator('#options7').wait_for()
     hit('options7')
     hit('farmGames28')
-    page.locator('#cup28').wait_for()
+    check_menu()
     report()
     assert not errors and not failures and len(evidence) == 32, (errors, failures)
     print('PASS', len(evidence), 'starts, returning title, runner and farm navigation', meta)

@@ -1,0 +1,130 @@
+/* Keep both the Back control and the index outside the scrolling paper. */
+#app #panel:has(>#album30){
+ width:min(718px,96vw);height:min(820px,94dvh);max-height:100%;
+ display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);
+ padding:10px clamp(9px,2vw,18px) 8px;overflow:hidden;scroll-padding:0
+}
+#app #panel:has(>#album30)>h2{
+ grid-area:1/2;align-self:center;margin:0;color:#5e341f;
+ font:bold clamp(19px,5.5vw,29px)/1.08 Georgia,serif;letter-spacing:-.03em
+}
+#app #panel:has(>#album30)>h2::before,#app #panel:has(>#album30)>h2::after{display:none}
+#app #panel:has(>#album30)>.choices{position:static;grid-area:1/1;padding:0;border:0;margin:0;background:none}
+#app #panel:has(>#album30)>.choices button{padding-inline:10px;min-width:68px;min-height:44px}
+#app #album30{
+ --inkA30:#502f1f;--pineA30:#154e41;--edgeA30:#ddc492;
+ grid-area:2/1/3/3;display:grid;grid-template-rows:auto minmax(0,1fr);min-width:0;
+ color:var(--inkA30);text-align:left;font:600 15px/1.32 var(--type07);
+ text-shadow:none;overflow-wrap:anywhere;-webkit-text-stroke:0
+}
+#app #album30 button{
+ min-height:44px;min-width:0;white-space:normal;line-height:1.15;
+ color:#674026;text-shadow:none;background:#fffae9;box-shadow:none;border-radius:10px;
+ border:1px solid var(--edgeA30);font:700 14px/1.2 var(--type07);padding:5px
+}
+#app #album30 button:hover{box-shadow:inset 0 0 0 1px #b9853c}
+#app #album30 .certA30,#app #album30 [aria-pressed=true]{color:#fff9de;background:linear-gradient(#1b6657,#104639);border-color:#104639;box-shadow:inset 0 0 0 2px #ffffff1c}
+#app #album30 :focus-visible{outline:3px solid #157a97;outline-offset:-3px}
+#app #album30 .bannerA30 summary:focus-visible{outline-color:#ffd677}
+#app #album30 nav,#app #album30 .pickA30{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+#app #album30 nav{padding:9px 0 7px;border-bottom:1px solid var(--edgeA30)}
+#app #albumPages30{overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#bb8a4b transparent;padding:8px 2px;min-width:0}
+#app #albumPages30 small{display:block;font-size:.9em;line-height:1.32;margin:3px 0}
+#app #album30 .bannerA30{background:#fffbec;border:1px solid #a87d3d;border-radius:16px;overflow:hidden}
+#app #album30 .bannerA30 summary{
+ color:#fff9e0;cursor:pointer;display:block;list-style:none;padding:16px clamp(12px,4vw,24px);
+ background:linear-gradient(95deg,#082e30f7 0%,#103d36e6 40%,#122b2999 69%,#19332f29),url(finish.webp) center 63%/cover;
+ text-shadow:0 1px 3px #190f07
+}
+#app #album30 summary::-webkit-details-marker{display:none}
+#app #album30 .bannerA30 small,#app #album30 .porchA30 small{
+ font-size:.8em;letter-spacing:.08em;color:#ffdf87;text-transform:uppercase;font-weight:800
+}
+#app #album30 .bannerA30 strong,#app #album30 .porchA30 strong{
+ display:block;font:bold clamp(24px,6vw,34px)/1.1 Georgia,serif;color:#fff6d9;letter-spacing:-.025em
+}
+#app #album30 .bannerA30 summary span{font-size:.93em;display:inline-block;margin-top:8px}
+#app #album30 .bannerA30 summary b{color:#ffdd8b}
+#app #album30 .bannerA30 summary b::after{content:' ＋'}
+#app #album30 .bannerA30[open] summary b::after{content:' −'}
+#app #album30 .certA30{margin:7px 0 0;width:100%;font-size:1em}
+#app #album30 .detailsA30{padding:0 12px 10px}
+#app #album30 .barA30{
+ display:flex;align-items:center;justify-content:space-between;gap:5px;
+ margin:14px 0 7px;font:bold 1.28em/1.15 Georgia,serif
+}
+#app #album30 .barA30 span{font:750 14px/1.25 var(--type07);color:var(--pineA30);white-space:nowrap}
+#app #album30 .goalA30 .barA30{font:700 .95em/1.2 var(--type07);margin:10px 0 5px}
+#app #album30 .awardsA30,#app #album30 .platesA30{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,244px),1fr));gap:8px}
+#app #album30 article{
+ background:#fffcf2;border:1px solid var(--edgeA30);border-radius:14px;
+ min-width:0;overflow:hidden;box-shadow:0 2px #6b37100c
+}
+#app #album30 .badgeA30{display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr);padding:10px;gap:12px}
+#app #album30 .earnedA30{background:linear-gradient(95deg,#fff0bc,#fffcf1);border-color:#cfa046}
+#app #album30 .badgeA30 strong{font:bold 1.14em/1.12 Georgia,serif;color:#5b301d}
+#app #album30 .statusA30{display:flex;align-items:center;gap:9px;font-size:.87em;color:var(--pineA30);font-weight:800}
+#app #album30 .meterA30{display:block;background:#ebddba;border-radius:8px;flex:1;height:7px;box-shadow:inset 0 1px 2px #4e321e22;overflow:hidden}
+#app #album30 .meterA30 i{display:block;height:100%;border-radius:8px;background:#287960}
+#app #album30 .sealA30{
+ position:relative;display:block;width:54px;height:54px;margin-bottom:10px;
+ filter:sepia(.64) saturate(.4);opacity:.68;
+ --rimA30:#aa592c;--glintA30:#ffcd8e;--tailA30:#ae4523
+}
+#app #album30 .tierA302{--rimA30:#635e70;--glintA30:#e3f4ff;--tailA30:#385b85}
+#app #album30 .tierA303{--rimA30:#b56c13;--glintA30:#ffe369;--tailA30:#196954}
+#app #album30 .sealA30::before{
+ content:'';position:absolute;inset:35px 7px -11px;clip-path:polygon(20% 0,80% 0,100% 98%,71% 75%,59% 100%,50% 40%,38% 100%,29% 75%,0 98%);
+ background:linear-gradient(110deg,var(--tailA30) 25%,#fff6bc 26% 30%,var(--tailA30) 31% 70%,#fff6bc 71% 75%,var(--tailA30) 76%)
+}
+#app #album30 .sealA30 i{
+ border-radius:50%;display:grid;place-items:center;position:relative;width:100%;height:100%;
+ background:linear-gradient(145deg,#fffac6,var(--glintA30) 35%,var(--rimA30) 68%,#ffe8a1);
+ box-shadow:0 1px 0 #713f24,inset 0 0 0 2px var(--rimA30),inset 0 0 0 4px var(--glintA30),inset 0 0 0 5px var(--rimA30)
+}
+#app #album30 .sealA30 i::before{content:'';background:#174737;position:absolute;inset:8px;border-radius:50%}
+#app #album30 .sealA30 :is(img,svg){position:relative;width:36px;height:36px;object-fit:contain;filter:drop-shadow(0 2px 1px #30140961)}
+#app #album30 .litA30{opacity:1;filter:drop-shadow(0 2px 1px #4b21142e)}
+#app #album30 .pickA30 button{padding:2px;height:54px}
+#app #album30 .pickA30 img{width:55px;max-width:96%;height:44px;object-fit:contain}
+#app #album30 .porchA30,#app #album30 .vistaA30{
+ display:flex;position:relative;align-items:flex-end;isolation:isolate;
+ background-position:center 65%;background-size:cover;overflow:hidden;color:#fff4ce
+}
+#app #album30 .porchA30{border-radius:14px;min-height:124px;margin:8px 0 0;padding:12px;gap:8px;align-items:center}
+#app #album30 .porchA30::before,#app #album30 .vistaA30::before{
+ content:'';position:absolute;inset:0;background:linear-gradient(110deg,#03252427,#103429da 65%);z-index:-1
+}
+#app #album30 .porchA30 img{height:98px;width:38%;object-fit:contain;filter:drop-shadow(0 4px 3px #49341287)}
+#app #album30 .storyA30{margin:12px 4px;line-height:1.4}
+#app #album30 .storyA30 strong{font:bold 1.17em/1.15 Georgia,serif}
+#app #album30 .storyA30 small{color:var(--pineA30);margin:5px 0 8px}
+#app #album30 .statsA30{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#app #album30 .statsA30 div{background:#fffbed;border-radius:9px;text-align:center;border:1px solid var(--edgeA30);padding:6px 1px}
+#app #album30 .statsA30 strong{color:var(--pineA30);font-size:1.07em}
+#app #album30 .statsA30 small{font-size:.82em;margin:0}
+#app #album30 .vistaA30{min-height:104px;padding:32px 12px 10px}
+#app #album30 .vistaA30::before{background:linear-gradient(0deg,#231b0cf5,transparent 83%)}
+#app #album30 .vistaA30 img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 65%;z-index:-2}
+#app #album30 .vistaA30 b{font:bold 1.3em/1.1 Georgia,serif;text-shadow:0 1px 3px #301302}
+#app #album30 .captionA30{padding:10px 12px}
+#app #album30 .captionA30 em{font:800 .84em/1.2 var(--type07);color:var(--pineA30);display:block;margin-bottom:5px}
+#app #album30 .captionA30 small{border-top:1px dashed var(--edgeA30);margin-top:8px;padding-top:7px}
+#app #album30 .captionA30 button{width:100%;margin-top:6px;color:var(--pineA30);background:#f2f3de}
+#app #album30 .captionA30 .sealA30{float:right;margin:0 0 14px 4px}
+#app #album30 .skyA30{font-size:14px;color:#54391f;margin:0 0 6px;display:flex;flex-wrap:wrap;gap:3px 7px}
+#app #album30 .skyA30 span{letter-spacing:1px;white-space:nowrap;color:#876f50}
+#app #album30 .skyA30 i{font-style:normal}
+#app #album30 .skyA30 .wonA30{color:#f8b217;-webkit-text-stroke:.7px #823d15}
+#app #album30 .goldA30{background:#fff5cb;border:2px solid #db9c27}
+body.large21 #app #album30{font-size:17px}
+body.large21 #app #album30 button{font-size:16px}
+@media(max-width:375px){
+ #app #album30 nav button{font-size:13px;padding-inline:2px}
+ body.large21 #app #album30 nav button{font-size:15px;letter-spacing:-.03em;padding-inline:1px}
+}
+@media(max-height:400px){
+ #app #panel:has(>#album30){padding-block:4px}
+ #app #album30 nav{padding-block:3px}
+ #app #album30 .bannerA30 summary{padding-block:8px}
+}

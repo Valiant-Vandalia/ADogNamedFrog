@@ -182,7 +182,7 @@ const mainRoute=[0,1,2,6,3,7,8,4,9,11,10,5];
 const sideNames=['Hidden Pond','Tortoise’s Hollow','The Forgotten Hayloft','Autumn Shortcut','Firefly Hollow','Moonlight Meadow'];
 const gateZones=[2,9,8,0,1,10];
 const friends=['rooster','hen','pond-frog-jump','hen','hen','rooster','duck','pig','rooster','tortoise','tortoise','rooster'];
-const hints=['Tap to jump. Tap twice to go higher.','Catch the 3 glowing fireflies','Stay low for a lily pad boost','Jump for pumpkins and carrots','Run through leaf piles · watch for falling hay','Break the ribbon for a heart','Gather the ducklings for Mike T.','Mud slows you · jump over or collect power','Land on the rails for more coins','Time your jumps over paired posts','Follow the lanterns and stars','LeBrooster’s sprint! Collect 8 coins.'];
+const hints=['Tap to jump. Tap twice to go higher.','Catch the 3 glowing fireflies','Stay low for a lily pad boost','Jump for pumpkins and carrots','Run through leaf piles to charge power','Break the ribbon for a heart','Gather the ducklings for Mike T.','Mud slows you · jump over or collect power','Land on the rails for more coins','Time your jumps over paired posts','Follow the lanterns and stars','LeBrooster’s sprint! Collect 8 coins.'];
 const trials=[
  ['First Steps','Run 150 m without a hit',[0,8],150,s=>s.hits===0,{silver:15,gold:23,jumps:5,precision:1}],
  ['Then Another','Clear 3 sections without a hit',[0,3,5],300,s=>s.clean>=3,{silver:35,gold:52,jumps:12,highArcs:5}],
@@ -770,6 +770,9 @@ function statusBar(){
  const disabled=!can;if(dash.disabled!==disabled)dash.disabled=disabled;
  if(amount!==g.powerPct20){g.powerPct20=amount;dash.style.setProperty('--charge',amount+'%')}
  const line=$('raceLine');
+ const stretch30=closing?(window.raceDay30?.ahead()?'record':'finish'):'';
+ if(stretch30){if(line.dataset.stretch30!==stretch30)line.dataset.stretch30=stretch30}
+ else if(line.dataset.stretch30)delete line.dataset.stretch30;
  if(line.hidden!==(mode==='run'))line.hidden=mode==='run';
  if(!line.hidden)line.firstElementChild.style.width=(100*g.m/g.limit).toFixed(2)+'%';
  const marker=mode==='cup'&&!g.ghost&&!g.best17&&window.silverVisible26?.();
@@ -3020,7 +3023,10 @@ function landscape(){
    if(!hasArt23('road')){ctx.fillStyle='#dca55f';ctx.fillRect(0,h,W,H-h)}
    else for(let a=-(g.scroll*(reduced?.76:1)%tw);a<W;a+=tw)ctx.drawImage(im,0,sy,im.naturalWidth,im.naturalHeight-sy,a,h-(H-h)*.16,tw+1,(H-h)*1.16+1);
    if(i===10){let evening=ctx.createLinearGradient(0,0,0,H);evening.addColorStop(0,'#131952e8');evening.addColorStop(.61,'#2c266b92');evening.addColorStop(.78,'#15174769');ctx.fillStyle=evening;ctx.fillRect(0,0,W,H);ctx.save();ctx.shadowBlur=32;ctx.shadowColor='#ffe9ad';ctx.fillStyle='#fff7d8';ctx.beginPath();ctx.arc(W*.56,ground*.24,Math.min(38,ground*.047),0,7);ctx.fill();ctx.restore();}
-   if(typeof window!=='undefined')window.weather7?.(i,g.time);
+   if(typeof window!=='undefined'){
+    window.weather7?.(i,g.time);
+    window.raceDay30?.air(i,bg,cut,pan,w,h+2)
+   }
   }
  }
  if(g.side==null&&g.chapter&&g.m%100<12){
@@ -3061,7 +3067,7 @@ function showContacts20(){
 }
 function draw(){
  ctx.save();if(g.shake&&!reduced&&state==='run')ctx.translate(0,Math.sin(g.shake*92)*g.shake*17);
- landscape();if(g.side==null)paintVerge26();dashWake26();layers(false);
+ landscape();window.raceDay30?.stage();if(g.side==null)paintVerge26();dashWake26();layers(false);
  for(let o of g.items){
   let x=px+sx(o);if(x<-270||x>W+270)continue;
   if(o.finishRC){finishLine8(x,true);continue}
@@ -3169,7 +3175,7 @@ function draw(){
  window.run7(w,h,step,air)}ctx.restore();
  layers(true);window.spray7();curtain();if(inspectContacts20)showContacts20();
  if(!reduced&&g.flash>0&&state==='run'){ctx.fillStyle='rgba(255,93,37,'+g.flash+')';ctx.fillRect(0,0,W,H)}
- if(g.wait>0){ctx.fillStyle='#57341082';ctx.fillRect(0,0,W,H);ctx.font='bold 44px Farm';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText(countdownText07(),W/2,H*.48)}
+ if(g.wait>0&&!window.raceDay30?.countdown(countdownText07())){ctx.fillStyle='#57341082';ctx.fillRect(0,0,W,H);ctx.font='bold 44px Farm';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText(countdownText07(),W/2,H*.48)}
  ctx.restore()
 }
 // Caption, button and keyboard/touch acceptance share the same boundary.

@@ -449,6 +449,7 @@ start=function(previous07){
  g.line24={};g.goal20=journey19().active;
  g.isFinale20=g.goal20?.id==='finish'&&g.runner===cast[3]&&mode==='cup';
  g.pages7=before;g.cleanBest7=0;g.claimDate7=date6();g.money7=money;g.bonus7=bonus;g.leaves7=[];g.high7=0;g.clean7=0;
+ window.barn30?.begin();
  if(!data().ghost)g.ghost=null;
  if(runKind6==='practice')g.assisted=true;
  syncAudio()
@@ -1008,11 +1009,12 @@ let proximity8=1;function syncAudio(){
  let zone=state==='home'?zones[focus]?.[2]:g?.zone;
  // Follow the actual scene, including shortcuts. Keep the final hill quiet
  // for the ribbon, cheers and guide instead of playing the duck crossing.
- const key=zone===6?'ducks':zone===7?'pig':[2,9].includes(zone)?'water':[1,4,5,8,10,11].includes(zone)?'leaves':'yard';
+ let key=zone===6?'ducks':zone===7?'pig':[2,9].includes(zone)?'water':[1,4,5,8,10,11].includes(zone)?'leaves':'yard';
  if(document.hidden||reading||state==='paused'||window.pauseMenu23)dismissCue13();
  else if(muted||!guideGain13())prompts.pause();else prompts.volume=guideGain13();
  const enabled=unlocked&&!document.hidden&&!muted&&!reading&&!window.pauseMenu23&&['home','run'].includes(state);
  if(syncTrail27(state==='run'?g?.side:null,enabled)||!enabled||!data().amb){ambient.pause();return}
+ if(state==='home')key=window.weather30?.ambience?.(key)||key;
  if(key!==ambientKey){ambientKey=key;ambient.src='sounds/'+key+'.mp3'}
  const level=state==='home' ? proximity8 : zone===5 ? .42 : zone===10 ? .6 : 1;
  ambient.volume=data().amb*(activeCue13&&!prompts.paused?.00055:.0025)*level;if(ambient.paused)ambient.play().catch(()=>{})
@@ -1913,6 +1915,7 @@ function earned15(item,pp=p,vv=v,dd=data()){
  return item.earn==='trails'&&master&&count(vv.secrets)===6
 }
 function wear15(k){return wardrobe15.byId[data().ward15.wear[k]]||null}
+window.barnAlbumSource30=()=>({d:data(),pages:pages(),owns:owned15,wear:wear15,name:runnerName19,portrait:(ctx,i,item)=>runnerReady23(i)&&model(ctx,i,item,0,6)});
 function owned15(item){return item.level===4?earned15(item):data().ward15.owned.includes(item.id)}
 function next15(){
  const list=wardrobe15.forCharacter(idx()),balance=wallet(),d=data().ward15;
@@ -2147,11 +2150,17 @@ function shop(itemId=null,filter=null,note='',classic=false){
 }
 
 function board(){
+ if(window.barn30)return window.barn30.gazette(practice6);
  let rec=data().stats[idx()]||{};
  page('Community Board',tile('daily7','meadow.webp','Today’s challenge',trials[dayId6()][0])+tile('relay7','ribbon.webp','Family Relay','Two players · One device')+'<p>'+profile.runner+'’s best run · '+(rec.coins||0)+' coins · '+(rec.chain||0)+' streak · '+(rec.clean||0)+' clean in a row</p>',[homeB,button('pract7','Practice',practice6)]);bind('daily7',daily6);bind('relay7',relayPage6)
 }
 function fence(){
  page('Trophy Fence','<p>'+won()+' medals · '+count(p.master)+' mastery ribbons'+(pages()===34?' · Storybook champion':'')+'</p><div class="trail7">'+sideNames.map((s,i)=>'<div><img src="'+trinkets[i]+'.webp" alt="">'+(v.secrets&1<<i?s:'Hidden trail')+'<b>'+data().stars[i]+' / 8 ★</b></div>').join('')+'</div>',[homeB,['cab7','Ribbons','wood',cabinet6],['art7','Gallery','wood',()=>book()],button('records7','Records',recordsPage)])
+ const album=make('button','fenceAlbum30','Open the scrapbook');album.className='primary';
+ album.onclick=()=>{click();window.album30.open()};panelInsert30(album)
+}
+function panelInsert30(el){
+ $('panel').querySelector('.trail7').before(el)
 }
 // Each stop has a distinct eye-level painting and foreground. Walking moves the perspective through it.
 // One source of truth. Persist evidence only, derive tasks per active save.
@@ -2319,7 +2328,7 @@ const zones=[
  ['General Store','Store',0,()=>shop(),'rooster','Try a new look.'],
  ['Farmhouse','Friends',11,()=>runners(),'frog-run','Pick your racing friend.'],
  ['Trophy Fence','Trophies',5,fence,'coin','See your best runs.'],
- ['Community Board','Daily & relay',8,board,'baby','Play today’s challenge.']
+ ['Community Board','Gazette',8,board,'baby','Play today’s challenge.']
 ];
 locations6[5].action=library;locations6[5].hint='Read A Dog Named Frog with Joshua.';locations6[7].action=fence;
 const root=make('div','farm7',`<canvas id="worldScene7" aria-label="First-person illustrated farm. Use arrows or W A S D to explore, or open the route map." tabindex="0"></canvas>
@@ -2658,6 +2667,11 @@ if(window.cover21){
    const retry=$('retryTrail11'),message=$('trailMessage11'),hint=$('trailHelp11');
    message.textContent=kind==='practice'?'Getting Practice ready…':'Getting the trail ready…';
    hint.textContent=kind==='practice'&&!farm.intro?'Jump over a bale and finish to earn 20 bonus coins and open your storybook.':'Follow the paw coins. Jump over hay. Carrots restore a heart.';
+   waitBox11.style.setProperty('--loadingArt30','url("'+avatar(cast[player])+'")');
+   if(lesson!=null&&lesson>=0)hint.textContent=tasks[lesson];
+   else if(kind==='relay')hint.textContent='Pass the device after the first run. Both players get the same course.';
+   else if(raceMode==='cup')hint.textContent='Time your jumps at the edge of each obstacle. Gold takes speed and precision.';
+   else if(raceMode==='trial'&&kind!=='practice')hint.textContent=trials[course][1];
    retry.hidden=true;retry.onclick=null;
    if(!waitBox11.open)waitBox11.showModal();
    $('cancelTrail24').focus({preventScroll:true});
@@ -2757,7 +2771,7 @@ if(window.cover21){
   data:'M3 4h14l4 4v12H3ZM8 4v5h8V4M8 20v-7h8v7'
  };
  function icon07(id){
-  const shape=({explore21:'trail',questMenu21:'journal',friends21:'paw',store21:'store',book21:'book',guide21:'help',
+  const shape=({albumFarm30:'book',gazetteFarm30:'journal',explore21:'trail',questMenu21:'journal',friends21:'paw',store21:'store',book21:'book',guide21:'help',
    options21:'settings',prefs210:'sound',prefs211:'paw',prefs212:'access',prefs213:'data',quick22:'play',follow21:'paw',
    skip21:'trail',resume21:'play',restart21:'retry',audio21:'sound',access21:'access',help21:'help',farm21:'home'})[id];
   return shape?'<svg class="sign07" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="'+(shape==='play'?'currentColor':'none')+'"><path d="'+signs07[shape]+'"/></svg>':''
@@ -2797,7 +2811,9 @@ if(window.cover21){
    ['step28','One Step',available(3)?'Walk with Tortoise':'Try Tortoise · No save','tortoise.webp',()=>available(3)?step6():rehearse28(-1)],
    ['trails28','Secret trails','Practice all 6 paths','pad.webp',trailMenu28],
    ['runner28','Choose runner',profile.runner,avatar(profile.runner),()=>runners()],
-   ['explore28','Explore farm','Visit your friends','basket.webp',home]
+   ['explore28','Explore farm','Visit your friends','basket.webp',home],
+   ['albumButton30','Scrapbook','Awards, friends & places','coin.webp',()=>window.album30.open()],
+   ['gazetteButton30','Barnyard Gazette','News from your farm','meadow.webp',board]
   ],farmStore23.guest?'<p class="note">Guest play · Progress stays in this tab.</p>':'')
  }
  function trailMenu28(){
@@ -2846,7 +2862,9 @@ if(window.cover21){
   farmWorld.save();screen('Farm menu','<div class="farmName07"><img alt="" src="'+avatar(profile.runner)+'"><div><b>'+profile.runner+'</b>Farm '+(slot6+1)+' · '+pages()+'/34 pages</div></div>',[
    ['explore21','Resume exploring',home,'lead21'],['farmGames28','Game modes',gameModes28,'wide21'],['questMenu21','Adventure journal',openJournal],['friends21','Choose runner',()=>runners()],
    ['store21','General Store',()=>shop()],['book21','Storybook',library],['guide21','How to play',fieldGuide6],['options21','Settings',()=>settings()],
+   ['albumFarm30','Scrapbook',()=>window.album30.open()],['gazetteFarm30','Barnyard Gazette',board],
    ['title21',farmStore23.guest?'Return to title':'Save & return to title',toTitle,'wide21']])
+  window.barn30?.profile(panel.querySelector('.farmName07'))
  }
  $('shelf7').hidden=true;
  const mapSide=root.querySelector('.worldSide7');mapSide.prepend($('worldMap7'));
@@ -2962,7 +2980,7 @@ if(window.cover21){
    toggle('Arrow controls',()=>d.pad8,x=>d.pad8=x);toggle('Left-hand movement',()=>d.left8!==false,x=>d.left8=x);
    d.turn8??=1;level('Turning speed',d,'turn8',50,150,100);
    bits.push('<button id="sky21" class="wood"></button>');hooks.push(()=>{
-    const el=$('sky21'),paint=()=>el.textContent='Farm sky · '+['Day','Sunset','Moonlight'][v.skin];
+    const el=$('sky21'),paint=()=>el.textContent='Title sky · '+['Day','Sunset','Moonlight'][v.skin];
     paint();el.onclick=()=>{if(cardsWon()<6)return toast21('Find six art cards to unlock sunset');v.skin=(v.skin+1)%(cardsWon()>=12?3:2);preferences21();paint();persist6()}
    })
   }else{
@@ -2971,6 +2989,7 @@ if(window.cover21){
    toggle('Larger menu text',()=>d.large21,x=>{d.large21=x;document.body.classList.toggle('large21',x)})
   }
   page(groups[which],'<div class="settingsList21">'+bits.join('')+'</div>'+(which===1?'<p>Little Paws slows Adventure and Challenges. Records are separate. Race timing stays the same. Changes to difficulty apply next run.</p>':''),[homeB]);hooks.forEach(fn=>fn())
+  if(which===1)window.weather30?.settings?.(panel.querySelector('.settingsList21'))
  }
  settings=()=>settingsPage();
  function pauseScreen(){
@@ -3027,6 +3046,7 @@ if(window.cover21){
   cast.forEach((_,k)=>bind('pet'+k,()=>{runners(k);if(available(k))voice('double',k)}))
  };
  window.addEventListener('keydown',e=>{
+  if($('post30')?.open){e.stopImmediatePropagation();return}
   if(state==='cover'||$('conflict23')?.open||alert24?.open){e.stopImmediatePropagation();return}
   if(waitingStart25){
    if(e.key==='Escape'){e.preventDefault();stopPendingRC(false)}
@@ -3086,6 +3106,7 @@ if(window.cover21){
  end=function(){
   if(rehearsal28){finishLesson28();return}
   oldEnd21();
+  window.barn30?.recap();
   if(!panel.classList.contains('results20'))return;
   if(!$('relayNext')){
    const modes=make('button','recapModes28','Game modes');
@@ -3132,6 +3153,7 @@ if(window.cover21){
   if(action==='settings')settings();if(action==='guide')fieldGuide6();if(action==='credits')credits()
  };
  state='cover';$('title').hidden=true;dialog.hidden=true;
+ window.weather30?.start?.(()=>{if(state==='home'&&!overhead&&!reading){farmWorld.refresh();syncAudio()}});
  engaged20=!!cover.started;muted=cover.quiet;
  if(muted||!v.volume)music.pause();else music.volume=v.volume*.004;
 }

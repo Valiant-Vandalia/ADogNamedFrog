@@ -1,0 +1,59 @@
+/* Lighting is a device preference. Card-based title skins remain separate. */
+#app #panel .settingsList21 label.daylight30{
+ display:flex;flex-wrap:wrap;align-items:center;gap:5px 9px;justify-content:space-between
+}
+#app #panel #light30{
+ margin:0 0 0 auto;border:1px solid #986e3a;border-radius:11px;
+ color:#483322;background:#fff4d1;min-width:128px;max-width:100%;min-height:44px;
+ padding:5px 9px;cursor:pointer;font:700 16px Farm,sans-serif
+}
+#app #panel .daylight30[data-light=day] #light30{background:#dbf3f0;color:#0a4648}
+#app #panel .daylight30[data-light=gold] #light30{background:#ffe4a8;color:#692d17}
+#app #panel .daylight30[data-light=dawn] #light30{background:#ffdfcf;color:#67343b}
+#app #panel .daylight30:is([data-light=dusk],[data-light=night]) #light30{
+ background:#26375c;color:#fff1b8;color-scheme:dark
+}
+#shop15 .look15[data-new30]{position:relative}
+#shop15 .look15[data-new30]::after{
+ content:attr(data-new30);position:absolute;top:3px;left:3px;pointer-events:none;
+ font:800 11px/1.35 Farm,sans-serif;text-transform:uppercase;border-radius:7px 2px 7px 2px;
+ color:#fffadc;background:#28614c;box-shadow:0 1px 1px #34170866;padding:1px 5px;border:1px solid #ffdf74
+}
+@media(prefers-reduced-motion:no-preference){
+ /* A point of reflected light touches the old painted lettering. */
+ body:not(.calm21) #cover21 .mark22::before,
+ body:not(.calm21) #cover21 .mark22::after,
+ body:not(.calm21) #shop15[data-fitted] .stageArt15::after{
+  content:"";position:absolute;width:7%;height:auto;aspect-ratio:1;display:block;
+  pointer-events:none;top:31%;left:18%;z-index:2;
+  clip-path:polygon(50% 0%,59% 37%,86% 23%,65% 44%,100% 50%,63% 58%,74% 74%,57% 65%,50% 100%,42% 63%,24% 78%,35% 56%,0 50%,36% 43%,22% 27%,43% 36%);
+  background:radial-gradient(closest-side,#fff 35%,#ffe485);opacity:0;
+  animation:glint30 8s 1.2s ease-in-out infinite
+ }
+ body:not(.calm21) #cover21 .mark22::after{left:85%;top:67%;width:9%;animation-delay:4.8s}
+ body:not(.calm21) #shop15[data-fitted] .stageArt15::after{animation:sew30 .8s ease-out both}
+ body:not(.calm21) #shop15[data-fitted] .stageArt15::after{left:77%;top:56%;animation-delay:.17s}
+ /* Move the portraits in their mounts, leaving the painted model untouched. */
+ body:not(.calm21) :is(#runnerLook15,.stable) img,
+ body:not(.calm21) #friend7 #face7{transform-origin:50% 90%}
+ body:not(.calm21) #runnerLook15:has(+ .stable #pet0[aria-pressed=true]) img,
+ body:not(.calm21) #pet0[aria-pressed=true] img,
+ body:not(.calm21) #shop15[data-runner="0"] #fit15,
+ body:not(.calm21) #friend7:active #face7{animation:nod30 .75s ease-out both}
+ body:not(.calm21) #runnerLook15:has(+ .stable #pet1[aria-pressed=true]) img,
+ body:not(.calm21) #pet1[aria-pressed=true] img,
+ body:not(.calm21) #shop15[data-runner="1"] #fit15{animation:blaze30 .55s ease-out both}
+ body:not(.calm21) #runnerLook15:has(+ .stable #pet2[aria-pressed=true]) img,
+ body:not(.calm21) #pet2[aria-pressed=true] img,
+ body:not(.calm21) #shop15[data-runner="2"] #fit15{animation:leap30 .82s ease-out both}
+ body:not(.calm21) #runnerLook15:has(+ .stable #pet3[aria-pressed=true]) img,
+ body:not(.calm21) #pet3[aria-pressed=true] img,
+ body:not(.calm21) #shop15[data-runner="3"] #fit15{animation:wise30 1.25s ease-in-out both}
+ body:not(.calm21) .char15[aria-pressed=true] img{animation:nod30 8s 2s ease-in-out infinite}
+}
+@keyframes glint30{0%,11%,100%{opacity:0;transform:rotate(0) scale(.2)}5%{opacity:.95;transform:rotate(46deg) scale(1)}}
+@keyframes sew30{0%{opacity:0;transform:translateY(12px) scale(.45)}42%{opacity:1;transform:rotate(40deg)}100%{opacity:0;transform:translateY(-20px) rotate(90deg) scale(.6)}}
+@keyframes nod30{0%,100%{transform:none}24%{transform:translateY(-3px) rotate(-3deg)}47%{transform:rotate(2deg)}73%{transform:translateY(-2px) rotate(-1deg)}}
+@keyframes blaze30{0%,100%{transform:none}20%{transform:translateX(-3px)}55%{transform:translateX(4px) rotate(2deg)}}
+@keyframes leap30{0%,55%,100%{transform:none}24%{transform:translateY(-7px)}75%{transform:translateY(-3px)}}
+@keyframes wise30{0%,100%{transform:none}42%{transform:rotate(2deg)}74%{transform:rotate(-1deg)}}

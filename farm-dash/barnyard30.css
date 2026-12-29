@@ -1,0 +1,84 @@
+/* Farm newspaper, race correspondence and collectible cards. Kept inside
+   their own panels so the playing surface and its touch targets do not move. */
+#app #panel .paper30{
+ --ink30:#41321f;--news30:#265842;--rule30:#8d6e43;
+ color:var(--ink30);background:radial-gradient(ellipse at top left,#fffbee,transparent 74%),repeating-linear-gradient(7deg,#94510d06 0 1px,transparent 1px 4px),#fff0c9;
+ margin:4px auto 10px;padding:clamp(10px,2vw,20px);border:1px solid #b59866;border-radius:5px;max-width:700px;
+ box-shadow:0 2px #f2dfb4,0 3px #b19266,0 6px 12px #66380918;
+ text-align:left;line-height:1.25;container-type:inline-size
+}
+#app #panel .paper30 header{text-align:center}
+#app #panel .paper30 h3{font:bold clamp(25px,10cqw,52px)/1.1 Georgia,serif;letter-spacing:-.045em;margin:2px 0 7px;color:#2a382c;text-shadow:none}
+#app #panel .paper30 small{font:bold 11px/1.2 Farm,sans-serif;text-transform:uppercase;letter-spacing:.078em;color:#8d381c}
+#app #panel .paper30 header div{display:flex;justify-content:space-between;font-size:12px;text-transform:uppercase;border-block:1px solid var(--rule30);padding:3px 0;margin-bottom:12px}
+#app #panel .paper30 section{display:grid;grid-template-columns:40% 1fr;gap:12px;align-items:stretch}
+#app #panel .paper30 h4{font:bold clamp(19px,6.5cqw,32px)/1.03 Georgia,serif;color:#2c3827;letter-spacing:-.03em;margin:0 0 7px}
+#app #panel .paper30 section b{font:700 14px/1.2 Farm,sans-serif;color:#843d22}
+#app #panel .paper30 p{font:500 16px/1.3 Georgia,serif;text-align:left;margin:5px 0 0;color:#45351d}
+#app #panel .pressPhoto30{position:relative;min-height:126px;overflow:hidden;outline:1px solid #a58351;outline-offset:2px;margin:3px}
+#app #panel .pressPhoto30 img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#app #panel .pressPhoto30 img+img{width:90%;height:65%;inset:auto 5% 9%;object-fit:contain;filter:drop-shadow(0 5px 4px #33190066)}
+#app #panel .paper30 #daily7{display:flex;align-items:center;gap:9px;text-align:left;width:100%;padding:13px 12px;border:0;border-radius:5px;color:#fff7de;background:linear-gradient(115deg,#235741,#113e37);margin:15px 0 5px;box-shadow:inset 0 0 0 3px #154236,inset 0 0 0 4px #efcd8377}
+#app #panel .paper30 #daily7 img{width:18%;height:68px;object-fit:contain;filter:drop-shadow(0 2px 1px #0007)}
+#app #panel .paper30 #daily7 :is(small,strong,span){display:block;font:650 14px/1.2 Farm,sans-serif;color:inherit}
+#app #panel .paper30 #daily7 small{color:#ffda8b;font-size:11px;text-transform:uppercase}
+#app #panel .paper30 #daily7 strong{font:bold 22px/1.12 Georgia,serif;margin:3px 0}
+#app #panel .paper30 #daily7 b{margin-left:auto;font-size:30px}
+#app #panel .briefs30,#app #panel .inklinks30{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:9px 0 3px}
+#app #panel .briefs30 b{color:var(--news30);font:bold 17px Georgia,serif}
+#app #panel .briefs30 aside+aside{border-left:1px solid var(--rule30);padding-left:10px}
+#app #panel .inklinks30 button{border:1px solid var(--rule30);font-size:15px;border-radius:6px;color:#492f19;background:#f4da9a55;min-height:45px;box-shadow:none}
+#app #panel .voice30{
+ display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px auto;background:linear-gradient(105deg,#edf5d8,#faf7de);
+ color:#234633;border-radius:14px;padding:9px 12px;max-width:620px;text-align:left;border:1px solid #b6be82
+}
+#app #panel .voice30[data-who="1"]{background:linear-gradient(106deg,#f9e6cb,#fff5df);border-color:#d7ac70;color:#6d3619}
+#app #panel .voice30[data-who="2"]{background:linear-gradient(106deg,#cbefe3,#eef6dc);border-color:#81bcaa}
+#app #panel .voice30 img{width:60px;height:56px;object-fit:contain;flex:none;filter:drop-shadow(0 3px 2px #391e1122)}
+#app #panel .voice30 div{flex:1 1 124px}
+#app #panel .voice30 b{display:block;margin:0 0 3px;font:800 12px/1.1 Farm,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+#app #panel .voice30 span{font:bold 18px/1.22 Georgia,serif}
+#app #panel .voice30 .target30{background:#6d3619;border-radius:9px;text-align:center;color:#fff2cc;padding:9px 13px;flex:1 1 160px;font:700 16px/1.2 Farm,sans-serif}
+#app #panel .dailyArt30{height:clamp(96px,19vh,152px);position:relative;border-radius:15px;overflow:hidden;margin:0 auto 10px}
+#app #panel .dailyArt30 img.vista{width:100%;height:100%;object-fit:cover;margin:0}
+#app #panel .dailyArt30 b{position:absolute;top:8px;left:8px;background:#143e31;color:#fff2bb;border-radius:12px;padding:6px 11px;font-size:14px}
+#app #panel .dailyArt30 img:last-child{position:absolute;right:2%;bottom:6%;height:78%;width:44%;object-fit:contain;filter:drop-shadow(0 4px 4px #0005)}
+#app #panel .dates30{display:flex;justify-content:space-around;gap:2px;margin:13px auto;max-width:405px;text-align:center}
+#app #panel .dates30 span{font-size:12px;color:#534029}
+#app #panel .dates30 b{display:block;line-height:27px;border-radius:50%;width:29px;margin:4px auto 0;font-size:14px;background:#ecddba}
+#app #panel .dates30 .done b{background:#15553e;color:#fff}
+#app #panel .dates30 span:last-child b{outline:2px solid #a3571c;outline-offset:1px}
+#app #panel #friendQuote30{padding:5px 9px;gap:6px;margin:4px 0 7px;max-width:none}
+#app #panel #friendQuote30 img{width:40px;height:39px}
+#app #panel #friendQuote30 b{display:inline;letter-spacing:.04em;font-size:11px;margin-right:7px}
+#app #panel #friendQuote30 span{font-size:16px}
+#app #panel .earned30{display:flex;align-items:center;text-align:left;gap:7px;padding:5px 12px;background:linear-gradient(106deg,#83380e,#a3481c);border-radius:11px;line-height:1.15;color:#fff9e2;margin:5px 0;font-size:16px}
+#app #panel .earned30 span{font-size:24px;color:#ffdf75}
+#app #panel .earned30 small{color:#ffebb2;margin-left:auto;white-space:nowrap;font-size:13px}
+#app #panel .legendWin30{background:linear-gradient(100deg,#123d38,#09674f);border:3px double #f1c75b;padding:14px;font:700 22px Georgia,serif}
+#app #panel :is(.delta30,.legend30){display:block;color:#10604a;font-size:14px}
+#app #panel .list30{margin:7px 0;background:#fbefd2;border-radius:12px;padding:0 12px}
+#app #panel .list30 summary{cursor:pointer;padding:12px 0;min-height:44px}
+#app #panel :is(#winLegend30,#fenceAlbum30,#souvenir30){background:#175540;color:#fff7d6;min-height:46px;border:1px solid #144e3c;border-radius:13px;padding:8px 12px;font-size:16px;width:100%;margin:6px 0;box-shadow:0 2px #0c3528}
+#app #panel #gazetteButton30{background:#f9ebcd}
+#app #panel #albumButton30{background:#ecf3d8}
+#app #panel #gazetteButton30 img{border-radius:50%;object-fit:cover}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.calm21) #app #panel :is(.earned30,#medallion24,#friendQuote30 img,.dailyArt30 img:last-child){animation:pop30 .52s cubic-bezier(.23,.8,.25,1.22) both}
+ body:not(.calm21) #app #panel #reward7 progress{animation:grow30 .65s ease-out;transform-origin:left}
+ body:not(.calm21) #app #panel :is(#daily7,.inklinks30 button,#souvenir30,.modes28 button):active{scale:.98}
+}
+@keyframes pop30{from{opacity:.1;transform:translateY(4px) scale(.9)}to{opacity:1;transform:none}}
+@keyframes grow30{from{transform:scaleX(.1)}to{transform:scaleX(1)}}
+body.large21 #app #panel :is(.voice30 span,.paper30 p,.inklinks30 button,.paper30 section b,.dates30 span,#friendQuote30 span){font-size:18px}
+#post30{border:none;border-radius:18px;background:#fff3d3;color:#174737;box-shadow:0 8px 40px #1c10066b;max-width:95vw;max-height:96dvh;margin:auto;padding:12px;font:700 16px Farm,sans-serif;text-align:center;overflow:auto}
+#post30::backdrop{background:#112521bb}
+#post30 :is(canvas,img){width:min(82vw,500px,58vh);height:auto;display:block;margin:auto;border-radius:8px;user-select:auto;-webkit-touch-callout:default}
+#post30 small{display:block;padding:8px}
+#post30 div{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+#post30 :is(a,button){display:block;padding:12px 15px;min-height:45px;font:700 16px Farm,sans-serif;border:0;background:#145543;color:white;border-radius:12px;text-decoration:none;box-shadow:none;cursor:pointer}
+#post30 #closePost30{background:#efd4a3;color:#4b2816}
+#app #panel .paper30 .trackRecords30{text-align:center;font-size:14px;margin:12px auto 3px;padding-top:8px;border-top:1px solid var(--rule30)}
+@media(min-height:540px){
+ #preparing20 #trailMessage11::before{content:"";display:block;margin:0 auto 8px;width:70px;height:62px;background:var(--loadingArt30) center bottom/contain no-repeat}
+}

@@ -566,14 +566,6 @@ end=function(){
    if(mode==='cup')hero.className='winner17'
   }
  }
- const notice=journey19().active;
- if(kind!=='relay'){
-  const text=gift?(gift===4?'Your adventure is complete!':runnerName19(gift)+' is ready to meet you!'):notice.id==='coins'?'Pick up '+(notice.n-notice.x)+' more paw coin'+(notice.n-notice.x===1?'':'s')+' on the trail.':completeTitle20(notice)+' · '+notice.name+(notice.n>1?' · '+notice.x+'/'+notice.n:'');
-  const next=make('div','next19','<b>'+text+'</b>');
-  const follow=make('button','followResult23',gift?(gift===4?'Celebrate':'Meet '+runnerName19(gift)):'Follow');
-  follow.className=gift?'primary':'wood';follow.onclick=gift?()=>{overhead=false;home()}:follow19;
-  next.append(follow);choices.before(next)
- }
  choices.before(reward);
  if(earned){
   const cover=make('img','unlock8');bookThumbnail(cover,before+1);cover.alt='Page '+(before+1);reward.prepend(cover);paper();
@@ -587,7 +579,7 @@ end=function(){
   }
   say(n===34&&earned?40:earned&&n===before+1?36:g.record9?28:g.goalMet23?29:runner===3?35:g.hits>=2?74:31,false);
   // Keep the result caption with the heading until the player leaves this page.
-  // A timed removal here would move the replay button under a tapping finger.
+  // Keep the controls still under a tapping finger.
   if(activeCue13&&!caption13.hidden){
    clearTimeout(captionTimer13);
    panel.querySelector('#heading')?.after(caption13)
@@ -596,7 +588,7 @@ end=function(){
  const more=panel.querySelector('details.extras20');if(more)choices.before(more);
  receipt24(panel,choices)
 };
-// A result has a dedicated scrolling page and a fixed, separate retry row.
+// A result has a dedicated scrolling page and a fixed action row.
 // Keep the real control nodes, including their original handlers and focus.
 // Use the same rounded values as the scorekeeper. Matching a distance needs
 // one more whole metre, and tying a race needs one more hundredth of a second.
@@ -668,7 +660,7 @@ function goalCard07(rank,practice,tip,choices){
   }
  }else if(mode==='trial'&&rank&&rank<3){
   const rule=g.challenge24,skill=challengeSkill24(rule,g);
-  label='Next medal · '+medals[rank+1];
+  label='Optional · Aim for '+medals[rank+1];
   if(rank===2&&skill.got<skill.need){
    value=skill.got;max=skill.need;unit=skill.label(max);
    goal=value+' of '+unit
@@ -725,7 +717,7 @@ function challengePathTrial(){
  const button=make('button','nextTrial21');
  button.type='button';
  const target=v.medals[next],title=trials[next][0];
- const action=target?'Try for '+medals[target+1]:'Next trail';
+ const action=target?'Try for '+medals[target+1]:'Bonus trail';
  button.innerHTML='<small>'+summary+'</small><strong>'+title+'</strong><span>'+action+'</span>';
  button.setAttribute('aria-label',action+' · Preview '+title+' · '+summary);
  button.onclick=()=>{
@@ -773,13 +765,12 @@ function receipt24(panel,choices){
     '<div><strong>'+(i===2?'<img alt="" src="coin.webp">':'')+val+'</strong><small>'+label+'</small></div>').join('');
   body.append(earnings);
   if(g.coins>result.coins)body.append(make('small','partial24','You kept '+result.coins+' of '+g.coins+' coins from the stretches you cleared.'));
-  // Put an earned page before optional suggestions. Keep focus on replay.
+  // Put an earned page before optional suggestions. Keep the story action in the fixed row.
   const reward=$('reward7');
   if($('readNow23'))body.append(reward);
   if(caption13.parentNode===panel&&!caption13.hidden)body.append(caption13);
   if(trial&&rank&&!runKind6&&!data().welcome19?.length)body.append(challengePathTrial());
   if(reward&&!body.contains(reward))body.append(reward);
-  if($('next19'))body.append($('next19'));
   const stats=make('details','stats24','<summary>'+g.score+' points · '+g.hits+(g.hits===1?' hit':' hits')+' · Run details</summary>');
   if(trial&&rank===3&&tip)stats.append(tip);
   if(trial)stats.append(make('p','',g.pads?g.pads+' pad bounces · '+g.pondClears20+' bales cleared':trials[mission][1]));
@@ -797,7 +788,7 @@ function receipt24(panel,choices){
  }
  if(phoneTiming06)body.append(make('details','phoneTiming06',phoneTiming06.report()));
  panel.replaceChildren(body,choices);body.scrollTop=0;
- const primary=choices.querySelector('.primary');
+ const primary=$('podium24')?null:choices.querySelector('.primary');
  if(primary){
   if($('verdict24'))primary.setAttribute('aria-describedby','verdict24');
   primary.focus({preventScroll:true})
@@ -2244,6 +2235,138 @@ function reconcile19(){
  if(journey19().complete&&!d.finished19){d.finished19=true;(d.welcome19??=[]).push(4)}
 }
 let destination19=-1;
+// Derive the next step from this farm's settled chapter. A medal upgrade,
+// daily award or new personal best is never proof of a story milestone.
+function storyStep32(j,gift){
+ const {active:a,chapter,list,friend,complete}=j;
+ const step=gift?gift:chapter+1;
+ const met=gift?5:list.filter(o=>o.done).length;
+ const who=runnerName19(gift&&gift<4?gift:friend);
+ if(gift)return {tag:'Chapter '+step+' complete',met,
+  title:gift===4?'The Finish Ribbon':'Meet '+who,
+  tip:gift===4?'Your last scene is ready.':'A new scene and a new runner!',
+  action:gift===4?'See the finale':'Meet '+who,art:gift===4?'finish':'meadow',actor:gift===4?3:gift};
+ if(complete)return {tag:'All four chapters complete',met:5,title:'More to explore',tip:'Pick a new goal in your journal.',action:'Explore farm mastery',art:'meadow',actor:idx()};
+ const trail=a.site===2?trials[a.trial]:null;
+ const name=trail?trail[0]:zones[a.site][1];
+ const left=a.n-a.x;
+ const medal=a.id.startsWith('medal');
+ const title=medal?'Win a medal in '+name:a.name;
+ const hint=medal?trail[1]+'. Any medal counts.':
+  a.id==='race'?'Cross the ribbon at 1,200 m. Any finish counts.':
+  a.id==='coins'?'Follow the paw coins. Clear a stretch to keep the coins you collect.':a.hint;
+ const target=chapter===3?'The final race':'Meet '+who;
+ const tag='Chapter '+step+' · '+target;
+ const actor=a.runner>=0?a.runner:idx();
+ const art=trail?backgrounds[trail[2][0]]:({fireflies:'woods',hidden:'pond',race:'finish',finish:'finish',step:'pond',practice:'track'})[a.id]||'meadow';
+ const tip=({
+  coins:left+' paw coin'+(left===1?'':'s')+' to go in Adventure.',
+  race:'Cross the ribbon at 1,200 m.',
+  finish:'Bring Old Tortoise across the ribbon.',
+  practice:'Jump over one bale and finish.',
+  trio:'Pond Friends · All in one stretch.',
+  step:'Walk 400 m with Old Tortoise.',
+  hidden:'Take the upper trail in Lily Pond.',
+  clean:'Clear three stretches in a row.',
+  secrets:'Adventure · '+a.x+' of 3 trails found.'
+ })[a.id]||(medal?(a.n>1?a.x+' of '+a.n+' challenges won.':hint):
+  runnerName19(actor)+' · '+a.x+' of '+a.n+' so far');
+ return {tag,met,title,tip,action:'Continue story',art,actor,hint,name,medal}
+}
+function storyCard32(id,step,brief=false){
+ const box=make('div',id);
+ box.className='storyCard32';
+ const art=make('div','');art.className='storyArt32';
+ art.style.backgroundImage='url("'+step.art+'.webp")';
+ const friend=make('img','');friend.alt='';friend.src=avatar(cast[step.actor]);art.append(friend);
+ const tag=make('small','',step.tag);
+ if(!brief&&step.name)tag.insertAdjacentHTML('afterbegin','<b>Next</b> ');
+ const title=make('strong','',step.title);
+ const dots=make('span','');dots.className='storyDots32';
+ dots.setAttribute('role','img');dots.setAttribute('aria-label',step.met+' of 5 chapter goals done');
+ for(let i=0;i<5;i++)dots.append(make('i','',i<step.met?'✓':''));
+ box.append(art,tag,title,make('span','',brief?step.hint:step.tip),dots);
+ return box
+}
+// Enter through a briefing so the child can read the goal, choose a lesson
+// or leave. Never invoke the quick-rematch countdown for a new task.
+function continueStory32(){
+ if(document.hidden||reading||waitingStart25||window.story31?.active||!['home','over','menu'].includes(state))return;
+ const d=data(),j=journey19(),a=j.active;
+ if(d.welcome19?.length){overhead=false;home();return}
+ if(j.complete){overhead=false;home();$('worldMap7').click();return}
+ const step=storyStep32(j),swap=step.actor!==idx();
+ if(swap&&!available(step.actor))return;
+ if(!swap&&(a.site===1||a.site===2)){
+  if(a.site===2)detail(a.trial);else race6();
+  const body=$('panel').querySelector('.pageScroll25');
+  const brief=storyCard32('storyBrief32',step,true);
+  body.prepend(brief);body.scrollTop=0;
+  const play=$(a.site===2?'accept':'raceStart');
+  play.setAttribute('aria-describedby',brief.id);
+  const target=body.querySelector('.target30');
+  if(target)target.prepend('Optional · ');
+  if(a.site===2){
+   const goal=body.querySelector(':scope > p');
+   if(goal?.textContent===trials[a.trial][1]+'.'){
+    if(step.medal)goal.remove();
+    else goal.prepend('For a medal · ')
+   }
+  }
+  return
+ }
+ const label=runnerName19(step.actor);
+ const startLabel=swap?'Play as '+label:a.site===4?'Start practice':a.site===3?'Start walk':'Start run';
+ const lesson=({practice:'jump',coins:'coins',dash:'runner-1',fireflies:'lights',hidden:'fork',tongue:'runner-2',secrets:'fork',clean:'damage',step:'runner-3',shell:'runner-3'})[a.id];
+ let brief;
+ page(swap?'Run with '+label:step.name,'<div id="briefBody32"></div>',[homeB,button('beginStory32',startLabel,()=>{
+  if(!brief.isConnected||state!=='menu'||document.hidden||waitingStart25||reading||window.story31?.active||
+     data()!==d||journey19().active.id!==a.id)return;
+  if(swap){
+   if(!available(step.actor))return;
+   profile.runner=cast[step.actor];mode=v.mode='run';save();
+   if(a.site===1||a.site===2){continueStory32();return}
+  }
+  zones[a.site][3]()
+ })]);
+ const body=$('briefBody32');
+ brief=storyCard32('storyBrief32',step,true);
+ body.append(brief);
+ $('beginStory32').setAttribute('aria-describedby',brief.id);
+ const scope=goalScope07(a);
+ body.append(make('p','',label+' · '+(a.n>1?a.x+' of '+a.n+' · ':'')+scope));
+ if(lesson&&window.academy31){
+  const teach=make('button','storyLesson32','Try the move');
+  teach.className='wood';teach.onclick=()=>window.academy31.lesson(lesson);body.append(teach)
+ }
+}
+function storyResult32(){
+ const podium=$('podium24'),choices=$('panel').querySelector('.choices');
+ if(!podium||!choices||$('followResult23'))return;
+ const previous=g,slot=slot6,d=data(),gift=d.welcome19?.[0],j=journey19();
+ const step=storyStep32(j,gift);
+ const next=storyCard32('next19',step);
+ podium.after(next);
+ const farm=$('menu'),retry=choices.querySelector('#rematch07,#practiceAgain,#dailyAgain,#replay');
+ const more=make('div','moreRoutes32');
+ for(const el of choices.querySelectorAll('#practiceGo,#browse,#swapRunner')){
+  el.className='wood';
+  if(el.id!=='practiceGo'||gift||j.complete||j.active.site!==0||j.active.runner>=0)more.append(el)
+ }
+ more.append($('recapModes28'));$('recapScroll24').append(more);
+ const go=make('button','followResult23',step.action+' <span aria-hidden="true">›</span>');
+ go.className='primary';
+ go.setAttribute('aria-describedby','verdict24 next19');
+ go.onclick=()=>{
+  if(!go.isConnected||state!=='over'||document.hidden||reading||waitingStart25||window.story31?.active||
+     slot6!==slot||data()!==d||g!==previous)return;
+  go.focus({preventScroll:true});click();continueStory32()
+ };
+ farm.className='wood';farm.innerHTML=svg('home')+' Farm';
+ retry.className='wood';retry.setAttribute('aria-describedby','verdict24');
+ choices.classList.add('storyActions32');choices.replaceChildren(go,farm,retry);
+ $('recapScroll24').scrollTop=0;go.focus({preventScroll:true})
+}
 function follow19(){
  if(data().welcome19?.length){overhead=false;home();return}
  const d=data(),a=journey19().active;if(!a)return;
@@ -2279,8 +2402,11 @@ function paint19(){
  const place=zones[a.site][0],who=a.runner>=0?runnerName19(a.runner)+' · ':'';
  const pin=complete?d.pick19:pinnedGoal07.get(d),picked=pin===a.id;
  const theme=complete?'Farm mastery':chapter===3?'The final race':'Meet '+runnerName19(friend);
- $('quest19').innerHTML='<button id="journal19" aria-label="Open adventure journal">'+img+(d.hide19?'':'<span><strong>'+theme+'</strong><small>'+a.name+progressText+'</small><em>'+place+'</em></span>')+'</button>'+(d.hide19?'':'<button id="walk19">Follow</button>');
- bind('journal19',()=>$('worldMap7').click());if(!d.hide19)bind('walk19',follow19);
+ $('quest19').innerHTML='<button id="journal19" aria-label="Open adventure journal">'+img+(d.hide19?'':'<span><strong>'+theme+'</strong><small>'+a.name+progressText+'</small><em>'+place+'</em></span>')+'</button>'+(d.hide19?'':'<button id="walk19">'+(complete?'Follow':'Play')+'</button>');
+ bind('journal19',()=>$('worldMap7').click());if(!d.hide19){
+  bind('walk19',complete?follow19:continueStory32);
+  if(!complete)$('walk19').setAttribute('aria-label','Play story task · '+a.name)
+ }
  const finished=list.filter(o=>o.done).length,scope=goalScope07(a);
  const milestones=complete?'':'<div class="marks07" aria-hidden="true">'+list.map(o=>'<i class="'+(o.done?'met07':o===a?'active07':'')+'"></i>').join('')+'</div>';
  const subtitle=complete?'Adventure complete':'Chapter '+(chapter+1)+' of 4 · '+finished+' of '+list.length+' done';
@@ -2293,7 +2419,7 @@ function paint19(){
    return '<button data-pick="'+o.id+'" class="'+(o===a?'now19':'')+'" aria-pressed="'+selected+'"><span>'+label+'</span><small>'+(selected?'Unpin':'Pin')+'</small></button>'
  }).join('');
  const choose=a.id==='practice'||a.id==='finish'?'Chapter goals':complete?'Choose a goal':'Choose a goal for this visit';
- const action=a.runner>=0&&a.runner!==idx()?'Choose runner':farmWorld.direct?'Go there':'Follow trail';
+ const action=complete?(a.runner>=0&&a.runner!==idx()?'Choose runner':farmWorld.direct?'Go there':'Follow trail'):'Continue story';
  $('plan19').innerHTML='<div class="hero19">'+img+'<div><small>'+subtitle+'</small><strong>'+title+'</strong></div></div>'+milestones+
   '<div class="goal07" aria-live="polite"><small>'+(picked?'Pinned · ':'')+who+place+'</small><b>'+a.name+progressText+'</b>'+
   '<p>'+a.hint+'</p>'+(scope?'<small class="scope21">'+scope+'</small>':'')+'</div>'+
@@ -2305,7 +2431,7 @@ function paint19(){
   bind('watchChapter31',()=>window.story31.film(episode))
  }
  const close=()=>$('worldCloseRoutes7').click();
- bind('take19',()=>{close();follow19()});
+ bind('take19',()=>{close();if(complete)follow19();else continueStory32()});
  bind('hide19',()=>{d.hide19=!d.hide19;close();persist6();paint19();farmWorld.refresh()});
  bind('goals07',()=>{
   const list=$('list07');list.hidden=!list.hidden;
@@ -2331,7 +2457,15 @@ function welcome19(){
  }
  if(reduced)box.querySelector('article').classList.add('still19');box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label',tag);$('app').append(box);root.inert=true;paper();if(!finale)voice('win',k);
  dismissCue13();say(finale?75:70+k,true);
- function finish(use){dismissCue13();$('app').append(caption13);box.remove();root.inert=false;d.welcome19.shift();if(use&&!finale&&available(k)){profile.runner=cast[k];mode=v.mode='run';save()}persist6();render();if(finale&&use)$('worldMap7').click()}
+ function finish(use){
+  if(!box.isConnected||data()!==d||window.story31?.active)return;
+  dismissCue13();$('app').append(caption13);box.remove();root.inert=false;d.welcome19.shift();
+  if(use&&!finale&&available(k)){profile.runner=cast[k];mode=v.mode='run';save()}
+  persist6();render();
+  if(use&&!d.welcome19.length){
+   if(finale)$('worldMap7').click();else continueStory32()
+  }
+ }
  bind('play19',()=>finish(true));bind('keep19',()=>finish(false));$('play19').focus({preventScroll:true});
  box.onkeydown=e=>{
   if(e.key==='Escape')finish(false);
@@ -2729,6 +2863,14 @@ if(window.cover21){
  function back(){
   cancelStart20();const prev=history.pop();
   if(!prev){if(origin==='title')toTitle();else home();return}
+  const r=prev.receipt;
+  if(r){
+   if(g!==r.run||slot6!==r.slot||data()!==r.farm){home();return}
+   mode=r.mode;runKind6=r.kind;
+   if(profile.runner!==r.runner||v.mode!==r.selected||v.trial!==r.trial){
+    profile.runner=r.runner;v.mode=r.selected;v.trial=r.trial;storeV()
+   }
+  }
   dismissCue13();scene=prev.name;sceneState=state=prev.state;mission=prev.mission;album=prev.album;
   panel.className=prev.classes;panel.replaceChildren(...prev.nodes);dialog.hidden=false;
   if(farmStore23.guest&&!prev.guest&&refreshGuest25())return;
@@ -2749,9 +2891,15 @@ if(window.cover21){
  modal=function(name,body,actions){
   // The core pause routine freezes the simulation. Only build the current menu.
   if(state==='paused'&&window.pauseMenu23)return;
-  const same=scene===name,oldY=panel.scrollTop;
+  // A result and its next briefing can have the same title (Pond Friends).
+  const same=scene===name&&!(sceneState==='over'&&state!=='over'),oldY=panel.scrollTop;
   if(!dialog.hidden&&scene&&!same&&state!=='over'&&state!=='paused'){
-   history.push({name:scene,state:sceneState,guest:farmStore23.guest,nodes:[...panel.childNodes],focus:document.activeElement,y:oldY,dy:dialog.scrollTop,classes:panel.className,mission,album,
+   // Starting a different task can select a runner or a trial before its
+   // images load. Back must restore the original retry, even after Cancel.
+   // Retain only routing fields, never a rollback copy of earned progress.
+   const receipt=sceneState==='over'&&g?{run:g,slot:slot6,farm:data(),runner:profile.runner,
+    mode,selected:v.mode,trial:v.trial,kind:runKind6}:null;
+   history.push({name:scene,state:sceneState,receipt,guest:farmStore23.guest,nodes:[...panel.childNodes],focus:document.activeElement,y:oldY,dy:dialog.scrollTop,classes:panel.className,mission,album,
     scrollers:[...panel.querySelectorAll('*')].filter(el=>el.scrollTop).map(el=>[el,el.scrollTop])});
    if(history.length>15)history.shift()
   }
@@ -2772,7 +2920,7 @@ if(window.cover21){
   // position across runner previews and navigation via the existing history.
   const inset25=normal&&name!=='Farm menu'&&
    (/class="(?:settingsList21|grid21|stable)|id="lesson6"|class="list"/.test(body)||
-    actions.some(([id])=>['raceStart','dailyStart','relayStart','accept'].includes(id)));
+    actions.some(([id])=>['raceStart','dailyStart','relayStart','accept','beginStory32'].includes(id)));
   const oldTop25=same&&inset25?panel.querySelector('.pageScroll25')?.scrollTop:0;
   if(inset25)body='<div class="pageScroll25">'+body+'</div>';
   oldModal21(name,body,actions);
@@ -3151,13 +3299,20 @@ if(window.cover21){
   window.barn30?.recap();
   window.academy31?.recap?.();
   if(!panel.classList.contains('results20'))return;
-  if(!$('relayNext')){
+  if(!$('relayNext')&&!$('recapModes28')){
    const modes=make('button','recapModes28','Game modes');
    modes.className='wood';modes.onclick=()=>{click();returnToGames28()};
    $('recapScroll24')?.append(modes)
   }
   $('menu')?.setAttribute('aria-label','Return to farm');
-  const retry=$('replay');if(!g.played23||!retry)return;
+  if(runKind6==='relay')return;
+  if(!g.played23){
+   const farm=$('menu');
+   if(farm){farm.className='wood exit32';farm.textContent='Farm'}
+   return
+  }
+  const retry=$('replay');
+  if(!retry){storyResult32();return}
   if(mode==='trial'){
    const rank=trialRank20(mission,g);
    retry.textContent=['Try again','Try for Silver','Try for Gold','Play again'][rank]
@@ -3166,7 +3321,8 @@ if(window.cover21){
   }else if(mode==='cup'){
    const rank=raceRank(g.runner,g.time);
    retry.textContent=rank===3?'Race again':rank===2?'Try for Gold':'Try for Silver'
-  }else retry.textContent='Walk again'
+  }else retry.textContent='Walk again';
+  storyResult32()
  };
  cover.getMute=()=>muted;
  cover.setMute=value=>{muted=value;remember('frogMute',+muted);engaged20=true;if(!muted)unlock();soundState()};

@@ -591,7 +591,8 @@ function modal(heading,body,actions){
  backTo=document.activeElement;$('modal').scrollTop=0;
  $('panel').innerHTML='<h2 id="heading">'+heading+'</h2>'+body+'<div class="choices">'+actions.map(([key,label,style])=>'<button id="'+key+'" class="'+style+'" '+(key==='menu'?'aria-label="Home"':'')+'>'+label+'</button>').join('')+'</div>';
  $('modal').hidden=false;for(let [key,,,fn] of actions)$(key).onclick=e=>{phoneTiming06?.action(key,e);click();fn()};const first=$('panel').querySelector('.primary')||$('panel').querySelector('button');
- first?.focus({preventScroll:true})
+ // The story results footer gets focus after its final controls exist.
+ if(state!=='over'||!g?.played23||runKind6==='relay'||!window.cover21)first?.focus({preventScroll:true})
 }
 function home(){$('raceLine').hidden=true;$('fork').hidden=true;storeV();$('author').pause();if(g)remember('frogBestV1',best);state='home';g=null;showHUD();$('start').disabled=!ready}
 function help(){

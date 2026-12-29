@@ -1,7 +1,7 @@
 // Only the three public book pages load this module. Keep the game and policy untagged.
 (() => {
   'use strict';
-  const measurementId = '';
+  const measurementId = 'G-HVZ599LDL5';
   const pages = ['/', '/index.html', '/big-barnyard-race.html', '/preorder.html'];
   if (location.origin !== 'https://adognamedfrog.com' || !pages.includes(location.pathname)
       || !/^G-[A-Z0-9]{8,14}$/.test(measurementId) || window.top !== window.self) return;

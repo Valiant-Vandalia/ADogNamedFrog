@@ -5,7 +5,16 @@ import { runInNewContext } from 'node:vm';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 const original = await read('analytics.js');
-// Exercise a fixture locally, including before the production stream is configured.
+// A stub must not hide a missing or incorrect production stream.
+test('production sends opted-in visits to the verified adognamedfrog.com stream', () => {
+  const page = simulate('/', {code: original});
+  assert.deepEqual(page.requests, []);
+  page.click('allow');
+  assert.deepEqual(page.requests, ['https://www.googletagmanager.com/gtag/js?id=G-HVZ599LDL5']);
+  assert.deepEqual(page.rows().filter(r => r[0] === 'config').map(r => r[1]), ['G-HVZ599LDL5']);
+});
+
+// Run the other cases with a fixture rather than a real destination.
 const source = original.replace(/const measurementId = '[^']*';/, "const measurementId = 'G-TESTONLY01';");
 const domain = 'https://adognamedfrog.com';
 const pages = ['index.html', 'big-barnyard-race.html', 'preorder.html'];

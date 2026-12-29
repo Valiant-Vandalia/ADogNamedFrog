@@ -216,14 +216,31 @@ async function auditLocal() {
 
   const imageTags = [...publicHtml.matchAll(/<img\b[^>]*>/gi)].map(match => match[0]);
   const giftImages = new Set([
-  "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/783e9bff-f88f-4041-8f6e-3cbfdcd59704.webp",
-  "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/4c5f20d4-a566-4163-a403-71e37ff74052.webp",
-  "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/712517b5-7d76-457d-a3ac-3c59544ad651.webp",
-  "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/2689efcb-78d9-4cdc-8731-57fc714cd2e5.webp",
-  "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/3ebf2622-cc60-4388-897e-8f8576e737a7.webp",
-  "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/5817959b-b140-4fa7-a7b1-7082ca63322c.webp",
-  "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/d373a223-ee3a-46fc-b6b8-83896a622f74.webp"
-]);
+    "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/eba6eb08-41c9-4913-9e5f-b12ca15b049f.webp",
+    "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/391c6283-582d-4678-b746-61172cf98dad.webp",
+    "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/4c5f20d4-a566-4163-a403-71e37ff74052.webp",
+    "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/27b6eaee-e406-47d5-aa40-a2751b318755.webp",
+    "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/3fa6a592-4d41-4cce-95a9-90665dc5ce6c.webp",
+    "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/783e9bff-f88f-4041-8f6e-3cbfdcd59704.webp",
+    "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/18da58bc-c61d-43f1-910b-8433cc65e522.webp",
+    "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/b3d070a2-c296-48e4-b86b-ef4232ff64f2.webp",
+    "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/85f4a00b-be37-499d-a74e-6dd2bc1a9f66.webp",
+    "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/1aad2729-2364-4263-87a1-69353b40db4b.webp",
+    "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/712517b5-7d76-457d-a3ac-3c59544ad651.webp",
+    "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/e88dc64c-7187-46cd-a5f7-6d476be1a657.webp",
+    "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/71439391-4325-4726-baf2-6e3e31b63a8a.webp",
+    "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/d8411ec6-ba78-428b-abde-9e694a365d77.webp",
+    "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/bfd6ead5-59b5-4080-8d00-c2adfe893311.webp",
+    "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/d373a223-ee3a-46fc-b6b8-83896a622f74.webp",
+    "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/b85e3672-ec8e-48c1-8d98-70fd8b43f2ca.webp",
+    "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/7cb03c19-8189-4e19-b757-9a5884d31511.webp",
+    "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/94357c26-1d72-4828-87a4-61cdd9c784fb.webp",
+    "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/64b69216-1f2f-4dce-8119-54705d4894b7.webp",
+    "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/3ebf2622-cc60-4388-897e-8f8576e737a7.webp",
+    "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/2689efcb-78d9-4cdc-8731-57fc714cd2e5.webp",
+    "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/5817959b-b140-4fa7-a7b1-7082ca63322c.webp",
+    "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/2392033f-2bbf-401b-b358-069bef624dff.webp"
+  ]);
   const dimensionProblems = [];
   for (const tag of imageTags) {
     const rawSrc = attr(tag, 'src');

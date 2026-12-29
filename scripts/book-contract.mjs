@@ -160,20 +160,32 @@ export function sequelPurchaseChecks(html) {
 
 export const homeGifts = [
   "https://adognamedfrog-shop.fourthwall.com/",
-  "https://adognamedfrog-shop.fourthwall.com/collections/the-big-barnyard-race",
+  "https://adognamedfrog-shop.fourthwall.com/products/team-frog-youth-tee",
+  "https://adognamedfrog-shop.fourthwall.com/products/team-blaze-youth-tee",
+  "https://adognamedfrog-shop.fourthwall.com/products/the-big-barnyard-race-youth-tee",
+  "https://adognamedfrog-shop.fourthwall.com/products/team-frog-youth-embroidered-cap",
+  "https://adognamedfrog-shop.fourthwall.com/products/team-blaze-youth-embroidered-cap",
   "https://adognamedfrog-shop.fourthwall.com/products/frog-friend-adult-embroidered-cap",
-  "https://adognamedfrog-shop.fourthwall.com/products/the-big-barnyard-race-youth-tee",
+  "https://adognamedfrog-shop.fourthwall.com/products/frog-friend-youth-embroidered-cap",
+  "https://adognamedfrog-shop.fourthwall.com/products/hitch-a-ride-printed-cap",
+  "https://adognamedfrog-shop.fourthwall.com/products/team-frog-indoor-sticker",
+  "https://adognamedfrog-shop.fourthwall.com/products/team-blaze-indoor-sticker",
   "https://adognamedfrog-shop.fourthwall.com/products/pond-pasture-eight-sticker-sheet",
-  "https://adognamedfrog-shop.fourthwall.com/products/one-more-page-11-oz-ceramic-mug"
-];
-export const raceGifts = [
-  "https://adognamedfrog-shop.fourthwall.com/",
-  "https://adognamedfrog-shop.fourthwall.com/collections/the-big-barnyard-race",
-  "https://adognamedfrog-shop.fourthwall.com/products/the-big-barnyard-race-youth-tee",
+  "https://adognamedfrog-shop.fourthwall.com/products/read-to-a-dog-indoor-sticker",
+  "https://adognamedfrog-shop.fourthwall.com/products/the-book-club-indoor-sticker",
+  "https://adognamedfrog-shop.fourthwall.com/products/nose-to-nose-indoor-sticker",
+  "https://adognamedfrog-shop.fourthwall.com/products/goodnight-frog-indoor-sticker",
+  "https://adognamedfrog-shop.fourthwall.com/products/the-big-barnyard-race-neck-and-neck-sticker",
+  "https://adognamedfrog-shop.fourthwall.com/products/big-splash-indoor-sticker",
+  "https://adognamedfrog-shop.fourthwall.com/products/pond-high-five-indoor-sticker",
+  "https://adognamedfrog-shop.fourthwall.com/products/hitch-a-ride-indoor-sticker",
+  "https://adognamedfrog-shop.fourthwall.com/products/read-to-a-dog-organic-cotton-tote",
   "https://adognamedfrog-shop.fourthwall.com/products/the-big-barnyard-race-book-tote",
+  "https://adognamedfrog-shop.fourthwall.com/products/one-more-page-11-oz-ceramic-mug",
   "https://adognamedfrog-shop.fourthwall.com/products/the-big-barnyard-race-race-day-mug",
-  "https://adognamedfrog-shop.fourthwall.com/products/the-big-barnyard-race-neck-and-neck-sticker"
+  "https://adognamedfrog-shop.fourthwall.com/products/my-reading-journal-lined-hardcover"
 ];
+export const raceGifts = [...homeGifts];
 
 export function sequelPageLinkChecks(html) {
   const module = bookSection(html, 'big-barnyard-race');

@@ -26,7 +26,7 @@
   <link rel="canonical" href="https://adognamedfrog.com/">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/art-sunny-farm.webp" as="image" fetchpriority="high">
-  <link rel="stylesheet" href="styles.css?v=20261231d">
+  <link rel="stylesheet" href="styles.css?v=20261231e">
   <noscript><style>@media(max-width:780px){
       .home-page .site-header{position:static;height:auto;min-height:72px;flex-wrap:wrap}
       .home-page .menu-toggle{display:none}
@@ -313,15 +313,187 @@
       </div>
     </section>
 
-    <section id="gift-shop" aria-labelledby="gift-title" style="background:#f8f2e3;padding:clamp(2rem,5vw,4rem) 4%;text-align:center;color:#153e32;scroll-margin-top:6rem">
-<h2 id="gift-title" style="font-size:clamp(2rem,4vw,3.3rem);margin:0 0 .6rem">Frog’s Gift Shop</h2>
-<p style="margin:0 auto 1.5rem;max-width:42rem">A hat for the walk to the library, a sticker for the reading log and a mug for one more chapter.</p>
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(43%,210px),1fr));gap:clamp(.7rem,2vw,1.4rem);max-width:1080px;margin:0 auto 1.8rem"><a href="https://adognamedfrog-shop.fourthwall.com/products/frog-friend-adult-embroidered-cap" style="display:block;color:#143f35;text-decoration:none;background:white;border-radius:1.1rem;overflow:hidden;padding:0 0 .9rem;box-shadow:0 3px 14px #633e1610"><img src="https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/783e9bff-f88f-4041-8f6e-3cbfdcd59704.webp" width="1536" height="2048" loading="lazy" alt="" style="width:100%;height:auto;aspect-ratio:1;object-fit:contain;display:block"><strong style="display:block;padding:.6rem .4rem .2rem">Navy embroidered cap</strong>$21</a>
-<a href="https://adognamedfrog-shop.fourthwall.com/products/the-big-barnyard-race-youth-tee" style="display:block;color:#143f35;text-decoration:none;background:white;border-radius:1.1rem;overflow:hidden;padding:0 0 .9rem;box-shadow:0 3px 14px #633e1610"><img src="https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/4c5f20d4-a566-4163-a403-71e37ff74052.webp" width="1536" height="2048" loading="lazy" alt="" style="width:100%;height:auto;aspect-ratio:1;object-fit:contain;display:block"><strong style="display:block;padding:.6rem .4rem .2rem">Race day youth tee</strong>$19</a>
-<a href="https://adognamedfrog-shop.fourthwall.com/products/pond-pasture-eight-sticker-sheet" style="display:block;color:#143f35;text-decoration:none;background:white;border-radius:1.1rem;overflow:hidden;padding:0 0 .9rem;box-shadow:0 3px 14px #633e1610"><img src="https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/712517b5-7d76-457d-a3ac-3c59544ad651.webp" width="1536" height="2048" loading="lazy" alt="" style="width:100%;height:auto;aspect-ratio:1;object-fit:contain;display:block"><strong style="display:block;padding:.6rem .4rem .2rem">Eight-sticker sheet</strong>$8</a>
-<a href="https://adognamedfrog-shop.fourthwall.com/products/one-more-page-11-oz-ceramic-mug" style="display:block;color:#143f35;text-decoration:none;background:white;border-radius:1.1rem;overflow:hidden;padding:0 0 .9rem;box-shadow:0 3px 14px #633e1610"><img src="https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/2689efcb-78d9-4cdc-8731-57fc714cd2e5.webp" width="1536" height="2048" loading="lazy" alt="" style="width:100%;height:auto;aspect-ratio:1;object-fit:contain;display:block"><strong style="display:block;padding:.6rem .4rem .2rem">One More Page mug</strong>$9</a></div>
-<div style="display:flex;gap:1rem;justify-content:center;align-items:center;flex-wrap:wrap"><a class="button button-gold" href="https://adognamedfrog-shop.fourthwall.com/">Shop all gifts</a><a class="text-link" href="https://adognamedfrog-shop.fourthwall.com/collections/the-big-barnyard-race">The Big Barnyard Race collection</a></div>
-</section>
+    <section id="gift-shop" aria-labelledby="gift-title">
+      <div class="gift-wrap">
+        <div class="gift-intro">
+          <h2 id="gift-title">Frog’s Gift Shop</h2>
+          <a class="gift-all" href="https://adognamedfrog-shop.fourthwall.com/">Shop all<span class="sr-only"> gifts on Fourthwall</span></a>
+        </div>
+        <fieldset class="gift-catalog">
+          <legend class="sr-only">Choose a product category</legend>
+          <div class="gift-choices">
+            <input class="gift-tab" id="choose-shirts" type="radio" name="gift-kind" value="shirts" aria-controls="items-shirts" checked>
+            <label for="choose-shirts">Shirts</label>
+            <input class="gift-tab" id="choose-hats" type="radio" name="gift-kind" value="hats" aria-controls="items-hats">
+            <label for="choose-hats">Hats</label>
+            <input class="gift-tab" id="choose-stickers" type="radio" name="gift-kind" value="stickers" aria-controls="items-stickers">
+            <label for="choose-stickers">Stickers</label>
+            <input class="gift-tab" id="choose-bags" type="radio" name="gift-kind" value="bags" aria-controls="items-bags">
+            <label for="choose-bags">Bags</label>
+            <input class="gift-tab" id="choose-mugs" type="radio" name="gift-kind" value="mugs" aria-controls="items-mugs">
+            <label for="choose-mugs">Mugs</label>
+            <input class="gift-tab" id="choose-journals" type="radio" name="gift-kind" value="journals" aria-controls="items-journals">
+            <label for="choose-journals">Journals</label>
+            <ul class="gift-list" id="items-shirts" aria-label="Shirts">
+              <li>
+                <a class="gift-product" href="https://adognamedfrog-shop.fourthwall.com/products/team-frog-youth-tee">
+                  <img src="https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/eba6eb08-41c9-4913-9e5f-b12ca15b049f.webp" width="1536" height="2048" loading="lazy" decoding="async" alt="">
+                  <span class="gift-info"><strong>Team Frog</strong> <span class="gift-price">$19</span> <small>Youth tee · Natural</small></span>
+                </a>
+              </li>
+              <li>
+                <a class="gift-product" href="https://adognamedfrog-shop.fourthwall.com/products/team-blaze-youth-tee">
+                  <img src="https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/391c6283-582d-4678-b746-61172cf98dad.webp" width="1536" height="2048" loading="lazy" decoding="async" alt="">
+                  <span class="gift-info"><strong>Team Blaze</strong> <span class="gift-price">$19</span> <small>Youth tee · Natural</small></span>
+                </a>
+              </li>
+              <li>
+                <a class="gift-product" href="https://adognamedfrog-shop.fourthwall.com/products/the-big-barnyard-race-youth-tee">
+                  <img src="https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/4c5f20d4-a566-4163-a403-71e37ff74052.webp" width="1536" height="2048" loading="lazy" decoding="async" alt="">
+                  <span class="gift-info"><strong>The Big Barnyard Race</strong> <span class="gift-price">$19</span> <small>Youth tee · Natural</small></span>
+                </a>
+              </li>
+            </ul>
+            <ul class="gift-list" id="items-hats" aria-label="Hats">
+              <li>
+                <a class="gift-product" href="https://adognamedfrog-shop.fourthwall.com/products/team-frog-youth-embroidered-cap">
+                  <img src="https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/27b6eaee-e406-47d5-aa40-a2751b318755.webp" width="1536" height="2048" loading="lazy" decoding="async" alt="">
+                  <span class="gift-info"><strong>Team Frog</strong> <span class="gift-price">$22</span> <small>Youth cap · Embroidered</small></span>
+                </a>
+              </li>
+              <li>
+                <a class="gift-product" href="https://adognamedfrog-shop.fourthwall.com/products/team-blaze-youth-embroidered-cap">
+                  <img src="https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/3fa6a592-4d41-4cce-95a9-90665dc5ce6c.webp" width="1536" height="2048" loading="lazy" decoding="async" alt="">
+                  <span class="gift-info"><strong>Team Blaze</strong> <span class="gift-price">$22</span> <small>Youth cap · Embroidered</small></span>
+                </a>
+              </li>
+              <li>
+                <a class="gift-product" href="https://adognamedfrog-shop.fourthwall.com/products/frog-friend-adult-embroidered-cap">
+                  <img src="https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/783e9bff-f88f-4041-8f6e-3cbfdcd59704.webp" width="1536" height="2048" loading="lazy" decoding="async" alt="">
+                  <span class="gift-info"><strong>Frog &amp; Friend</strong> <span class="gift-price">$21</span> <small>Adult cap · Embroidered</small></span>
+                </a>
+              </li>
+              <li>
+                <a class="gift-product" href="https://adognamedfrog-shop.fourthwall.com/products/frog-friend-youth-embroidered-cap">
+                  <img src="https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/18da58bc-c61d-43f1-910b-8433cc65e522.webp" width="1536" height="2048" loading="lazy" decoding="async" alt="">
+                  <span class="gift-info"><strong>Frog &amp; Friend</strong> <span class="gift-price">$22</span> <small>Youth cap · Embroidered</small></span>
+                </a>
+              </li>
+              <li>
+                <a class="gift-product" href="https://adognamedfrog-shop.fourthwall.com/products/hitch-a-ride-printed-cap">
+                  <img src="https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/b3d070a2-c296-48e4-b86b-ef4232ff64f2.webp" width="1536" height="2048" loading="lazy" decoding="async" alt="">
+                  <span class="gift-info"><strong>Hitch a Ride</strong> <span class="gift-price">$18</span> <small>Adult cap · Printed</small></span>
+                </a>
+              </li>
+            </ul>
+            <ul class="gift-list" id="items-stickers" aria-label="Stickers">
+              <li>
+                <a class="gift-product" href="https://adognamedfrog-shop.fourthwall.com/products/team-frog-indoor-sticker">
+                  <img src="https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/85f4a00b-be37-499d-a74e-6dd2bc1a9f66.webp" width="1536" height="2048" loading="lazy" decoding="async" alt="">
+                  <span class="gift-info"><strong>Team Frog</strong> <span class="gift-price">$4</span> <small>Indoor sticker</small></span>
+                </a>
+              </li>
+              <li>
+                <a class="gift-product" href="https://adognamedfrog-shop.fourthwall.com/products/team-blaze-indoor-sticker">
+                  <img src="https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/1aad2729-2364-4263-87a1-69353b40db4b.webp" width="1536" height="2048" loading="lazy" decoding="async" alt="">
+                  <span class="gift-info"><strong>Team Blaze</strong> <span class="gift-price">$4</span> <small>Indoor sticker</small></span>
+                </a>
+              </li>
+              <li>
+                <a class="gift-product" href="https://adognamedfrog-shop.fourthwall.com/products/pond-pasture-eight-sticker-sheet">
+                  <img src="https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/712517b5-7d76-457d-a3ac-3c59544ad651.webp" width="1536" height="2048" loading="lazy" decoding="async" alt="">
+                  <span class="gift-info"><strong>A Dog Named Frog</strong> <span class="gift-price">$8</span> <small>Eight-sticker sheet</small></span>
+                </a>
+              </li>
+              <li>
+                <a class="gift-product" href="https://adognamedfrog-shop.fourthwall.com/products/read-to-a-dog-indoor-sticker">
+                  <img src="https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/e88dc64c-7187-46cd-a5f7-6d476be1a657.webp" width="1536" height="2048" loading="lazy" decoding="async" alt="">
+                  <span class="gift-info"><strong>Read to a Dog</strong> <span class="gift-price">$4</span> <small>Indoor sticker</small></span>
+                </a>
+              </li>
+              <li>
+                <a class="gift-product" href="https://adognamedfrog-shop.fourthwall.com/products/the-book-club-indoor-sticker">
+                  <img src="https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/71439391-4325-4726-baf2-6e3e31b63a8a.webp" width="1536" height="2048" loading="lazy" decoding="async" alt="">
+                  <span class="gift-info"><strong>The Book Club</strong> <span class="gift-price">$4</span> <small>Indoor sticker</small></span>
+                </a>
+              </li>
+              <li>
+                <a class="gift-product" href="https://adognamedfrog-shop.fourthwall.com/products/nose-to-nose-indoor-sticker">
+                  <img src="https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/d8411ec6-ba78-428b-abde-9e694a365d77.webp" width="1536" height="2048" loading="lazy" decoding="async" alt="">
+                  <span class="gift-info"><strong>Nose to Nose</strong> <span class="gift-price">$4</span> <small>Indoor sticker</small></span>
+                </a>
+              </li>
+              <li>
+                <a class="gift-product" href="https://adognamedfrog-shop.fourthwall.com/products/goodnight-frog-indoor-sticker">
+                  <img src="https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/bfd6ead5-59b5-4080-8d00-c2adfe893311.webp" width="1536" height="2048" loading="lazy" decoding="async" alt="">
+                  <span class="gift-info"><strong>Goodnight, Frog</strong> <span class="gift-price">$4</span> <small>Indoor sticker</small></span>
+                </a>
+              </li>
+              <li>
+                <a class="gift-product" href="https://adognamedfrog-shop.fourthwall.com/products/the-big-barnyard-race-neck-and-neck-sticker">
+                  <img src="https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/d373a223-ee3a-46fc-b6b8-83896a622f74.webp" width="1536" height="2048" loading="lazy" decoding="async" alt="">
+                  <span class="gift-info"><strong>Neck and Neck</strong> <span class="gift-price">$4</span> <small>Indoor sticker</small></span>
+                </a>
+              </li>
+              <li>
+                <a class="gift-product" href="https://adognamedfrog-shop.fourthwall.com/products/big-splash-indoor-sticker">
+                  <img src="https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/b85e3672-ec8e-48c1-8d98-70fd8b43f2ca.webp" width="1536" height="2048" loading="lazy" decoding="async" alt="">
+                  <span class="gift-info"><strong>Big Splash</strong> <span class="gift-price">$4</span> <small>Indoor sticker</small></span>
+                </a>
+              </li>
+              <li>
+                <a class="gift-product" href="https://adognamedfrog-shop.fourthwall.com/products/pond-high-five-indoor-sticker">
+                  <img src="https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/7cb03c19-8189-4e19-b757-9a5884d31511.webp" width="1536" height="2048" loading="lazy" decoding="async" alt="">
+                  <span class="gift-info"><strong>Pond High Five</strong> <span class="gift-price">$4</span> <small>Indoor sticker</small></span>
+                </a>
+              </li>
+              <li>
+                <a class="gift-product" href="https://adognamedfrog-shop.fourthwall.com/products/hitch-a-ride-indoor-sticker">
+                  <img src="https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/94357c26-1d72-4828-87a4-61cdd9c784fb.webp" width="1536" height="2048" loading="lazy" decoding="async" alt="">
+                  <span class="gift-info"><strong>Hitch a Ride</strong> <span class="gift-price">$4</span> <small>Indoor sticker</small></span>
+                </a>
+              </li>
+            </ul>
+            <ul class="gift-list" id="items-bags" aria-label="Bags">
+              <li>
+                <a class="gift-product" href="https://adognamedfrog-shop.fourthwall.com/products/read-to-a-dog-organic-cotton-tote">
+                  <img src="https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/64b69216-1f2f-4dce-8119-54705d4894b7.webp" width="1536" height="2048" loading="lazy" decoding="async" alt="">
+                  <span class="gift-info"><strong>Read to a Dog</strong> <span class="gift-price">$21</span> <small>Organic cotton tote</small></span>
+                </a>
+              </li>
+              <li>
+                <a class="gift-product" href="https://adognamedfrog-shop.fourthwall.com/products/the-big-barnyard-race-book-tote">
+                  <img src="https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/3ebf2622-cc60-4388-897e-8f8576e737a7.webp" width="1536" height="2048" loading="lazy" decoding="async" alt="">
+                  <span class="gift-info"><strong>The Big Barnyard Race</strong> <span class="gift-price">$25</span> <small>Organic cotton tote</small></span>
+                </a>
+              </li>
+            </ul>
+            <ul class="gift-list" id="items-mugs" aria-label="Mugs">
+              <li>
+                <a class="gift-product" href="https://adognamedfrog-shop.fourthwall.com/products/one-more-page-11-oz-ceramic-mug">
+                  <img src="https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/2689efcb-78d9-4cdc-8731-57fc714cd2e5.webp" width="1536" height="2048" loading="lazy" decoding="async" alt="">
+                  <span class="gift-info"><strong>One More Page</strong> <span class="gift-price">$9</span> <small>11 oz ceramic mug</small></span>
+                </a>
+              </li>
+              <li>
+                <a class="gift-product" href="https://adognamedfrog-shop.fourthwall.com/products/the-big-barnyard-race-race-day-mug">
+                  <img src="https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/5817959b-b140-4fa7-a7b1-7082ca63322c.webp" width="1536" height="2048" loading="lazy" decoding="async" alt="">
+                  <span class="gift-info"><strong>Race Day</strong> <span class="gift-price">$9</span> <small>11 oz ceramic mug</small></span>
+                </a>
+              </li>
+            </ul>
+            <ul class="gift-list" id="items-journals" aria-label="Journals">
+              <li>
+                <a class="gift-product" href="https://adognamedfrog-shop.fourthwall.com/products/my-reading-journal-lined-hardcover">
+                  <img src="https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/2392033f-2bbf-401b-b358-069bef624dff.webp" width="1536" height="2048" loading="lazy" decoding="async" alt="">
+                  <span class="gift-info"><strong>My Reading Journal</strong> <span class="gift-price">$18</span> <small>Lined hardcover</small></span>
+                </a>
+              </li>
+            </ul>
+          </div>
+        </fieldset>
+      </div>
+    </section>
     <section class="true-story" id="true-story">
       <div class="true-photo">
         <img src="assets/josh-and-sirius.jpg" alt="Joshua Lanham with Sirius and a copy of A Dog Named Frog" width="750" height="1000" loading="lazy">

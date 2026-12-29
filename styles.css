@@ -765,3 +765,115 @@ footer{min-height:116px;background:#0c2e2b;color:#c9ddd8;display:flex;align-item
   .dash-actions a { min-width: 5.5rem; }
   .dash-actions { gap: .75rem; }
 }
+
+/* Frog’s Gift Shop. Native category controls keep every product reachable without JavaScript. */
+#gift-shop {
+  background: #f8f2e3;
+  padding: clamp(2.25rem, 5vw, 4.5rem) clamp(1rem, 5vw, 4.5rem);
+  border-block: 1px solid #173f3812;
+}
+.gift-wrap { max-width: 1080px; margin-inline: auto; }
+.gift-intro { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .4rem 1rem; }
+#gift-title { margin: 0; color: var(--deep); font: bold clamp(2rem, 4.7vw, 3.7rem)/1.08 var(--serif); letter-spacing: -.045em; }
+.gift-all {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: .55rem 1.35rem;
+  border-radius: 2rem;
+  color: var(--deep);
+  background: var(--gold);
+  font-size: .95rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+.gift-all:hover { background: #ffda7b; }
+.gift-catalog { margin: 1.5rem 0 0; padding: 0; border: 0; min-inline-size: 0; }
+.gift-choices { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .4rem; }
+.gift-tab { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+.gift-tab + label {
+  display: grid;
+  place-items: center;
+  min-height: 46px;
+  padding: .5rem .2rem;
+  font-size: clamp(.86rem, 1.6vw, 1.03rem);
+  font-weight: 720;
+  color: var(--deep);
+  border: 1px solid #173f383b;
+  border-radius: .75rem;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.gift-tab + label:hover { background: var(--paper); }
+.gift-tab:checked + label { background: var(--deep); color: white; border-color: var(--deep); }
+.gift-tab:focus-visible + label { outline: 3px solid var(--deep); outline-offset: 3px; }
+.gift-list {
+  --gap: clamp(.8rem, 1.8vw, 1.4rem);
+  --columns: 3;
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap);
+  justify-content: center;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+#items-hats { --columns: 5; }
+#items-stickers { --columns: 4; }
+#choose-shirts:not(:checked) ~ #items-shirts,
+#choose-hats:not(:checked) ~ #items-hats,
+#choose-stickers:not(:checked) ~ #items-stickers,
+#choose-bags:not(:checked) ~ #items-bags,
+#choose-mugs:not(:checked) ~ #items-mugs,
+#choose-journals:not(:checked) ~ #items-journals { display: none; }
+.gift-list li { flex: 0 0 calc((100% + var(--gap)) / var(--columns) - var(--gap)); min-width: 0; }
+.gift-product {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: white;
+  color: var(--deep);
+  text-decoration: none;
+  border-radius: 1rem;
+  box-shadow: 0 4px 15px #5d482010;
+  overflow: hidden;
+}
+.gift-product:hover { box-shadow: 0 6px 20px #173f3821; }
+.gift-product:hover strong { text-decoration: underline; text-underline-offset: .23rem; }
+.gift-product img { width: 100%; height: auto; aspect-ratio: 1.07; object-fit: contain; }
+.gift-info {
+  padding: .9rem clamp(.75rem, 1.5vw, 1.25rem) 1.1rem;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: .35rem .5rem;
+  line-height: 1.3;
+  border-top: 1px solid #173f3812;
+  overflow-wrap: anywhere;
+}
+.gift-info strong { font: bold clamp(1.1rem, 2vw, 1.47rem)/1.1 var(--serif); letter-spacing: -.025em; }
+.gift-info small { grid-column: 1 / -1; color: #48615a; font-size: .86rem; }
+.gift-price { font-size: 1rem; font-weight: 720; }
+#items-hats strong, #items-stickers strong { font-size: 1.08rem; }
+@media (max-width: 990px) {
+  #items-hats, #items-stickers { --columns: 3; }
+}
+@media (max-width: 690px) {
+  .gift-choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .gift-list, #items-hats, #items-stickers { --columns: 2; }
+  .gift-catalog { margin-top: 1.15rem; }
+  .gift-all { font-size: .85rem; padding-inline: 1rem; }
+  .gift-info { grid-template-columns: 1fr; padding: .8rem; }
+  .gift-info small { font-size: .8rem; }
+  .gift-price { grid-row: 3; font-size: .92rem; }
+  .gift-product img { aspect-ratio: .91; }
+  #items-journals li { flex-basis: min(82%, 18rem); }
+}
+@media (max-width: 360px) {
+  #gift-title { font-size: 1.7rem; }
+  .gift-all { padding-inline: .8rem; }
+}
+@media (forced-colors: active) {
+  .gift-tab:checked + label { border: 3px solid Highlight; text-decoration: underline; }
+}

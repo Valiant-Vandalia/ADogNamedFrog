@@ -57,7 +57,8 @@
     // Report only the known book path and referring origin, never a query string or fragment.
     const ref = document.referrer ? new URL(document.referrer) : null;
     gtag('config', measurementId, {
-      send_page_view: false,
+      // Use the Google tag's own page view only. A separate event double-counts this stream.
+      send_page_view: true,
       allow_google_signals: false,
       allow_ad_personalization_signals: false,
       cookie_expires: 0,
@@ -65,7 +66,6 @@
       page_location: location.origin + (location.pathname === '/index.html' ? '/' : location.pathname),
       page_referrer: ref && /^https?:$/.test(ref.protocol) ? ref.origin + '/' : ''
     });
-    gtag('event', 'page_view');
     const script = document.createElement('script');
     script.async = true;
     script.referrerPolicy = 'origin';

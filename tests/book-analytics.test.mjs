@@ -24,7 +24,7 @@ test('book pages include the consent loader once, game and privacy pages stay un
   for (const asset of ['analytics.js','analytics.css','privacy.html']) assert.ok(published.includes(asset));
   for (const path of pages) {
     const html = await read(path);
-    assert.equal(html.match(/src="analytics\.js"/g)?.length, 1);
+    assert.equal(html.match(/src="analytics\.js\?v=[a-z0-9]+"/g)?.length, 1);
     assert.match(html, /data-analytics-settings/);
     assert.match(html, /href="privacy\.html"/);
     assert.doesNotMatch(html, /googletagmanager\.com|google-analytics\.com/);
@@ -78,7 +78,7 @@ test('no opt-in, no tag. Respect privacy signals and keep testing domains and ga
   ]) assert.deepEqual(simulate(path, {...options, store}).requests, []);
 });
 
-test('consented book visit sends one view, no ad permissions, no URL details or fabricated orders', () => {
+test('consented book visit configures one automatic view, no ad permissions, no URL details or fabricated orders', () => {
   const page = simulate('/');
   page.click('allow');
   page.actions['window:pageshow']({persisted:true});
@@ -86,7 +86,9 @@ test('consented book visit sends one view, no ad permissions, no URL details or 
   const config = page.rows().find(row => row[0] === 'config')[2];
   assert.equal(config.allow_google_signals, false);
   assert.equal(config.allow_ad_personalization_signals, false);
-  assert.equal(config.send_page_view, false);
+  assert.equal(config.send_page_view, true);
+  assert.equal(page.rows().filter(row => row[0] === 'config').length, 1);
+  assert.ok(!page.rows().some(row => row[0] === 'event' && row[1] === 'page_view'));
   assert.equal(config.cookie_expires, 0);
   assert.equal(config.page_location, domain + '/');
   assert.equal(config.page_referrer, 'https://example.com/');
@@ -103,7 +105,7 @@ test('consented book visit sends one view, no ad permissions, no URL details or 
   buy();
   assert.equal(page.window['ga-disable-G-TESTONLY01'], true);
   assert.deepEqual(page.rows().filter(row => row[0] === 'event').map(row => row[1]),
-    ['page_view', 'amazon_click', 'trailer_play']);
+    ['amazon_click', 'trailer_play']);
   assert.doesNotMatch(JSON.stringify(page.rows()), /private|ASIN/);
   assert.deepEqual(simulate('/big-barnyard-race.html', {store:page.store}).requests, []);
 });

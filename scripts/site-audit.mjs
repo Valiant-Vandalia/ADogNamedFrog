@@ -216,9 +216,13 @@ async function auditLocal() {
 
   const imageTags = [...publicHtml.matchAll(/<img\b[^>]*>/gi)].map(match => match[0]);
   const giftImages = new Set([
+    "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/e293c821-75d4-444e-ac0a-71dd76813d51.webp",
+    "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/db2426a2-cd37-467f-aec7-35f9479316cd.webp",
     "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/eba6eb08-41c9-4913-9e5f-b12ca15b049f.webp",
     "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/391c6283-582d-4678-b746-61172cf98dad.webp",
     "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/4c5f20d4-a566-4163-a403-71e37ff74052.webp",
+    "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/82abd932-ffc8-4455-8ba2-26e544613685.webp",
+    "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/70c13a00-97eb-4535-9afc-b7fb32f82d92.webp",
     "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/27b6eaee-e406-47d5-aa40-a2751b318755.webp",
     "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/3fa6a592-4d41-4cce-95a9-90665dc5ce6c.webp",
     "https://cdn.fourthwall.com/customizations/sh_a7550966-5b8d-4ef7-9f65-82cef55ed22e/783e9bff-f88f-4041-8f6e-3cbfdcd59704.webp",

@@ -820,7 +820,7 @@ footer{min-height:116px;background:#0c2e2b;color:#c9ddd8;display:flex;align-item
   padding: 0;
   list-style: none;
 }
-#items-hats { --columns: 5; }
+#items-shirts, #items-hats { --columns: 4; }
 #items-stickers { --columns: 4; }
 #choose-shirts:not(:checked) ~ #items-shirts,
 #choose-hats:not(:checked) ~ #items-hats,
@@ -854,14 +854,17 @@ footer{min-height:116px;background:#0c2e2b;color:#c9ddd8;display:flex;align-item
 }
 .gift-info strong { font: bold clamp(1.1rem, 2vw, 1.47rem)/1.1 var(--serif); letter-spacing: -.025em; }
 .gift-info small { grid-column: 1 / -1; color: #48615a; font-size: .86rem; }
+.gift-info .gift-adult { color: var(--deep); }
+.gift-info .gift-youth { color: #924331; }
 .gift-price { font-size: 1rem; font-weight: 720; }
 #items-hats strong, #items-stickers strong { font-size: 1.08rem; }
 @media (max-width: 990px) {
-  #items-hats, #items-stickers { --columns: 3; }
+  #items-shirts, #items-hats { --columns: 2; }
+  #items-stickers { --columns: 3; }
 }
 @media (max-width: 690px) {
   .gift-choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .gift-list, #items-hats, #items-stickers { --columns: 2; }
+  .gift-list, #items-stickers { --columns: 2; }
   .gift-catalog { margin-top: 1.15rem; }
   .gift-all { font-size: .85rem; padding-inline: 1rem; }
   .gift-info { grid-template-columns: 1fr; padding: .8rem; }

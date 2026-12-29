@@ -160,9 +160,13 @@ export function sequelPurchaseChecks(html) {
 
 export const homeGifts = [
   "https://adognamedfrog-shop.fourthwall.com/",
+  "https://adognamedfrog-shop.fourthwall.com/products/team-frog-adult-tee",
+  "https://adognamedfrog-shop.fourthwall.com/products/team-blaze-adult-tee",
   "https://adognamedfrog-shop.fourthwall.com/products/team-frog-youth-tee",
   "https://adognamedfrog-shop.fourthwall.com/products/team-blaze-youth-tee",
   "https://adognamedfrog-shop.fourthwall.com/products/the-big-barnyard-race-youth-tee",
+  "https://adognamedfrog-shop.fourthwall.com/products/team-frog-adult-embroidered-cap",
+  "https://adognamedfrog-shop.fourthwall.com/products/team-blaze-adult-embroidered-cap",
   "https://adognamedfrog-shop.fourthwall.com/products/team-frog-youth-embroidered-cap",
   "https://adognamedfrog-shop.fourthwall.com/products/team-blaze-youth-embroidered-cap",
   "https://adognamedfrog-shop.fourthwall.com/products/frog-friend-adult-embroidered-cap",

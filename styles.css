@@ -822,6 +822,46 @@ footer{min-height:116px;background:#0c2e2b;color:#c9ddd8;display:flex;align-item
 }
 #items-shirts, #items-hats { --columns: 4; }
 #items-stickers { --columns: 4; }
+#items-stickers .gift-pack { flex-basis: 100%; }
+#items-stickers .gift-pack .gift-product {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: center;
+  border: 1px solid #173f3826;
+}
+#items-stickers .gift-pack-art {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: .5rem;
+}
+#items-stickers img { aspect-ratio: 3 / 4; }
+#items-stickers .gift-pack .gift-info {
+  align-content: center;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .6rem .8rem;
+  align-items: center;
+  height: 100%;
+  border: none;
+  background: var(--deep);
+  color: var(--paper);
+  padding: clamp(1.1rem, 3vw, 2rem);
+}
+#items-stickers .gift-pack strong { font-size: clamp(1.3rem, 2.35vw, 1.8rem); }
+#items-stickers .gift-pack .gift-price { grid-row: 1; grid-column: 2; justify-self: end; font-size: 1.2rem; }
+#items-stickers .gift-pack small { grid-column: 1; color: var(--paper); }
+#items-stickers .gift-pack b {
+  background: var(--gold);
+  color: var(--deep);
+  border-radius: 2rem;
+  font-size: .83rem;
+  padding: .32rem .65rem;
+  white-space: nowrap;
+}
+#items-stickers strong { text-wrap: balance; }
+@media (max-width: 760px) {
+  #items-stickers .gift-pack .gift-product { grid-template-columns: minmax(0, 1fr); }
+  #items-stickers .gift-pack-art { width: min(100%, 28rem); margin-inline: auto; }
+}
 #choose-shirts:not(:checked) ~ #items-shirts,
 #choose-hats:not(:checked) ~ #items-hats,
 #choose-stickers:not(:checked) ~ #items-stickers,
@@ -860,7 +900,7 @@ footer{min-height:116px;background:#0c2e2b;color:#c9ddd8;display:flex;align-item
 #items-hats strong, #items-stickers strong { font-size: 1.08rem; }
 @media (max-width: 990px) {
   #items-shirts, #items-hats { --columns: 2; }
-  #items-stickers { --columns: 3; }
+  #items-stickers { --columns: 2; }
 }
 @media (max-width: 690px) {
   .gift-choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }

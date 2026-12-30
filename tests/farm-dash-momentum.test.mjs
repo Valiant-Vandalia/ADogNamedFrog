@@ -65,7 +65,10 @@ for (const percent of [115,125,135]) {
     assert.equal(h.runnerTime23('Frog'),0);
     ghost.Frog={time:72,pace26:percent===115?125:115};
     assert.equal(h.runnerTime23('Frog'),0);
-    ghost.Frog={time:72,pace26:percent};
+    ghost.Frog={time:72,pace26:percent,bestMedal20:3};
+    assert.equal(h.runnerTime23('Frog'),0);
+    assert.equal(h.paceRecord26('Frog').bestMedal20,3);
+    ghost.Frog.rules36=1;
     assert.equal(h.runnerTime23('Frog'),72);
     assert.equal(h.runnerTime23('Blaze'),0);
     assert.equal(h.betterTime23(71.9999,72),false);

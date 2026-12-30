@@ -406,7 +406,7 @@ const guideText25=Object.freeze({
  8:{"text":"See those paw coins? Run right through 'em!","duration":3.082449},
  9:{"text":"Here comes the hay. Up and over!","duration":3.500408},
  13:{"text":"That mud will slow you down.","duration":3.004082},
- 14:{"text":"Your dash is ready. Give it a try!","duration":3.186939},
+ 14:{"text":"Your power is ready. Give it a try!","duration":2.15},
  15:{"text":"Look there! A secret trail up ahead.","duration":3.683265},
  16:{"text":"Look there! A secret trail up ahead.","duration":3.683265},
  18:{"text":"You found it! Let's see where it leads.","duration":3.657143},
@@ -435,7 +435,10 @@ function say(n,once=false){
  const rank=priority13[n]||1,now=performance.now();
  const farm=data(),lesson=({63:8,16:15,19:18})[n]||n;
  const cueKey='lesson:'+lesson;
- if(n===14&&!powerAllowed24())return;
+ if(n===14){
+  if(!powerAllowed24())return;
+  cue.text=skills[cast.indexOf(g.runner)].split(' · ')[0]+' is ready. Give it a try!'
+ }
  if(cueOwner24!==farm){dismissCue13();nextCue=0;cueOwner24=farm}
  if(once&&farm.lessons24?.includes(lesson))return;
  const audible=cue.src&&unlocked&&!muted&&guideGain13()>0;
@@ -449,14 +452,18 @@ function say(n,once=false){
  if(audible){
   const current=activeCue13;
   prompts.src=cue.src;prompts.volume=guideGain13();
+  // The original recording starts with a dash-only tip. The pause before
+  // “Give it a try!” runs from 1.51 to 2.15 seconds.
   const missed=()=>{if(cueSerial13!==serial)return;restoreMix13();if(caption13.hidden){dismissCue13();nextCue=0}};
-  try{prompts.play().then(()=>{if(cueSerial13===serial&&!muted&&guideGain13()>0)taught24(current)},missed)}catch{missed()}
+  try{
+   if(n===14)prompts.currentTime=1.94;
+   prompts.play().then(()=>{if(cueSerial13===serial&&!muted&&guideGain13()>0)taught24(current)},missed)}catch{missed()}
  }
 }
 const promptFeedback=feedback6;feedback6=function(msg,...args){
  promptFeedback(msg,...args);
  const table=[['Collect paw',8],['Hay ahead',9],['Tap again',7],['Power ready',14],['Lily pad',11],['Leaf pile',12],['Mud',13],['+1 heart restored',10]];
- let line=table.find(([prefix])=>msg.startsWith(prefix));if(line&&(line[1]!==14||g?.runner===cast[0]))say(line[1],true)
+ let line=table.find(([prefix])=>msg.startsWith(prefix));if(line)say(line[1],true)
 };
 const originalSign=sign;sign=function(){let was=g?.fork;originalSign();if(!was&&g?.fork)say(v.forkAssist?16:15,true)};
 let runSerial24=0;
@@ -569,7 +576,7 @@ end=function(){
  const panel=$('panel'),choices=panel.querySelector('.choices');
  panel.classList.add('results20');panel.scrollTop=0;
  syncAudio();if(!g.played23){receipt24(panel,choices);return}
- if(!g.done&&g.record9&&g.runner==='Frog')bark(true);
+ if(!g.done&&g.record9)sample(cast.indexOf(g.runner),1.05,'record');
  const n=pages(),earned=n>before,gift=d.welcome19?.[0];
  const start=n?levels[n-1]:0,goal=levels[n]||0;
  const bar=n>0&&n<34?'<progress aria-label="Coins toward page '+(n+1)+'" max="'+(goal-start)+'" value="'+Math.max(0,lifetime()-start)+'"></progress>':'<br>';
@@ -1047,7 +1054,7 @@ let proximity8=1;function syncAudio(){
 for(const ev of ['pointerdown','keydown'])addEventListener(ev,()=>{unlocked=true;syncAudio();if(state==='home'&&!window.cover21?.started)say(extra6.runs?2:70,true)},{once:true,capture:true});
 document.addEventListener('visibilitychange',()=>{if(window.farmRestoring11)return;if(document.hidden){interruptBook11();persist6()}syncAudio()});
 // Never leave a bark running under page narration or an interrupted session.
-function quietBarks20(){window.cover21?.silenceBark?.();for(const clip of barks)if(!clip.paused)clip.pause()}
+function quietBarks20(){window.cover21?.silenceBark?.();stopCall36()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)quietBarks20()});
 const originalPause17=pause,originalSound17=soundState;
 pause=function(){originalPause17();silenceGame11();quietBarks20();syncAudio()};
@@ -1063,9 +1070,6 @@ soundState=function(){
 $('hold').onclick=pause;
 let nextAmbient11=0;
 const oldTitle=titleMusic;titleMusic=function(){if(!reading)oldTitle()};
-const barks=['5.41','6.20','7.11','3.55'].map(file=>{const clip=new Audio();clip.preload='none';clip.src='sounds/'+file+'.mp3';return clip});let barkTime=-1e4,which=0;
-function bark(double=false){if(!unlocked||!canSound11()||reading||performance.now()-barkTime<(double?900:2150))return;barkTime=performance.now();let a=barks[double?3:which++%3];a.volume=p.fx*.006;a.currentTime=0;a.play().catch(()=>{})}
-const sample6=sample;sample=function(i,r){if(i===0)bark(r===1.05);else sample6(i,r)};
 let noise;
 function prepareNoise06(){
  if(!canSound11()||ac?.state!=='running')return false;
@@ -1104,9 +1108,13 @@ const voice6=voice;voice=function(e,i=cast.indexOf(g?.runner||profile.runner),sa
  if(e==='land'&&i===2)effect(185,410,.085,.036);
  if(e==='hit'&&g)rustle(.19,.14,({hay:3400,log:2700,pool:760,crate:1150})[g.obstacle9]||1450);
  if(e==='power')rustle(.55,.1,650,undefined,i<2&&g?.boost>0);
- if(e==='coin'&&g?.chain===9&&i===0)bark()
+ // Short upper attacks remain audible on small phone speakers.
+ if(e==='foot'&&i===3)effect(580,310,.047,.021,'triangle');
+ if(e==='foot'&&i===2)effect(490,710,.043,.017,'sine')
 };
-const streak6=streak;streak=function(o){streak6(o);if(g.chain%50===0&&g.runner==='Frog')bark(true);if(!reduced&&$('paws').animate&&performance.now()-(g.coinPulse13||0)>140){g.coinPulse13=performance.now();$('paws').animate([{transform:'scale(1)'},{transform:'scale(1.075)'},{transform:'scale(1)'}],{duration:190,easing:'ease-out'})}g.high7=Math.max(g.chain,g.high7||0);};
+const streak6=streak;streak=function(o){streak6(o);if(g.chain===10)sample(cast.indexOf(g.runner),1,'streak');
+ if(g.chain%50===0)sample(cast.indexOf(g.runner),1.05,'frenzy');
+ if(!reduced&&$('paws').animate&&performance.now()-(g.coinPulse13||0)>140){g.coinPulse13=performance.now();$('paws').animate([{transform:'scale(1)'},{transform:'scale(1.075)'},{transform:'scale(1)'}],{duration:190,easing:'ease-out'})}g.high7=Math.max(g.chain,g.high7||0);};
 const events6=events;events=function(o,x){let live=!o.dead;let stop=events6(o,x);
  if(live&&o.dead){if(o.kind==='pile'){if(g.side==null)rustle(.55,.34,3500);if(!reduced)for(let i=0;i<[15,20,11,7][idx()];i++)g.leaves7.push([g.time,rand(-130,210),rand(130,420),i])}
  else if(g.side==null&&(o.kind==='puddle'||o.kind==='pad')){rustle(.26,.22,930);effect(240,620,.11,.06)}
@@ -2137,6 +2145,9 @@ function friendFlight(s,dt){
  a.rise=a.rise==null?target:a.rise+clamp(target-a.rise,-dt*9,dt*9)
 }
 function friendRest(k,p){
+ // Stop on a supported foot, finishing any bound already in progress.
+ if(k===0)return p<=.17?Math.max(.125,p):p<=.62?Math.max(.59,p):1.125;
+ if(k===1)return p<=.11?Math.max(.018,p):p<=.80?Math.max(.72,p):1.018;
  if(k===2)return p>.30?1.145:Math.max(.145,p);
  return .125+Math.ceil((p-.125)*2)/2
 }
@@ -2197,8 +2208,7 @@ function pondTongue(c,a,x,y,reach){
 }
 // A replay only stores time, distance and height. Use its own last
 // touchdown and neighboring samples to recover phase and vertical speed.
-function friendReplayPose(k,m,h,trace,index,f){
- if(reduced)return friendStill(k);
+function replayMotion(m,h,trace,index,f){
  const b=trace[index],d=trace[index+1],n=trace.length-1;
  const speed=i=>{
   const a=trace[Math.max(0,i-1)],z=trace[Math.min(n,i+1)];
@@ -2214,9 +2224,13 @@ function friendReplayPose(k,m,h,trace,index,f){
  if(d[2]<b[2]&&supported(index+1))j++;
  while(j>0&&!supported(j))j--;
  while(j>0&&trace[j-1][2]===trace[j][2])j--;
- const ground=Math.min(h,trace[j][2]);
- const p=h>ground&&v<0?0:(m-trace[j][1])*32/(k===2?228:194);
- return friendPose(k,p,gaitEase((h-ground)/61),gaitEase((v+550)/1100),0)
+ return {air:h-Math.min(h,trace[j][2]),distance:(m-trace[j][1])*32,v,landed:j>0}
+}
+function friendReplayPose(k,m,h,trace,index,f){
+ if(reduced)return friendStill(k);
+ const {air,distance,v}=replayMotion(m,h,trace,index,f);
+ const p=air&&v<0?0:distance/(k===2?228:194);
+ return friendPose(k,p,gaitEase(air/61),gaitEase((v+550)/1100),0)
 }
 function friendGhost(c,k,x,y,m,h,trace,index,f){
  if(!runnerReady23(k))return false;
@@ -2228,8 +2242,8 @@ function friendGhost(c,k,x,y,m,h,trace,index,f){
 const mapClocks=new WeakMap();
 function friendWalk(canvas,k,moving,dt){
  let a=mapClocks.get(canvas);
- if(!a||a.k!==k||reduced){
-  a={k,p:friendRest(k,0)};mapClocks.set(canvas,a)
+ if(!a||a.k!==k||a.reduced!==reduced){
+  a={k,p:friendRest(k,0),reduced};mapClocks.set(canvas,a)
  }
  if(reduced)return a.p;
  if(moving){
@@ -2245,12 +2259,38 @@ function friendWalk(canvas,k,moving,dt){
  }
  return a.p
 }
+// These views have their own playback clocks. Draw at the supplied ground
+// or jump position without using the current race's velocity or equipment.
+function dogView(c,phase,air,rise,item,still){
+ const t=phase*TAU27,w=137*.969;
+ if(still){
+  c.drawImage(art['frog-run'],-w/2,-137,w,137);outfit(c,0,w,137,item);return
+ }
+ c.save();c.translate(0,-boundLift04(t)*(1-gaitEase(air/82)));
+ dog27(c,w,137,t,air,item,clamp(rise,-1,1));c.restore()
+}
+function prepareHub(k){
+ // Changing the runner while already on the map skips the 3D farm load.
+ // Queue just the chosen animal once. The portrait remains an offline fallback.
+ loadRunner11(k,wear15(k)).catch(()=>{})
+}
 function friendHub(canvas,k,phase){
  if(!runnerReady23(k))return false;
+ if(k<2&&!pieces[k].every(im=>im.complete&&im.naturalWidth))return false;
+ const look=wear15(k),overlay=look&&image(outfitPath11(look));
+ const item=overlay?.complete&&overlay.naturalWidth?look:null;
+ const clock=mapClocks.get(canvas);
+ if(clock?.k===k&&clock.rendered===phase&&clock.item===item)return true;
  const c=canvas.getContext('2d');
  if(!c)return false;
- c.clearRect(0,0,400,320);c.save();c.translate(k===2?204:200,317);c.scale(2,2);
- friendPaint(c,k,friendPose(k,phase,0,.5,0));c.restore();return true
+ // Centre the full reach of the trailing paw or extended hind feet.
+ c.clearRect(0,0,400,320);c.save();c.translate(k===0?216:k===2?208:200,317);c.scale(2,2);
+ if(k===0)dogView(c,phase,0,0,item,reduced);
+ else if(k===1)blazePaint(c,blazePose(phase%1),item);
+ else friendPaint(c,k,friendPose(k,phase,0,.5,0),item);
+ c.restore();
+ if(clock?.k===k){clock.rendered=phase;clock.item=item}
+ return true
 }
 
 function stride(c,k,w,h,t,air,item,airPitch=(g?.v||0)/740,bound){
@@ -2289,28 +2329,40 @@ window.run7=(w,h,t,air=g.y,bound)=>{
 };
 window.run7.blaze={advance:blazeAdvance,plant:blazePlant,ready:blazeReady,frame:blazeFrame,shadow:blazeShadow,
  phase:s=>blazeClock(s).p,
- ghost(c,x,y,m,h,velocity){
+ ghost(c,x,y,m,h,trace,index,f){
   if(reduced||!pieces[1].every(im=>im.naturalWidth))return false;
   // Existing replays store distance and altitude, never live skeleton state.
-  const pose=blazePose((m*32/blazeStride)%1,0,h,velocity/740);
+  const {air,distance,v,landed}=replayMotion(m,h,trace,index,f);
+  const phase=air&&v<0?.615:(distance/blazeStride+(landed?.615:0))%1;
+  const pose=blazePose(phase,0,air,v/740);
   const layer=actorLayer(c);
   blazePaint(layer,pose,null);layer.restore();
   c.drawImage(actorBufferRC,x-120,y-192,240,240);return true
  }
 };
-window.run7.friends={phase:friendPhase,plant:friendPlant,coast:friendCoast,foot:friendStep,flight:friendFlight,walk:friendWalk,
+window.run7.dogGhost=(c,x,y,m,h,trace,index,f)=>{
+ if(reduced||!pieces[0].every(im=>im.naturalWidth))return false;
+ const {air,distance,v,landed}=replayMotion(m,h,trace,index,f);
+ const phase=air&&v<0?.47:(distance/stride27+(landed?.47:0))%1;
+ const layer=actorLayer(c);
+ dogView(layer,phase,air,v/740,null,false);
+ layer.restore();c.drawImage(actorBufferRC,x-120,y-192,240,240);return true
+};
+window.run7.friends={phase:friendPhase,plant:friendPlant,coast:friendCoast,foot:friendStep,flight:friendFlight,walk:friendWalk,prepareHub,
  frame:friendFrame,paint:friendPaint,shadow:friendShadow,tongue:pondTongue,ghost:friendGhost,hub:friendHub};
 window.run7.shade=toeShade;
-// The three power lessons follow a level track. Reuse the classic racing
-// poses without touching a live runner's clock, wardrobe or saved ghost.
+// The power lessons use the classic racing poses without touching a live
+// runner's clock, wardrobe or saved ghost.
 window.run7.lesson=async k=>{
  await loadRunner11(k,null);
  const scale=k===1?.56:k===2?.55:.53;
- const stride=k===1?blazeStride:k===2?228:194;
- return (c,distance,powered,still,target)=>{
+ const stride=k===0?stride27:k===1?blazeStride:k===2?228:194;
+ return (c,distance,powered,still,target,height=0,rise=0)=>{
   c.save();c.scale(scale,scale);
   const phase=distance/(stride*scale)%1;
-  if(k===1){
+  if(k===0){
+   dogView(c,height&&rise<0?.47:phase,height/scale,rise,null,still)
+  }else if(k===1){
    blazePaint(c,blazePose(still?.75:phase,powered?1:0),null)
   }else{
    const a=still?friendStill(k):friendPose(k,phase,0,.5,powered?1:0);
@@ -2459,8 +2511,8 @@ function model(c,k,item,t,action,stage=false){
  const still=reduced||action===0;
  const phase=still?0:t,beat=(1+Math.cos(phase))*.5,power=action===4;
  const jump=action===2,land=action===3,recover=action===5,win=action===6;
- const motion=action===1||power,cycle=phase*(power&&k===1?1.35:1);
- const hop=jump?.58+.42*beat:win?.3+.7*beat:0;
+ const motion=action===1||power,cycle=phase*(power&&k===1?1.20:1);
+ const hop=(jump||power&&k===0)?.58+.42*beat:win?.3+.7*beat:0;
  const stepPhase=phase/(2*Math.PI)%1;
  if(item){
   const overlay=image(outfitPath11(item));
@@ -2483,11 +2535,11 @@ function model(c,k,item,t,action,stage=false){
  if(recover)c.rotate(-.09*beat);
  else if(win)c.rotate(k===3?-.025:-.052*beat);
  else if(jump&&k)c.rotate(.044*Math.sin(phase));
- else if(power&&k<2)c.transform(1,0,-.048,1,0,0);
+ else if(power&&k===1)c.transform(1,0,-.048,1,0,0);
  if(stage&&power){
   c.save();c.strokeStyle='#ab6523';c.lineCap='round';c.lineWidth=3;
   if(k===3){c.beginPath();c.ellipse(0,-98,151,112,0,0,Math.PI*2);c.stroke()}
-  if(k<=1)for(let i=0;i<3;i++){
+  if(k===1)for(let i=0;i<3;i++){
    c.beginPath();c.moveTo(-144,-74-i*18);c.lineTo(-115+(i%2)*11,-74-i*18);c.stroke()
   }
   c.restore()
@@ -3129,7 +3181,7 @@ const farmWorld=window.createFarmWorld(root,{
  guide:()=>destination19,follow:follow19,ribbons:()=>count(p.master),runner:idx,sensitivity:()=>data().turn8||1,distance:d=>{proximity8=.38+.62*Math.max(0,1-d/14);if(performance.now()>=nextAmbient11){nextAmbient11=performance.now()+650;syncAudio()}},reduced:()=>reduced,live:()=>state==='home'&&!overhead&&!reading&&$('modal').hidden&&!document.hidden,
  save:(pose,key)=>{if(key===slot6){data().pose=pose;queue6()}},detail:msg,action:i=>i===2&&destination19===2&&journey19().active?.trial>=0?trials[journey19().active.trial][0]:['Adventure Run','Barnyard Race','Choose a Challenge','One Step','Start Practice','Open Storybook','Browse Store','Choose a Runner','View Trophies','Daily & Relay'][i],
  near:i=>{focus=i;data().location=i;syncAudio()},hint:i=>{say([0,0,49,0,0,62,52,4,0,0][i],true);paper()},
- arrive:i=>{focus=i;data().location=i;queue6();if(i===7&&idx()===0)bark()},
+ arrive:i=>{focus=i;data().location=i;queue6();if(i===7)sample(idx(),1,'arrival')},
  foot:()=>voice('foot',idx()),
  enter:i=>{farmWorld.save();data().location=i;queue6();focus=i;runKind6='';click();const a=journey19().active;
  if(i===2&&destination19===2&&a?.trial>=0){
@@ -3771,7 +3823,7 @@ if(window.cover21){
   function level(name,obj,key,min=0,max=100,scale=1){
    const id='slider21'+bits.length;
    bits.push('<label>'+name+'<output></output><input id="'+id+'" type="range" min="'+min+'" max="'+max+'" value="'+Math.round(obj[key]*scale)+'"></label>');
-   hooks.push(()=>{const b=$(id),paint=()=>b.previousElementSibling.textContent=b.value+'%';paint();b.oninput=()=>{obj[key]=+b.value/scale;paint();queue6();syncAudio();soundState()};b.onchange=()=>{if(key==='fx')bark();if(key==='guide')say(70)}})
+   hooks.push(()=>{const b=$(id),paint=()=>b.previousElementSibling.textContent=b.value+'%';paint();b.oninput=()=>{obj[key]=+b.value/scale;paint();queue6();syncAudio();soundState()};b.onchange=()=>{if(key==='fx'){unlock();sample(idx(),1,'preview')}if(key==='guide')say(70)}})
   }
   const d=data();
   if(!which){
@@ -3840,13 +3892,13 @@ if(window.cover21){
  runners=function(i=idx()){
   runners21(i);
   const select=$('choose');select.textContent=available(i)?'Select '+cast[i]:'Show me how';
-  select.className='primary';select.onclick=()=>{if(!available(i)){openJournal();return}profile.runner=cast[i];mode=v.mode='run';save();updateRunner();persist6();back()};
+  select.className='primary';select.onclick=()=>{if(!available(i)){openJournal();return}unlock();profile.runner=cast[i];sample(i,1,'select');mode=v.mode='run';save();updateRunner();persist6();back()};
   panel.querySelectorAll('.choices button').forEach(b=>{if(b.textContent.startsWith('Race with'))b.remove()});
   const preview=$('runnerLook15');
   preview.dataset.runner=i;
   window.academy31?.brief?.('runner',i);
   const b=make('button','exitRunner21','‹ Back');b.className='wood';b.onclick=back;select.before(b);
-  cast.forEach((_,k)=>bind('pet'+k,()=>{runners(k);if(available(k))voice('double',k)}))
+  cast.forEach((_,k)=>bind('pet'+k,()=>{stopCall36();runners(k);if(available(k)){warmRunner36(k);sample(k,1,'preview');voice('jump',k)}}))
  };
  window.addEventListener('keydown',e=>{
   if(window.story31?.active)return;

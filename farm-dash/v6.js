@@ -378,7 +378,7 @@ const fieldRules6=[
  ['star','Golden star','Reward','+100 points plus streak points and three power. Secret stars add +150 each when you return to the farm.'],
  ['rail.webp','Fence rail','Neutral','Land on top or run safely underneath.'],
  ['puddle.webp','Mud puddle','Neutral','Slows your run briefly but adds two power. No heart lost.'],
- ['hay.webp','Hay bale','Hazard','Jump over it or use your protective ability. A hit costs a heart and drops your multiplier in standard runs.'],
+ ['hay.webp','Hay bale','Hazard','Jump over it or use Old Tortoise’s Shell Guard. A hit costs a heart and drops your multiplier in standard runs.'],
  ['crate.webp','Crate','Hazard','Jump over it. A collision costs one heart.'],
  ['log.webp','Wide bale','Hazard','Jump over it. A collision costs one heart.'],
  ['pool.webp','Deep water','Hazard','Jump or bounce over the water. One heart lost if you touch it.'],
@@ -533,24 +533,30 @@ function relayPage6(){
  page('Family relay','<img class="vista" src="cards/208.webp" alt="The farm"><p>Two turns on the same 100 m Barnyard trail. Hand the device to the next player. Most points wins, then most coins, then fewest hits.</p><p class="note">Both use '+profile.runner+' and the same difficulty. No online account or extra purchase.</p>',[homeB,button('relayStart','Player 1',()=>{relay6={runner:profile.runner,gentle:v.gentle,turns:[]};runKind6='relay';mission=10;mode='trial';start()})])
 }
 // Compare what we actually display. A tie to a hundredth never erases a ghost.
-// One personal ghost per runner. The first finish at this pace sets
-// a new benchmark. Earlier clocks do not grant a record or medal.
+// Keep medals and earlier times. Only a ghost with the same movement
+// rules and pace is eligible as a rival on the next start.
 function paceRecord26(n){
  const ghost=extra6.ghost[n];
  return ghost?.pace26===RACE_PACE26?ghost:undefined
 }
-function runnerTime23(n){return paceRecord26(n)?.time||0}
+function runnerTime23(n){
+ const record=paceRecord26(n);
+ return record?.rules36===1?record.time:0
+}
 function betterTime23(t,prior){
  return !prior||Math.round(t*100)<Math.round(prior*100)
 }
 function ghostFor23(runner){
  const prior=paceRecord26(runner);
- return validTrace24(prior)&&Math.round(prior.time*100)===Math.round(runnerTime23(runner)*100)?prior.points:null
+ return prior?.rules36===1&&validTrace24(prior)&&Math.round(prior.time*100)===Math.round(runnerTime23(runner)*100)?prior.points:null
 }
 function race6(){
  const runner=profile.runner,bestTime=runnerTime23(runner),personal=bestTime?'Your best · '+preciseTime17(bestTime):'Finish to save your first time.';
+ const prior=paceRecord26(runner);
+ const legacy=prior?.rules36===1?prior.priorTime36:prior?.time;
+ const oldTime=finite24(legacy)&&legacy>0?'Previous rules · '+preciseTime17(legacy)+'<br>':'';
  const ghost=extra6.seven?.ghost===false?'Race ghost is off.':ghostFor23(runner)?'Race the shadow of your best run.':'Beat the silver marker. Your time becomes your ghost.';
- page('Big Barnyard Race','<img class="vista" src="finish.webp" alt="The race route"><p>'+runner+' · 1,200 m</p><p><b>'+personal+'</b><br>'+ghost+'</p><div class="raceGoals20"><b>Gold</b> Under '+preciseTime17(thresholds[runner][0])+' with '+goldJumps20+' precision jumps<br><b>Silver</b> Under '+preciseTime17(thresholds[runner][1])+'<br><b>Bronze</b> Cross the ribbon</div><p class="note">Center one jump over a hazard for a burst of speed. Coins bank every 300 m. A third hit resets the stretch and adds five seconds.</p>',[homeB,button('raceStart','Race now',()=>{runKind6='';choose('cup')})])
+ page('Big Barnyard Race','<img class="vista" src="finish.webp" alt="The race route"><p>'+runner+' · 1,200 m</p><p><b>'+personal+'</b><br>'+oldTime+ghost+'</p><div class="raceGoals20"><b>Gold</b> Under '+preciseTime17(thresholds[runner][0])+' with '+goldJumps20+' precision jumps<br><b>Silver</b> Under '+preciseTime17(thresholds[runner][1])+'<br><b>Bronze</b> Cross the ribbon</div><p class="note">Center one jump over a hazard for a burst of speed. Coins bank every 300 m. A third hit resets the stretch and adds five seconds.</p>',[homeB,button('raceStart','Race now',()=>{runKind6='';choose('cup')})])
  window.barn30?.challenge();
  window.academy31?.brief?.('cup',cast.indexOf(profile.runner))
 }
@@ -596,6 +602,7 @@ locations6.forEach((l,i)=>{
 function hubRender6(){
  let i=cast.indexOf(profile.runner);$('hubRunnerPic').src=avatar(profile.runner);$('hubRunnerName').textContent=profile.runner;$('hubRunnerAbility').textContent=['Frog Leap','Lightning Dash','Tongue Snatch','Shell Guard'][i];$('hubAvatar').dataset.runner=i;$('hubActor').src=avatar(profile.runner);
  $('hubActor').style.visibility='';$('hubFriend').hidden=true;
+ if(!hub.hidden)window.run7?.friends?.prepareHub(i);
  $('hubSound').textContent=muted?'Sound off':'Sound on';$('hubSaves').textContent='Farm '+(slot6+1);$('hubProgress').textContent=cardsWon()+' / 36 pictures · '+won()+' / 20 medals · '+count(v.secrets)+' / 6 trails';updateNear6();
 }
 // Walkable ground is traced over the source page: structures, garden and pond stay solid.
@@ -671,10 +678,10 @@ function hubLoop(t){
  if(state==='home'&&!hub.hidden&&!document.hidden){let dx=0,dy=0;
   if(hubDirection.size){dx=Number(hubDirection.has('right'))-Number(hubDirection.has('left'));dy=Number(hubDirection.has('down'))-Number(hubDirection.has('up'))}
   else if(aim){dx=aim.x-hx;dy=aim.y-hy;if(Math.hypot(dx,dy)<.9){hx=aim.x;hy=aim.y;aim=walkQueue6.shift()||null;if(!aim){targetSign=-1;$('hubTarget').hidden=true}dx=dy=0}}
-  let d=Math.hypot(dx,dy);if(d>0){let speed=[23,26,22,17][cast.indexOf(profile.runner)];let move=Math.min(speed*dt,aim?d:Infinity);let nx=clamp(hx+dx/d*move,6,95),ny=clamp(hy+dy/d*move,17,96);if(walkable6(nx,ny)){hx=nx;hy=ny}else if(walkable6(nx,hy)){hx=nx}else if(walkable6(hx,ny)){hy=ny}if(Math.abs(dx)>.1)hubFacing=dx<0?-1:1;hubWalk+=dt;if(hubWalk>.52){hubWalk=0;voice('foot');}
+  let d=Math.hypot(dx,dy);if(d>0){let speed=23;let move=Math.min(speed*dt,aim?d:Infinity);let nx=clamp(hx+dx/d*move,6,95),ny=clamp(hy+dy/d*move,17,96);if(walkable6(nx,ny)){hx=nx;hy=ny}else if(walkable6(nx,hy)){hx=nx}else if(walkable6(hx,ny)){hy=ny}if(Math.abs(dx)>.1)hubFacing=dx<0?-1:1;hubWalk+=dt;if(hubWalk>.52){hubWalk=0;voice('foot');}
   }
   const k=cast.indexOf(profile.runner),sprite=$('hubFriend');
-  const showing=k>=2&&window.run7?.friends?.hub(sprite,k,window.run7.friends.walk(sprite,k,!!d,dt));
+  const showing=window.run7?.friends?.hub(sprite,k,window.run7.friends.walk(sprite,k,!!d,dt));
   sprite.hidden=!showing;
   if(showing)sprite.style.transform='scaleX('+hubFacing+')';
   $('hubActor').style.visibility=showing?'hidden':'';
@@ -753,7 +760,7 @@ step=function(dt){
     feedback6(hint,'neutral',phase===1?1.45:1.75)
    }
   }
-  if(mode!=='trial'&&powerAllowed24()&&g.charge===12&&!g.readyShown&&!g.powerTaught17&&$('feedback6').hidden){g.readyShown=g.powerTaught17=true;feedback6('Power ready · tap ability or press D!','good',2.2)}
+  if(mode!=='trial'&&powerAllowed24()&&g.charge===12&&!g.readyShown&&!g.powerTaught17&&$('feedback6').hidden){g.readyShown=g.powerTaught17=true;feedback6('Power ready · tap '+actionLabels36[cast.indexOf(g.runner)].slice(0,-1)+' or press D','good',2.2)}
   if(g.charge<12)g.readyShown=false;
  }
 };
@@ -782,9 +789,11 @@ draw=function(){
    const who=cast.indexOf(g.runner);
    if(who>=2)window.run7.friends.ghost(ctx,who,x,ground-y,m,y,a,k,f);
    else if(who===1){
-    if(!window.run7.blaze.ghost(ctx,x,ground-y,m,y,(c[2]-b[2])/(c[0]-b[0]||.25)))
+    if(!window.run7.blaze.ghost(ctx,x,ground-y,m,y,a,k,f))
      picture('blaze-run',x,ground-y,138,128)
-   }else picture('frog-run',x,ground-y,127,137)
+   }else if(!window.run7.dogGhost(ctx,x,ground-y,m,y,a,k,f)){
+    picture('frog-run',x,ground-y,137*.969,137)
+   }
   }
  }
  ctx.restore()
@@ -851,7 +860,9 @@ function resolveRun24(){
   const tieWithoutTrace=!ghostFor23(g.runner)&&Math.round(g.time*100)===Math.round(g.best17*100);
   const previous=paceRecord26(g.runner),bestMedal20=Math.max(previous?.bestMedal20||0,raceRank(g.runner,g.time));
   if(betterTime23(g.time,g.best17)||tieWithoutTrace){
-   const record={pace26:RACE_PACE26,time:g.time,points:g.trace,bestMedal20};
+   const record={pace26:RACE_PACE26,rules36:1,time:g.time,points:g.trace,bestMedal20};
+   const priorTime=previous?.rules36===1?previous.priorTime36:previous?.time;
+   if(finite24(priorTime)&&priorTime>0)record.priorTime36=priorTime;
    if(validTrace24(record))extra6.ghost[g.runner]=record
   }else if(previous)previous.bestMedal20=bestMedal20
  }
@@ -900,7 +911,7 @@ end=function(){
   if(mode==='cup'){
    const diff=(Math.round(g.time*100)-Math.round(g.best17*100))/100;
    const verdict=!g.best17?'First finish':diff===0?'Matched your best':diff<0?'New best · '+(-diff).toFixed(2)+'s faster':diff.toFixed(2)+'s off your best';
-   let tip=g.retries?'Checkpoint penalties added '+g.retries*5+' seconds. '+(tip9||'Save your power for a tricky stretch.'):g.finalGap17<-.1&&diff>0?'You led with 100 m left. Save power for the finish.':g.hits?tip9||'Watch the jump cue.':!g.dashes?'Use a full power meter on the next stretch.':!g.perfect9?'Try one centered jump for a speed burst.':g.arcs9?'You collected '+g.arcs9+(g.arcs9===1?' full coin arc.':' full coin arcs.'):'Follow a full coin arc for 35 extra points.';
+   let tip=g.retries?'Checkpoint penalties added '+g.retries*5+' seconds. '+(tip9||'Save your power for a tricky stretch.'):g.finalGap17<-.1&&diff>0?'You led with 100 m left. Center your jumps on the last hill.':g.hits?tip9||'Watch the jump cue.':!g.dashes?'Use a full power meter on the next stretch.':!g.perfect9?'Try one centered jump for a speed burst.':g.arcs9?'You collected '+g.arcs9+(g.arcs9===1?' full coin arc.':' full coin arcs.'):'Follow a full coin arc for 35 extra points.';
    const rank=raceRank(g.runner,g.time),missing=goldJumps20-(g.perfect9||0);
    const [gold,silver]=thresholds[g.runner],goal=rank===1?silver:gold;
    const need=Math.max(0,(Math.round(g.time*100)-Math.round(goal*100)+1)/100);
@@ -917,7 +928,7 @@ end=function(){
      if(-change>loss){loss=-change;slow=j}
     }
     if(!g.retries&&rank===3){
-     if(diff>=0&&slow>=0)tip='You lost '+loss.toFixed(2)+'s in '+names[mainRoute[slow]]+'. Save a power for that stretch.';
+     if(diff>=0&&slow>=0)tip='You lost '+loss.toFixed(2)+'s in '+names[mainRoute[slow]]+'. Center your jumps there.';
      else if(section>=0)tip='You gained '+gain.toFixed(2)+'s in '+names[mainRoute[section]]+'.'
     }
    }

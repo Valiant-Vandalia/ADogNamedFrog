@@ -9,6 +9,7 @@
     "audit:json": "node scripts/site-audit.mjs --json",
     "audit:live": "node scripts/site-audit.mjs --live",
     "test": "node --test tests/*.test.mjs",
-    "check": "node scripts/check.mjs"
+    "check": "node scripts/check.mjs",
+    "precheck": "node tools/build-cache.mjs"
   }
 }

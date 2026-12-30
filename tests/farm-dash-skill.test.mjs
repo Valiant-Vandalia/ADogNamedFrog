@@ -71,7 +71,7 @@ test('All twelve race sections have real crossings, room to land and visible rew
         assert(tail,label);
         const {radius,offset} = w.FrogTrail14;
         const near = o.x + offset(o) - radius(o), far = tail.x + offset(tail) + radius(tail);
-        const speed = (335+Math.min(155,i*19))*(runner === 'Tortoise' ? .96 : 1);
+        const speed = (335+Math.min(155,i*19));
         assert((far-near)/speed <= .352001,label);
       }
       const centers = obstacles.map(o => o.x+(o.pair ? 39 : 0)).sort((a,b) => a-b);
@@ -169,4 +169,21 @@ test('Shuffling later Adventure laps leaves a landing before the next crossing',
     }
     assert.equal(ofKind(w.g.items,'gate').length,24);
   }
+});
+
+test('The same course has identical pickup positions and collision geometry for all four runners',()=>{
+ const compare=(mode,options)=>{
+  const courses=runners.map(runner=>{
+   const w=harness(mode,{...options,runner});
+   return JSON.stringify(w.g.items)
+  });
+  for(const other of courses.slice(1))assert.equal(other,courses[0],mode+' '+JSON.stringify(options))
+ };
+ for(const assisted of [true,false]){
+  for(let mission=0;mission<20;mission++)compare('trial',{mission,assisted});
+  for(const seed of [0,27,1301])compare('run',{seed,assisted,limit:2400});
+ }
+ compare('cup',{});
+ compare('trial',{mission:10,runKind6:'practice',assisted:true});
+ compare('trial',{mission:10,runKind6:'relay'})
 });

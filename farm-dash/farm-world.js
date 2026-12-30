@@ -462,7 +462,7 @@ window.createFarmWorld=function(root,api){
    let ease=1-Math.exp(-dt*19);
    turn8+=(clamp(axis+rawTurn,-1,1)-turn8)*ease;pace8+=(clamp(drive+rawFwd,-1,1)-pace8)*ease;
    let turn=Math.abs(turn8)>.02?turn8:0,fwd=Math.abs(pace8)>.02?pace8:0;
-   let speed=[4.65,5.25,3.95,3.65][api.runner()],moving=false;
+   let speed=4.65,moving=false;
    if(!miniOpen&&(turn||fwd||side)){cancel();pos.yaw+=turn*dt*1.75*api.sensitivity();let norm=Math.max(1,Math.hypot(fwd,side));move((Math.sin(pos.yaw)*fwd+Math.cos(pos.yaw)*side)*speed*dt/norm,(-Math.cos(pos.yaw)*fwd+Math.sin(pos.yaw)*side)*speed*dt/norm);moving=!!(fwd||side);needDraw=true}
    else if(!miniOpen&&stepTo22&&dt>0){
      const d=dist(pos,stepTo22),r=Math.min(1,speed*dt/Math.max(.001,d));

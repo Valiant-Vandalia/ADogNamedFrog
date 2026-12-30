@@ -149,8 +149,9 @@
   const speed=Math.max(1,(run.velocity||run.speed||1)/pace);
   // Estimate arrival past the end of a sprint, slip or precision burst.
   // Extrapolating the current speed alone can move a cue after it appears.
-  const expires=(run.boost||run.slip||run.flow17||0)*pace;
-  const cruise=run.boost?run.speed/pace:run.slip?speed/.78:run.flow17?speed/(mode==='run'?1.045:1.075):speed;
+  const sprint=run.runner==='Blaze'&&run.boost;
+  const expires=(sprint||run.slip||run.flow17||0)*pace;
+  const cruise=sprint?run.speed/pace:run.slip?speed/.78:run.flow17?speed/(mode==='run'?1.045:1.075):speed;
   const arrival=distance=>{
    const t=distance/speed;
    if(!expires||t<=expires||!cruise)return t;
@@ -200,9 +201,9 @@
    best.action=best.eta>.27?'Get ready':'Jump onto rail';
    best.effect='Land on two rails'
   }
-  const safety=Math.max(0,run.hit||0,run.boost>0&&run.runner!=='Green Frog'?run.boost+.85/pace:0);
+  const safety=Math.max(0,run.hit||0,run.boost>0&&run.runner==='Tortoise'?run.boost:0);
   if(best.type==='hazard'&&!run.practice25&&safety*pace>best.eta+.045){
-   best.action='Protected';best.effect=run.hit>0?'Recovery is active':run.runner==='Tortoise'?'Shell Guard is active':'Dash protection is active';
+   best.action='Protected';best.effect=run.hit>0?'Recovery is active':'Shell Guard is active';
   }else if(best.type==='hazard'){
    // Allow 118 ms more response time than V22. Keep the far edge
    // inside a quick tap's descent even on the slowest wide crossings.

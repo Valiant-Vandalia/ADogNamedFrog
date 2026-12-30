@@ -36,7 +36,7 @@ window.academy31=(()=>{
   coins:['Coin curves','Start at the first paw coin. Follow the whole curve to collect them all.','coin','meadow',['Hold Jump']],
   momentum:['Keep your speed','A well-timed jump gives you extra speed in the big race. Land before the next jump.','maple','finish',['Jump','Jump']],
   damage:['Save a heart','A hit costs a heart. Jump over the bale, then reach for a carrot to get a heart back.','carrot','garden',['Jump','Jump','Jump again']],
-  power:['Power up','Paw coins charge your meter. At 12, use the power button. Here comes the last coin!','coin','meadow',['Dash!']],
+  power:['Power up','Paw coins charge your meter. At 12, use the power button. Watch Frog leap over the hay.','coin','meadow',['Leap!']],
   fork:['Take a secret trail','Tap the trail sign to turn. Tap it again to cancel. Leave it alone to stay on the main track.','maple','orchard',['Take trail']],
   gold:['Earn Gold','Meet the goal, collect enough coins and finish clean. Check the skill and jump limit on each challenge.','ribbon','finish',['Hold Jump']],
   pads:['Lily pads','Jump over the bale. Stay low to let the lily pad bounce you.','pad','pond',['Jump']],
@@ -49,8 +49,8 @@ window.academy31=(()=>{
   falling:['Falling hay','Watch the bale drop. Hold Jump as it falls toward the arrow to sail over it.','apple','orchard',['Hold Jump']],
   pair:['Two in a row','Hold Jump once to clear both wide bales. Aim the middle of your leap between them.','log','hollow',['Hold Jump']],
   frenzy:['Golden Paw Frenzy','Keep collecting to build a streak. Every 50 in a row starts a Golden Paw Frenzy. These last five take you there!','coin','meadow',['Hold Jump']],
-  'runner-0':['Frog Leap','Dash from the ground or save a full meter for a third leap. Tap Leap after two jumps.','@0','track',['Jump','Jump again','Leap!']],
-  'runner-1':['Lightning Dash','Fill the meter with paw coins. Tap Sprint for a burst of speed and protection.','@1','meadow',['Sprint!']],
+  'runner-0':['Frog Leap','Tap Leap for a high jump. Try it after two jumps to reach even higher!','@0','track',['Jump','Jump again','Leap!']],
+  'runner-1':['Lightning Dash','Tap Sprint on open ground for a burst of speed. You still need to jump over hazards!','@1','meadow',['Sprint!']],
   'runner-2':['Tongue Snatch','Tap Snatch near a line of treats. Green Frog pulls them in. Keep jumping over hazards!','@2','pond',['Snatch!']],
   'runner-3':['Shell Guard','With a full meter, tap Guard. Run through the hay while your shell shines.','@3','hollow',['Guard!']],
   'trail-0':['Hidden Pond','Let the pad launch you. Tap again in the air to reach the star.','pad','pond',['Jump again']],
@@ -91,7 +91,7 @@ window.academy31=(()=>{
     group(kind,title,Array.from({length:count},(_,i)=>{
      const key=kind+'-'+i;
      return {key,pic:kind==='cup'?avatar(cast[i]):imgOf(kind==='trial'?backgrounds[trials[i][2][0]]:trinkets[i]),
-      title:kind==='cup'?racers[i]:filmName(kind,i),note:(kind==='trail'?'8 stars':kind==='cup'?'Gold':'Frog · Gold')+(clips[key]?' · '+clock(Math.ceil(clips[key].duration)):''),
+      title:kind==='cup'?racers[i]:filmName(kind,i),note:(kind==='trail'?'8 stars':kind==='cup'?'Gold · Earlier rules':'Frog · Earlier rules')+(clips[key]?' · '+clock(Math.ceil(clips[key].duration)):''),
       open:()=>film(kind,i,null,null,()=>school('films',null,key))}
     }))
    }
@@ -121,7 +121,7 @@ window.academy31=(()=>{
    if(missing>0)return ['precision','precision',missing+' more precision jump'+(missing===1?'':'s')+' for Gold'];
    const gap=Math.round(run.time*100)-Math.round(thresholds[run.runner][0]*100)+1;
    if(run.retries)return ['precision','damage','A restart adds five seconds. Watch the timing.'];
-   if(gap>0)return ['power','runner-'+i,'Cut '+(gap/100).toFixed(2)+' seconds for Gold'];
+   if(gap>0)return [i===1?'power':'precision',i===1?'runner-1':'precision','Cut '+(gap/100).toFixed(2)+' seconds for Gold'];
    return ['precision','precision','Watch a clean jump']
   }
   const rule=challengeRule24(i),skill=challengeSkill24(rule,run);
@@ -203,7 +203,7 @@ window.academy31=(()=>{
   options.append(restart,slow);
   movie.onloadedmetadata=()=>{
    if(closed||failed)return;
-   note.textContent=who+' · Standard pace · '+clip.result;
+   note.textContent=who+(kind==='trail'?' · Standard pace · ':' · Earlier rules · ')+clip.result;
    if(Number.isFinite(movie.duration))range.max=movie.duration;
    if(start>0)seek(start);
    update(start)
@@ -255,9 +255,9 @@ window.academy31=(()=>{
    emit(id==='lights'?'glow':id==='double'||leap?'carrot':'star',.65,lift(.65)+13,47)
   }else if(['runner-1','runner-2','runner-3','power'].includes(id)){
    marks=[.33];power=true;lift=()=>0;
-   if(id==='power')emit('coin',.2,12,48);
+   if(id==='power'){emit('coin',.2,12,48);lift=t=>arc(t,.33,.92,141)}
    if(id==='runner-2')for(let i=0;i<5;i++)emit(i===3?'carrot':'coin',.52+i*.10,85-10*i,40);
-   else emit('hay',.69,0,72)
+   else if(id!=='runner-1')emit('hay',.64,0,72)
   }else if(['momentum','damage','trail-1'].includes(id)){
    marks=id==='damage'?[.14,.53,.64]:[.14,.56];
    lift=t=>arc(t,.14,.49,86)+arc(t,marks[1],.94,id==='damage'?133:id==='trail-1'?115:86);
@@ -287,10 +287,12 @@ window.academy31=(()=>{
   return {marks,items,lift,power,bg,runner,steps}
  }
  function stage31(canvas,id,d){
-  const c=canvas.getContext('2d'),cache=new Map(),x=t=>56+488*t;
+  const c=canvas.getContext('2d'),cache=new Map();
+  // Keep the same endpoints and accelerate after the Sprint prompt.
+  const x=t=>56+488*(id==='runner-1'?(t+.20*Math.max(0,t-.33))/(1+.20*.67):t);
   let last=0,runnerPaint=null;
   // The diagrams remain usable offline with only a cached portrait.
-  if(d.runner&&window.run7?.lesson){
+  if(d.power&&window.run7?.lesson){
    window.run7.lesson(d.runner).then(render=>{
     if(canvas.isConnected){runnerPaint=render;paint(last)}
    },()=>{})
@@ -379,15 +381,26 @@ window.academy31=(()=>{
      draw('apple.webp',xx,y-164*(1-clamp01(t/.46)**2),w);
     }
     else if((key==='log'||key==='crate')&&window.drawHazard14)window.drawHazard14(c,key,xx,y,w,key==='log'?50:62);
-    else if(!(t>=at&&['coin','baby','carrot'].includes(key))&&!(d.power&&t>=at&&key==='hay')&&pull<1)draw(imgOf(key),xx,y,w);
+    else if(!(t>=at&&['coin','baby','carrot'].includes(key))&&!(id==='runner-3'&&t>=at&&key==='hay')&&pull<1)draw(imgOf(key),xx,y,w);
    }
    oval(cx,236,42,7,'#38221054');
    if(d.power&&t>d.marks.at(-1)){
-    oval(cx,cy-35,48,46,'#ffee806e');c.strokeStyle='#fff5ad';c.lineWidth=4;c.stroke();
+    if(id==='runner-1'){
+     c.strokeStyle='#ffeb94';c.lineWidth=4;c.lineCap='round';
+     for(let n=0;n<3;n++){
+      c.beginPath();c.moveTo(cx-42,cy-23-11*n);
+      c.lineTo(cx-(n===1?93:74),cy-23-11*n);c.stroke()
+     }
+    }
+    oval(cx,cy-35,48,46,'#ffee806e');
+    if(id==='runner-3'){c.strokeStyle='#fff5ad';c.lineWidth=4;c.stroke()}
     if(target&&!runnerPaint){c.beginPath();c.moveTo(cx+18,cy-41);c.lineTo(cx+target.x,cy+target.y);c.strokeStyle='#cc5469';c.lineWidth=6;c.stroke()}
    }
    c.translate(cx,cy);
-   if(runnerPaint)runnerPaint(c,cx-x(0),t>d.marks.at(-1),still(),target);
+   if(runnerPaint){
+    const rise=(d.lift(clamp01(t+.004))-d.lift(clamp01(t-.004)))/5.6;
+    runnerPaint(c,cx-x(0),t>d.marks.at(-1),still(),target,h,rise)
+   }
    else{
     if(d.runner===3)c.scale(-1,1);
     c.shadowColor='#48230770';c.shadowBlur=9;c.shadowOffsetY=5;draw(avatar(cast[d.runner]),0,0,96,80)
@@ -402,7 +415,7 @@ window.academy31=(()=>{
   const d=diagram(id),[title,tip]=lessons[id];
   let frame=0,hold=0,closed=false,down=false,blocked=false;
   const cancel=()=>{cancelAnimationFrame(frame);clearTimeout(hold);down=false};
-  const panel=show(title,()=>{closed=true;cancel();onward?.()});
+  const panel=show(title,()=>{closed=true;cancel();if(d.power)stopCall36();onward?.()});
   panel.classList.add('a31lesson');
   const stage=make('div','a31stage'),canvas=make('canvas',''),flag=make('span','a31flag');
   canvas.width=1200;canvas.height=556;canvas.setAttribute('aria-label',tip);canvas.setAttribute('role','img');
@@ -441,6 +454,7 @@ window.academy31=(()=>{
   function go(){
    if(phase!=='ready')return;
    const at=marks[step],dest=marks[++step]??1;
+   if(d.power&&step===marks.length){unlock();sample(d.runner,1,'lesson',panel)}
    phase='moving';set('Keep going','Follow the dotted path.',steps[step]||'Landing…');
    move(at,dest,Math.max(260,(dest-at)*1420),step<steps.length?ready:finish)
   }

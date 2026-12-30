@@ -38,7 +38,7 @@
   const src=window.barnAlbumSource30();
   const {d}=src, racers=cast.map((name,i)=>{
    const pace=paceRecord26(name);
-   return {time:pace?.time||0,medal:pace?.bestMedal20||0,
+   return {previous:!!pace&&pace.rules36!==1,time:pace?.time||0,medal:pace?.bestMedal20||0,
     finished:!!d.claims['finish'+i]||!!pace?.time, ribbons:num(p.master>>(3*i),3)}
   });
   const stars=sideNames.map((_,i)=>has(p.gold,i)?8:d.stars[i]);
@@ -126,7 +126,7 @@
    '<div><small>'+(available(k)?'Racing friend':'Meet through Adventure')+'</small><strong>'+name+'</strong></div></div>'+
    '<div class="storyA30"><strong>'+story+'</strong><small>Favorite place · '+names[favorite]+'</small>'+
    '<div>'+skills[k]+' '+tip+'</div></div>'+
-   '<div class="statsA30">'+block(r.time?preciseTime17(r.time):'—','Best race')+block(r.medal?medals[r.medal]:'—','Best race medal')+
+   '<div class="statsA30">'+block(r.time?preciseTime17(r.time):'—',r.previous?'Previous rules':'Best race')+block(r.medal?medals[r.medal]:'—','Best race medal')+
    block(stat.coins||0,'Best run coins')+block(stat.chain||0,'Paw streak')+block(stat.clean||0,'Clean sections')+block(owned.length,'Outfits')+'</div>'+
    heading('Mastery ribbons',r.ribbons,3)+mastery(k).map(([label,value,total],i)=>goal(label,has(p.master,k*3+i)?total:Math.min(total,value),total)).join('')+
    (owned.length?'<div class="storyA30"><strong>Wardrobe</strong><div>'+owned.map(item=>item.name+(item===wear?' ✓':'')).join(' · ')+'</div></div>':'')

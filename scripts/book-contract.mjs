@@ -71,7 +71,7 @@ const runtimeFile = /^(?:index\.html|manifest\.webmanifest|OFL\.txt|ui\.ttf|[\w-
 const gameMedia = /^(?:(?:cards|parts|shop-art|wardrobe16|sounds(?:\/guide)?|world(?:\/(?:clean|material14|mesh-hd))?)\/)?[\w-]+(?:\.\d+)?\.(?:webp|png|mp3)$/;
 
 // Only the five films, their captions and the finite set of checked runs.
-const playerMedia = /^(?:cinema31\/[1-5]\.(?:mp4|vtt)|academy31\/(?:trial-1?\d|cup-[0-3]|trail-[0-5])\.mp4)$/;
+const playerMedia = /^(?:cinema31\/[1-5]\.(?:mp4|vtt)|academy31\/(?:(?:g38\/)?(?:trial-1?\d|cup-[0-3])|trail-[0-5])\.mp4)$/;
 export function farmDashChecks(files) {
   const game = files.filter(path => path.startsWith('farm-dash/'));
   const story = game.filter(path => path.startsWith('farm-dash/story/'));

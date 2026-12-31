@@ -50,7 +50,7 @@ test('Every filmed route has a matching title and valid chapter points', () => {
   for(const [kind,labels] of [['trial',trials.map(r=>r[0])],['cup',Array(4).fill('Barnyard Race')],['trail',sideNames]]){
     labels.forEach((label,i)=>{
       const id=kind+'-'+i, clip=clips[id];
-      assert(existsSync(asset('academy31/'+id+'.mp4')),id+' missing footage');
+      assert(existsSync(asset((kind==='trail'?'academy31/':'academy31/g38/')+id+'.mp4')),id+' missing footage');
       assert.equal(clip.title,label,id);
       assert(clip.cue>=0 && clip.cue<clip.duration,id);
       assert(clip.cues.length && clip.result,id);
@@ -90,7 +90,7 @@ test('Cup coaching respects the actual strict time and precision thresholds for 
 
 test('Barnyard chapters match the encoded film lengths and the race judge',()=>{
   for(const [i,runner] of Object.keys(thresholds).entries()){
-    const id='cup-'+i,clip=clips[id],data=readFileSync(asset('academy31/'+id+'.mp4'));
+    const id='cup-'+i,clip=clips[id],data=readFileSync(asset('academy31/g38/'+id+'.mp4'));
     // Check the ISO movie header in the actual published file, in seconds.
     const header=data.indexOf('mvhd');
     assert.ok(header>0 && header<data.indexOf('mdat'),id);

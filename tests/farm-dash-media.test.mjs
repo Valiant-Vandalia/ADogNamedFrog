@@ -9,12 +9,17 @@ const films = shots.flatMap((_, n) => ['vtt','mp4'].map(ext => 'cinema31/'+(n+1)
 for (const [kind, count] of [['trial',20],['cup',4],['trail',6]])
   for (let n=0; n<count; n++) films.push('academy31/'+kind+'-'+n+'.mp4');
 
+// Retain the old URLs for existing tabs. Only these 24 additional runs are public.
+for (const [kind,count] of [['trial',20],['cup',4]])
+  for (let n=0; n<count; n++) films.push('academy31/g38/'+kind+'-'+n+'.mp4');
+
 test('the complete film library is declared and extra footage and source files are rejected', () => {
   assert.deepEqual(inventory.filter(s => /^farm-dash\/(academy31|cinema31)\//.test(s)).sort(),
     films.map(s => 'farm-dash/'+s).sort());
   for (const extra of ['cinema31/0.mp4','cinema31/6.vtt','academy31/trial-20.mp4',
     'academy31/trial-01.mp4','academy31/cup-4.mp4','academy31/trail-6.mp4',
-    'academy31/../trial-1.mp4','cinema31/1.jpg','cinema31/source.pdf','story/5.mp3']) {
+    'academy31/g38/trial-20.mp4','academy31/g38/trail-1.mp4','academy31/g38/cup-4.mp4',
+    'academy31/g38/trial-01.mp4','academy31/g39/cup-1.mp4','academy31/../trial-1.mp4','cinema31/1.jpg','cinema31/source.pdf','story/5.mp3']) {
     assert.equal(farmDashChecks([...inventory,'farm-dash/'+extra])['runtime-and-media-only'],false,extra);
   }
 });

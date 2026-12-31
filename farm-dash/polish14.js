@@ -86,7 +86,10 @@ window.installFarmPolish14=function(bridge){
   // Optional trail signs may stay up for several seconds. Keep safety cues
   // visible during that interval, including pad instructions at Lily Pond.
   if(!c||(!$('fork').hidden&&c.type!=='hazard'&&c.kind!=='pad')){if(!coach.hidden)coach.hidden=true;lastCue='';return}
-  if(c.type==='hazard'&&runKind6==='practice'&&!g.practiceClear23&&c.action!=='Protected')c.effect=data().claims.practice?'Jump over one bale':'Clear a bale and finish for +20 coins';
+  if(c.type==='hazard'&&runKind6==='practice'&&!g.practiceClear23&&c.action!=='Protected'){
+   c.effect=data().claims.practice?'Jump over one bale':'Clear a bale and finish for +20 coins';
+   bridge.practiceBale?.(c)
+  }
   if(c.highArc25&&(c.action==='Get ready'||c.action==='Jump'))c.effect='Hold Jump for the high coins';
   if(mode==='cup'&&g.m>=1100&&c.type==='hazard')c.effect='';
   if(c?.kind==='carrot'&&!c.high24&&powerAllowed24())c.effect=g.hp<3?'+1 heart':g.boost?'Power active':g.charge>=12?'Power full':'+'+Math.min(6,12-g.charge)+' power';

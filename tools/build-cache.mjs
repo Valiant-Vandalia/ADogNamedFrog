@@ -20,14 +20,22 @@ const pace=cli[0]?.split('=')[1]||current;
 let html=read('farm-dash/index.html').toString();
 if(cli[0]?.startsWith('--pace=')){
  const next=script.replace('const RACE_PACE26='+current+';', 'const RACE_PACE26='+pace+';');
- html=html.replace(/\?v=m36-1[123]5\b/g,'?v=m36-'+pace);
+ html=html.replace(/\?v=m37-1[123]5\b/g,'?v=m37-'+pace);
  if(next!==script)writeFileSync(resolve(root,'farm-dash/game.js'),next)
 }
 const clean=html.replace(/<meta name="farm-cache" content="[^"]*">/g,'');
 const runtime=new Map();
 for(const [,path,version] of html.matchAll(/(?:src|href)="([\w-]+\.(?:css|js|webmanifest))\?v=([\w.-]+)"/g)){
- if(!paths.includes(path)||version!=='m36-'+pace)throw Error('Unversioned or unknown runtime '+path);
+ if(!paths.includes(path)||version!=='m37-'+pace)throw Error('Unversioned or unknown runtime '+path);
  runtime.set(path,version)
+}
+// A fetch for a guide uses the exact same versioned URL as the worker.
+const voices=JSON.parse(read('farm-dash/voices.js').toString().split('Object.freeze(')[1].split(');')[0]);
+for(const {src} of Object.values(voices))if(src){
+ const [file,version]=src.split('?v=');
+ if(!paths.includes(file)||!file.startsWith('sounds/guide/')||!version||runtime.has(file)&&runtime.get(file)!==version)
+  throw Error('Invalid voice URL '+src);
+ runtime.set(file,version)
 }
 const files=paths.filter(f=>!['sw.js','OFL.txt'].includes(f)&&!f.startsWith('story/'));
 const known=files.map(path=>{
@@ -39,7 +47,10 @@ const hash=createHash('sha256').update(template);
 for(const f of paths.filter(f=>f!=='sw.js')){
  const bytes=f==='index.html'?Buffer.from(clean):read('farm-dash/'+f);
  if(!bytes.length)throw Error('Empty file '+f);
- hash.update(JSON.stringify([f,bytes.length])).update(bytes)
+ // Use per-file Git object IDs as cache inputs. This keeps a sparse
+ // staging build reproducible from the same revision's media inventory.
+ const oid=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
+ hash.update(JSON.stringify([f,bytes.length,oid]))
 }
 const key='frog-dash-build-'+hash.digest('hex').slice(0,16);
 const outputs={

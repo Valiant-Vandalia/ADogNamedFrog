@@ -44,7 +44,7 @@
   const src=ac.createBufferSource(),filter=ac.createBiquadFilter(),bus=ac.createGain();
   src.buffer=applauseClip;filter.type='bandpass';filter.frequency.value=1280;filter.Q.value=.93;
   bus.gain.value=level*p.fx/100;
-  src.connect(filter).connect(bus).connect(ac.destination);scheduleFX11(src);src.start()
+  src.connect(filter).connect(bus).connect(typeof effectsOut37==='function'?effectsOut37():ac.destination);scheduleFX11(src);src.start()
  }
  function bell(){
   if(!canSound11()||ac?.state!=='running')return;
@@ -54,7 +54,7 @@
    src.frequency.value=freq;
    bus.gain.setValueAtTime(.0001,t);bus.gain.exponentialRampToValueAtTime(amp*p.fx/100,t+.006);
    bus.gain.exponentialRampToValueAtTime(.0001,t+life);
-   src.connect(bus).connect(ac.destination);scheduleFX11(src);src.start(t);src.stop(t+life+.01)
+   src.connect(bus).connect(typeof effectsOut37==='function'?effectsOut37():ac.destination);scheduleFX11(src);src.start(t);src.stop(t+life+.01)
   }
  }
  // Source fractions keep land and water details attached to the illustration

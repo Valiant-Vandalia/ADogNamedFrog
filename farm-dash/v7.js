@@ -321,16 +321,53 @@ function progress(){
 function awardOnce(key,n){let d=data();if(!d.claims[key]){d.claims[key]=1;d.bonus+=n;return n}return 0}
 let reading=false,overhead=false,focus=0,arrived=false,lastMove=0,selection=-1,walkTimer=0;
 // Pre-rendered, level-matched guide; captions are independent of sound.
-const prompts=new Audio();let cueOwner24=null,nextCue=0,activeCue13=null,captionTimer13=0,duck13=null,cueSerial13=0;
+// Use a single guide lane. A pending fetch owns no music level and cannot
+// talk over a newer scene. Keep the last tip with its run, never the save.
+const lastTip37=new WeakMap(),baleAudio37=new WeakMap();
+function practiceBale(c){
+ // Use the same approach time as the Jump sign. Warm only after the
+ // opening coins, and skip this crossing if the previous line is late.
+ if(!g?.practice25||g.baleTip37||state!=='run'||g.wait||g.jumps||document.hidden||
+    g.practiceClear23||data().lessons24?.includes(9)||!['hay','log'].includes(c.kind))return;
+ const left=c.eta/g.pace26;
+ if(left<.40)return;
+ const url=window.farmVoice13?.[9]?.src;
+ if(url&&unlocked&&!muted&&guideGain13()&&ac?.state==='running'&&ac.decodeAudioData&&!baleAudio37.has(g)){
+  baleAudio37.set(g,fetch(url).then(r=>r.ok?r.arrayBuffer():null)
+   .then(bytes=>bytes?ac.decodeAudioData(bytes):null).catch(()=>null))
+ }
+ if(left>.68||activeCue13?.began&&!activeCue13.done)return;
+ g.baleTip37=true;
+ say(64,true)
+}
+let cueOwner24=null,nextCue=0,activeCue13=null,captionTimer13=0;
 const caption13=make('aside','guideCaption13');caption13.hidden=true;caption13.setAttribute('role','status');caption13.setAttribute('aria-live','polite');caption13.setAttribute('aria-atomic','true');
 $('app').append(caption13);
 const guideGain13=()=>Math.min(1,Math.max(0,(data().guide??94)/100));
-function restoreMix13(){
- clearInterval(duck13);duck13=null;guideSpeaking27=false;
- if(!muted&&!music.paused&&!reading)music.volume=v.volume*(titleActive()?.004:scoreGain27())
+function stopLine37(cue){
+ if(!cue)return;
+ clearTimeout(cue.wait);clearTimeout(cue.guard);cue.request?.abort();
+ if(cue.source){
+  cue.source.onended=null;
+  try{cue.source.stop()}catch{}
+  cue.source.disconnect();cue.gain.disconnect();cue.source=null
+ }
+ if(cue.clip){
+  const clip=cue.clip;cue.clip=null;
+  clip.onplaying=clip.onended=clip.onerror=clip.onpause=null;
+  clip.pause();clip.removeAttribute('src');clip.load()
+ }
+ cue.done=true;speechMix37(false)
 }
 function dismissCue13(){
- cueSerial13++;clearTimeout(captionTimer13);activeCue13=null;caption13.hidden=true;caption13.textContent='';prompts.pause();restoreMix13()
+ clearTimeout(captionTimer13);
+ const cue=activeCue13;activeCue13=null;
+ caption13.hidden=true;caption13.textContent='';
+ if(cue){
+  clearTimeout(cue.visible);
+  const wasTalking=guideSpeaking27;stopLine37(cue);
+  if(wasTalking&&!document.hidden&&!reading&&['home','run'].includes(state))syncAudio()
+ }
 }
 function captionPlace13(){
  if(!activeCue13)return;
@@ -338,35 +375,92 @@ function captionPlace13(){
  if(welcome&&root.inert===true){welcome.append(caption13);caption13.dataset.place='dialog'}
  else if(!$('modal').hidden){$('panel').append(caption13);caption13.dataset.place='dialog'}
  else{$('app').append(caption13);caption13.dataset.place=state==='home'?'home':'run'}
- caption13.toggleAttribute('data-fork-cue',activeCue13.lesson===15);
+ caption13.toggleAttribute('data-fork-cue',activeCue13.lesson===15&&!activeCue13.replay);
  caption13.textContent=activeCue13.text;caption13.hidden=data().captions13===false;visibleLesson24()
 }
-// A farm owns its lessons. Only count captions that reached a visible frame
-// and audio that actually began playing for this same farm and utterance.
 function taught24(cue){
  if(!cue?.once||cue!==activeCue13||cue.farm!==data()||document.hidden)return;
  const list=cue.farm.lessons24??=[];
  if(!list.includes(cue.lesson)){list.push(cue.lesson);queue6()}
 }
 function visibleLesson24(){
- if(!activeCue13||caption13.hidden)return;
  const cue=activeCue13;
+ if(!cue?.once||caption13.hidden)return;
+ clearTimeout(cue.visible);
  requestAnimationFrame(()=>{
-  if(cue!==activeCue13||caption13.hidden||!caption13.isConnected)return;
-  if(caption13.checkVisibility&&!caption13.checkVisibility({visibilityProperty:true}))return;
-  const r=caption13.getBoundingClientRect();
-  if(r.height>0&&r.bottom>0&&r.top<innerHeight)taught24(cue)
+  if(cue!==activeCue13||caption13.hidden||!caption13.isConnected||document.hidden)return;
+  // A clipped live region still has a bounding box. Don't retire an unseen
+  // one-time lesson when a fork sign or an urgent jump owns the same space.
+  const style=getComputedStyle(caption13),r=caption13.getBoundingClientRect();
+  const visible=style.visibility==='visible'&&style.clipPath==='none'&&style.opacity!=='0'&&
+   r.height>0&&r.width>0&&r.bottom>0&&r.top<innerHeight;
+  if(visible)taught24(cue);
+  else if(!cue.replay&&cue.lesson!==15)cue.visible=setTimeout(visibleLesson24,220)
  })
 }
-prompts.onplaying=()=>{
- if(!activeCue13)return;
- // Apply the same proportional duck on the first spoken word and every refresh.
- syncAudio();if(prompts.paused)return;
- // Avoid a tug-of-war between an arriving score and a speaking guide.
- guideSpeaking27=true;clearInterval(duck13);music.volume=Math.min(music.volume,v.volume*.0011);
- duck13=setInterval(()=>{music.volume=Math.min(music.volume,v.volume*.0011)},75);
-};
-prompts.onpause=prompts.onended=prompts.onerror=()=>{restoreMix13();if(!document.hidden&&!reading&&['run','home'].includes(state))syncAudio()};
+function speakGuide37(cue,delay){
+ const current=()=>cue===activeCue13&&!cue.done;
+ const allowed=()=>current()&&cue.farm===data()&&!muted&&guideGain13()>0&&!reading&&
+  !document.hidden&&!window.story31?.active&&(cue.replay?state==='paused':state!=='paused');
+ const finish=()=>{
+  if(!current())return;
+  stopLine37(cue);
+  if(!document.hidden&&!reading&&['home','run'].includes(state))syncAudio();
+  if(!cue.began&&caption13.hidden){dismissCue13();nextCue=0;return}
+  if(cue.began&&!cue.keep)captionTimer13=setTimeout(()=>{if(activeCue13===cue)dismissCue13()},350)
+ };
+ const start=()=>{
+  if(!allowed()){finish();return false}
+  clearTimeout(cue.guard);clearTimeout(captionTimer13);
+  cue.began=true;speechMix37(true);
+  if(!cue.replay&&!cue.preview)syncAudio();
+  // Playback, not the click, starts this emergency stalled-decoder timeout.
+  cue.guard=setTimeout(finish,Math.ceil((cue.duration+4)*1000));
+  return true
+ };
+ const native=()=>{
+  if(!allowed()){finish();return}
+  const clip=cue.clip=new Audio(cue.src);
+  clip.volume=guideGain13();
+  clip.onplaying=()=>{if(!cue.began&&start())taught24(cue)};
+  clip.onended=clip.onerror=clip.onpause=finish;
+  try{
+   if(cue.offset)clip.currentTime=cue.offset;
+   clip.play()?.catch(finish)
+  }catch{finish()}
+ };
+ // Fetch only a line that was actually requested. A full response is
+ // cacheable and the decoded buffer can be ducked accurately on phones.
+ const readyAt=performance.now()+delay;
+ const whenReady=fn=>{
+  if(!current())return;
+  const left=readyAt-performance.now();
+  if(left>0)cue.wait=setTimeout(fn,left);else fn()
+ };
+ cue.guard=setTimeout(finish,delay+(cue.quick?190:2400));
+ if(ac?.state!=='running'||!ac.decodeAudioData){whenReady(native);return}
+ const warmed=cue.quick&&baleAudio37.get(g);
+ cue.request=new AbortController();
+ const decoded=warmed||fetch(cue.src,{signal:cue.request.signal}).then(r=>{
+  if(!r.ok)throw Error('Guide unavailable');
+  return r.arrayBuffer()
+ }).then(bytes=>current()?ac.decodeAudioData(bytes):null);
+ decoded.then(buffer=>{
+  if(!current())return;
+  if(!buffer){finish();return}
+  whenReady(()=>{
+   if(!allowed()){finish();return}
+   if(ac.state!=='running'){native();return}
+   try{
+    const src=cue.source=ac.createBufferSource(),gain=cue.gain=ac.createGain();
+    src.buffer=buffer;gain.gain.value=guideGain13();
+    src.connect(gain);gain.connect(ac.destination);src.onended=finish;
+    if(!start())return;
+    src.start(0,cue.offset);taught24(cue)
+   }catch{finish()}
+  })
+ }).catch(()=>whenReady(native))
+}
 let pending20=0,waitingStart25=false,countdown25=false,cancelOrigin11=null;
 const waitBox11=$('preparing20');
 function cancelStart20(){
@@ -396,69 +490,69 @@ $('cancelTrail24').onclick=()=>stopPendingRC(false);
 waitBox11.oncancel=e=>{e.preventDefault();stopPendingRC(false)};
 const originalModal=modal;modal=function(...args){cancelStart20();$('panel').classList.remove('results20');dismissCue13();$('panel').classList.remove('settings13');originalModal(...args);$('title').inert=true};
 const originalHud=showHUD;showHUD=function(){dismissCue13();originalHud();$('title').inert=false};
-const priority13={70:3,71:5,72:5,73:5,74:5,75:6,7:2,9:3,13:3,14:2,15:4,16:4,18:4,19:4,28:5,29:5,31:5,36:5,40:5,55:3,49:3,52:3,62:3};
+const priority13={70:3,71:5,72:5,73:5,74:5,75:6,7:2,9:3,13:3,14:2,64:3,15:4,16:4,18:4,19:4,28:5,29:5,31:5,36:5,40:5,55:3,49:3,52:3,62:3};
 // Guide text is part of the game. Optional recordings may arrive after a lesson starts.
 const guideText25=Object.freeze({
- 1:{"text":"Well, look who's here! Welcome to Frog's farm.","duration":3.813878},
- 2:{"text":"There you are! Ready for another adventure?","duration":3.73551},
- 4:{"text":"Choose a friend to race with you.","duration":3.683265},
- 7:{"text":"Tap again while you're in the air.","duration":3.970612},
- 8:{"text":"See those paw coins? Run right through 'em!","duration":3.082449},
- 9:{"text":"Here comes the hay. Up and over!","duration":3.500408},
- 13:{"text":"That mud will slow you down.","duration":3.004082},
- 14:{"text":"Your power is ready. Give it a try!","duration":2.15},
- 15:{"text":"Look there! A secret trail up ahead.","duration":3.683265},
- 16:{"text":"Look there! A secret trail up ahead.","duration":3.683265},
- 18:{"text":"You found it! Let's see where it leads.","duration":3.657143},
- 19:{"text":"You found it! Let's see where it leads.","duration":3.657143},
- 28:{"text":"That's your best run yet! Way to go!","duration":3.63102},
- 29:{"text":"You finished! That's something to be proud of.","duration":3.526531},
- 31:{"text":"Almost had it! Let's give it another go.","duration":3.604898},
- 35:{"text":"One step, then another. You've got this.","duration":3.317551},
- 36:{"text":"You've earned another page of Frog's story!","duration":3.552653},
- 40:{"text":"Look at that! Your whole storybook is ready.","duration":3.422041},
- 49:{"text":"Head toward the barn for a challenge.","duration":3.5},
- 52:{"text":"Let's see what LeBrooster has today.","duration":3.5},
- 55:{"text":"Well, don't you look sharp!","duration":3.5},
- 62:{"text":"Welcome to the storybook shed.","duration":3.5},
- 63:{"text":"See those paw coins? Run right through 'em!","duration":3.082449},
- 70:{"text":"Well, there you are, Frog. Follow those little pawprints and let’s see where they lead.","duration":7.1},
- 71:{"text":"They say Blaze is the fastest bunny around. Think you can keep up?","duration":6.05},
- 72:{"text":"Listen closely. Somebody’s waiting down by the lily pads.","duration":4.8},
- 73:{"text":"Sometimes the best way forward is one little step at a time.","duration":5.7},
- 74:{"text":"That was a tough one. Take a breath, and give it another go.","duration":6.1},
- 75:{"text":"Look how far you’ve come. One step, then another.","duration":5.08},
+ 1:{"text": "Well, look who's here! Welcome to Frog's farm.", "duration": 3.99},
+ 2:{"text": "There you are! Ready for another adventure?", "duration": 3.92},
+ 4:{"text": "Choose a friend to race with you.", "duration": 3.86},
+ 7:{"text": "Tap again while you're in the air.", "duration": 4.16},
+ 8:{"text": "Those paw coins? Run right through 'em!", "duration": 3.27},
+ 9:{"text": "Here comes the hay. Up and over!", "duration": 3.67},
+ 13:{"text": "That mud will slow you down.", "duration": 3.18},
+ 14:{"text": "Give it a try!", "duration": 1.36},
+ 15:{"text": "Look there! A secret trail up ahead.", "duration": 3.86},
+ 16:{"text": "Look there! A secret trail up ahead.", "duration": 3.86},
+ 18:{"text": "You found it! Let's see where it leads.", "duration": 3.85},
+ 19:{"text": "You found it! Let's see where it leads.", "duration": 3.85},
+ 28:{"text": "That's your best run yet! Way to go!", "duration": 3.81},
+ 29:{"text": "You finished! That's great, and something to be proud of.", "duration": 3.72},
+ 31:{"text": "Almost had it! Let's give it another go.", "duration": 3.79},
+ 35:{"text": "One step, then another. You've got this.", "duration": 3.5},
+ 36:{"text": "You've earned another page of Frog's story!", "duration": 3.74},
+ 40:{"text": "Look at that! Your whole storybook is ready.", "duration": 3.6},
+ 49:{"text": "Head toward the barn for a challenge.", "duration": 3.5},
+ 52:{"text": "Let's see what LeBrooster has today.", "duration": 3.5},
+ 55:{"text": "Well, don't you look sharp!", "duration": 3.5},
+ 62:{"text": "Welcome to the storybook shed.", "duration": 3.5},
+ 63:{"text": "Those paw coins? Run right through 'em!", "duration": 3.27},
+ 64:{"text": "Up and over!", "duration": 1.59},
+ 70:{"text": "Well, there you are, Frog. Follow those little paw prints and let’s see where they lead.", "duration": 7.32},
+ 71:{"text": "They say Blaze is the fastest bunny around. Think you can keep up?", "duration": 6.27},
+ 72:{"text": "Listen closely. Somebody’s waiting down by the lily pads.", "duration": 5.02},
+ 73:{"text": "Sometimes the best way forward is one little step at a time.", "duration": 5.92},
+ 74:{"text": "That was a tough one. Take a breath, and give it another go.", "duration": 6.32},
+ 75:{"text": "Look how far you’ve come. One step, then another.", "duration": 5.3},
 });
-function say(n,once=false){
- const text=guideText25[n];if(!text||reading||document.hidden||state==='paused'||window.story31?.active)return;
- const cue={...text,src:window.farmVoice13?.[n]?.src};
+function say(n,once=false,replay=false,preview=false){
+ const text=guideText25[n];
+ if(!text||reading||document.hidden||window.story31?.active||(replay?state!=='paused':state==='paused'))return;
+ const recording=window.farmVoice13?.[n===64?9:n];
+ const cue={...text,src:recording?.src,offset:n===64?2.08:recording?.start||0,quick:n===64&&!replay,replay,preview};
  const rank=priority13[n]||1,now=performance.now();
- const farm=data(),lesson=({63:8,16:15,19:18})[n]||n;
- const cueKey='lesson:'+lesson;
+ const farm=data(),lesson=({63:8,64:9,16:15,19:18})[n]||n;
  if(n===14){
-  if(!powerAllowed24())return;
+  if(!replay&&!powerAllowed24())return;
   cue.text=skills[cast.indexOf(g.runner)].split(' · ')[0]+' is ready. Give it a try!'
  }
  if(cueOwner24!==farm){dismissCue13();nextCue=0;cueOwner24=farm}
  if(once&&farm.lessons24?.includes(lesson))return;
  const audible=cue.src&&unlocked&&!muted&&guideGain13()>0;
  if(!audible&&farm.captions13===false)return;
- if(activeCue13&&(activeCue13.key===cueKey||rank<=activeCue13.rank))return;
- if(!activeCue13&&now<nextCue&&rank<3)return;
- dismissCue13();const serial=cueSerial13;
- activeCue13={...cue,rank,key:cueKey,farm,lesson,once};nextCue=now+(rank>=3?4200:7300);
+ if(!replay&&activeCue13&&(activeCue13.lesson===lesson||rank<=activeCue13.rank))return;
+ if(!replay&&!preview&&!activeCue13&&now<nextCue&&rank<3)return;
+ dismissCue13();
+ if(state==='run'&&g)lastTip37.set(g,n);
+ const keep=state==='over'&&farm.captions13!==false;
+ activeCue13=Object.assign(cue,{rank,farm,lesson,once,keep});
+ if(!replay&&!preview)nextCue=now+(rank>=3?4200:7300);
  captionPlace13();
- captionTimer13=setTimeout(()=>{if(cueSerial13===serial)dismissCue13()},Math.round((cue.duration+.42)*1000));
- if(audible){
-  const current=activeCue13;
-  prompts.src=cue.src;prompts.volume=guideGain13();
-  // The original recording starts with a dash-only tip. The pause before
-  // “Give it a try!” runs from 1.51 to 2.15 seconds.
-  const missed=()=>{if(cueSerial13!==serial)return;restoreMix13();if(caption13.hidden){dismissCue13();nextCue=0}};
-  try{
-   if(n===14)prompts.currentTime=1.94;
-   prompts.play().then(()=>{if(cueSerial13===serial&&!muted&&guideGain13()>0)taught24(current)},missed)}catch{missed()}
- }
+ // Let a reward sting and the animal's call land before the first word.
+ const delay=state==='over'||(n>=71&&n<=73)?880:0;
+ if(!keep)captionTimer13=setTimeout(()=>{
+  if(cue===activeCue13&&!cue.began)dismissCue13()
+ },delay+Math.max(3000,Math.ceil((cue.duration+.42)*1000)));
+ if(audible)speakGuide37(cue,delay)
 }
 const promptFeedback=feedback6;feedback6=function(msg,...args){
  promptFeedback(msg,...args);
@@ -671,36 +765,27 @@ function goalCard07(rank,practice,tip,choices){
   label=value+' of 3 bales cleared';
   goal=value<3?'Try for '+(value+1)+' next time':g.inputs20>3?'Try one jump per bale':'Ready for Adventure!';
  }else if(mode==='cup'&&g.done){
-  const [gold,silver]=thresholds[g.runner];
   label=clockGoal26();
   if(rank===3){
    goal='Beat '+preciseTime17(Math.min(g.time,g.best17||Infinity))
   }else{
-   const cutoff=rank===1?silver:gold,medal=medals[rank+1];
-   const missing=Math.max(0,goldJumps20-(g.perfect9||0));
-   const gap=Math.max(0,Math.round(g.time*100)-Math.round(cutoff*100)+1);
+   const {cutoff,medal,missing,gap}=window.academy31.nextMedal(mode,idx(),g,rank);
    const needs=[];
    if(gap)needs.push('cut '+(gap/100).toFixed(2)+' s');
-   if(rank===2&&missing){
+   if(missing){
     needs.push('land '+missing+' more precision jump'+(missing===1?'':'s'));
     max=goldJumps20;value=max-missing;unit='Precision jumps'
    }
-   goal='For '+medal.toLowerCase()+', '+needs.join(' and ');
-   note=g.retries?'Restarts added '+g.retries*5+' s.':rank===2&&missing?
+   goal='For '+medal+', '+needs.join(' and ');
+   note=g.retries?'Restarts added '+g.retries*5+' s.':missing?
     'Try to peak right over the bale.':'Aim to finish under '+preciseTime17(cutoff)+'.'
   }
  }else if(mode==='trial'&&rank&&rank<3){
-  const rule=g.challenge24,skill=challengeSkill24(rule,g);
-  label='Optional · Aim for '+medals[rank+1];
-  if(rank===2&&skill.got<skill.need){
-   value=skill.got;max=skill.need;unit=skill.label(max);
-   goal=value+' of '+unit
-  }else{
-   value=g.coins;max=rank===1?rule.silver:rule.gold;unit='Paw coins';
-   goal=value+' of '+max+' paw coins';
-   if(rank===1)note=challengeHint23(rank)
-   else if(value>=max){max=0;goal='Finish clean in '+rule.jumps+' jumps or fewer'}
-  }
+  const {medal,needs}=window.academy31.nextMedal(mode,mission,g,rank);
+  if(!needs.length)return;
+  label='Optional · Aim for '+medal;
+  ({goal,value,max,unit}=needs[0]);
+  note=needs.slice(1).map(n=>n.goal).join(' · ')||(rank===2&&g.hits?hitTip23():'')
  }else return;
  const part=(tag,text)=>{const el=make(tag,'');el.textContent=text;box.append(el)};
  part('small',label);part('strong',goal);
@@ -796,7 +881,7 @@ function receipt24(panel,choices){
     '<div><strong>'+(i===2?'<img alt="" src="coin.webp">':'')+val+'</strong><small>'+label+'</small></div>').join('');
   body.append(earnings);
   if(g.coins>result.coins)body.append(make('small','partial24','You kept '+result.coins+' of '+g.coins+' coins from the stretches you cleared.'));
-  // Put an earned page before optional suggestions. Keep the story action in the fixed row.
+  // The story footer promotes a new page after all awards are present.
   const reward=$('reward7');
   if($('readNow23'))body.append(reward);
   if(caption13.parentNode===panel&&!caption13.hidden)body.append(caption13);
@@ -994,7 +1079,7 @@ function playTrail27(id,event,level,index=0){
   src.playbackRate.value=1+.013*((index%5)-2);gain.gain.value=level;
   src.onended=()=>stopTrail27(node,true)
  }
- src.connect(gain).connect(ac.destination);
+ src.connect(gain).connect(event==='bed'?ac.destination:effectsOut37());
  src.start(t);return node
 }
 window.trailSound27=(event,id,index)=>{
@@ -1007,7 +1092,7 @@ window.trailSound27=(event,id,index)=>{
  try{accents27.add(playTrail27(id,event,p.fx/100,index))}catch{}
 };
 function startBed27(id){
- const level=data().amb*[.008,.011,.008,.0056,.0095,.008][id]*(activeCue13&&!prompts.paused ? .22 : 1);
+ const level=data().amb*[.008,.011,.008,.0056,.0095,.008][id]*(guideSpeaking27 ? .16 : 1);
  if(!bed27)bed27=playTrail27(id,'bed',level);
  else bed27.gain.gain.setTargetAtTime(level,ac.currentTime,.045)
 }
@@ -1042,14 +1127,27 @@ let proximity8=1;function syncAudio(){
  // Follow the actual scene, including shortcuts. Keep the final hill quiet
  // for the ribbon, cheers and guide instead of playing the duck crossing.
  let key=zone===6?'ducks':zone===7?'pig':[2,9].includes(zone)?'water':[1,4,5,8,10,11].includes(zone)?'leaves':'yard';
- if(document.hidden||reading||state==='paused'||window.pauseMenu23)dismissCue13();
- else if(muted||!guideGain13())prompts.pause();else prompts.volume=guideGain13();
+ if(document.hidden||reading||((state==='paused'||window.pauseMenu23)&&!activeCue13?.replay&&!activeCue13?.preview))dismissCue13();
+ else if(activeCue13){
+  if(muted||!guideGain13()){
+   const cue=activeCue13;
+   if(!cue.done){
+    stopLine37(cue);
+    if(!cue.keep&&cue.began){
+     if(caption13.hidden)dismissCue13();
+     else captionTimer13=setTimeout(()=>{if(activeCue13===cue)dismissCue13()},1600)
+    }
+   }
+  }
+  else if(activeCue13.source)ramp37(activeCue13.gain.gain,guideGain13(),.02);
+  else if(activeCue13.clip)activeCue13.clip.volume=guideGain13()
+ }
  const enabled=unlocked&&!document.hidden&&!muted&&!reading&&!window.pauseMenu23&&['home','run'].includes(state);
  if(syncTrail27(state==='run'?g?.side:null,enabled)||!enabled||!data().amb){ambient.pause();return}
  if(state==='home')key=window.weather30?.ambience?.(key)||key;
  if(key!==ambientKey){ambientKey=key;ambient.src='sounds/'+key+'.mp3'}
  const level=state==='home' ? proximity8 : zone===5 ? .42 : zone===10 ? .6 : 1;
- ambient.volume=data().amb*(activeCue13&&!prompts.paused?.00055:.0025)*level;if(ambient.paused)ambient.play().catch(()=>{})
+ mediaLevel37(ambient,data().amb*.0025*level*(guideSpeaking27?.16:1),guideSpeaking27?.014:.13);if(ambient.paused)ambient.play().catch(()=>{})
 }
 for(const ev of ['pointerdown','keydown'])addEventListener(ev,()=>{unlocked=true;syncAudio();if(state==='home'&&!window.cover21?.started)say(extra6.runs?2:70,true)},{once:true,capture:true});
 document.addEventListener('visibilitychange',()=>{if(window.farmRestoring11)return;if(document.hidden){interruptBook11();persist6()}syncAudio()});
@@ -1092,7 +1190,7 @@ function rustle(duration,level,frequency,offset,wind=false){
   f.frequency.value=frequency;gain.gain.setValueAtTime(peak,t)
  }
  gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
- a.connect(f).connect(gain).connect(ac.destination);scheduleFX11(a);
+ a.connect(f).connect(gain).connect(effectsOut37());scheduleFX11(a);
  a.start(t,offset??Math.random()*.3,duration)
 }
 function paper(){rustle(.38,.13,2000);effect(470,620,.1,.02)}
@@ -1333,6 +1431,7 @@ function status7(){
 }
 function speak(restart){
  if(document.hidden||!reading)return;
+ if(!muted&&data().narr)unlock();
  if(current>4&&!activePage7){if(loadState7==='loading')waiting7={restart};return}
  if(muted||!data().narr){status7();return}
  if(sourcePage!==current||narr.error){
@@ -1347,7 +1446,7 @@ function speak(restart){
   }
  }
  if(restart||narr.ended){narr.onloadedmetadata=null;narr.currentTime=0}
- narr.muted=muted;narr.volume=data().narr/100;
+ narr.muted=muted;mediaLevel37(narr,data().narr/100);
  const started=current,voice=narr.src;
  narr.play().then(()=>{if($('play7'))status7()}).catch(e=>{
   if(!reading||!$('play7')||current!==started||voice!==narr.src||e.name==='AbortError')return;
@@ -3008,15 +3107,24 @@ function storyResult32(){
  if(!podium||!choices||$('followResult23'))return;
  const previous=g,slot=slot6,d=data(),gift=d.welcome19?.[0],j=journey19();
  const step=storyStep32(j,gift);
- const next=storyCard32('next19',step);
- podium.after(next);
+ const next=storyCard32('next19',step),recap=$('recapScroll24');
+ // Keep the spoken line in view. Move the original reader action, preserving
+ // page, bookmark and focus. A new chapter still gets first billing.
+ const lead=[];
+ if(!caption13.hidden&&recap.contains(caption13))lead.push(caption13);
+ const reward=$('readNow23')?.closest('#reward7');
+ if(reward){
+  reward.classList.add('earnedPage31');
+  if(gift)lead.push(next,reward);else lead.push(reward,next)
+ }else lead.push(next);
+ podium.after(...lead);
  const farm=$('menu'),retry=choices.querySelector('#rematch07,#practiceAgain,#dailyAgain,#replay');
  const more=make('div','moreRoutes32');
  for(const el of choices.querySelectorAll('#practiceGo,#browse,#swapRunner')){
   el.className='wood';
   if(el.id!=='practiceGo'||gift||j.complete||j.active.site!==0||j.active.runner>=0)more.append(el)
  }
- more.append($('recapModes28'));$('recapScroll24').append(more);
+ more.append($('recapModes28'));recap.append(more);
  const go=make('button','followResult23',step.action+' <span aria-hidden="true">›</span>');
  go.className='primary';
  go.setAttribute('aria-describedby','verdict24 next19');
@@ -3028,7 +3136,7 @@ function storyResult32(){
  farm.className='wood';farm.innerHTML=svg('home')+' Farm';
  retry.className='wood';retry.setAttribute('aria-describedby','verdict24');
  choices.classList.add('storyActions32');choices.replaceChildren(go,farm,retry);
- $('recapScroll24').scrollTop=0;go.focus({preventScroll:true})
+ recap.scrollTop=0;go.focus({preventScroll:true})
 }
 function follow19(){
  if(data().welcome19?.length){overhead=false;home();return}
@@ -3245,7 +3353,7 @@ const key6=window.hub6Key;window.hub6Key=e=>{
 const oldHome=home;home=function(){cancelStart20();shopUndo15=null;shopConfirm15='';oldHome();focus=data().location;map(overhead);syncAudio()};
 addEventListener('pagehide',()=>{if(!window.farmRestoring11){interruptBook11();quietBarks20();ambient.pause();dismissCue13();farmWorld.save();persist6()}});
 const settings6=settings;settings=function(){settings6();let box=make('div','sound7','<label>Ambience <input type="range" id="amb7" value="'+data().amb+'"></label><label>Story voice <input type="range" id="narr7" value="'+data().narr+'"></label><button class="wood" id="ghost7">Race ghost · '+(data().ghost?'On':'Off')+'</button><button class="wood" id="family7">Farm saves</button>');$('panel').querySelector('.choices').before(box);
- if(window.farmVoice&&Object.keys(window.farmVoice).length){let el=make('label','guideVolume7','Guide voice <input type="range" aria-label="Guide voice volume" value="'+(data().guide??94)+'">');el.firstElementChild.oninput=e=>{data().guide=+e.target.value;prompts.volume=data().guide/100;queue6()};box.append(el)}
+ if(window.farmVoice&&Object.keys(window.farmVoice).length){let el=make('label','guideVolume7','Guide voice <input type="range" aria-label="Guide voice volume" value="'+(data().guide??94)+'">');el.firstElementChild.oninput=e=>{data().guide=+e.target.value;syncAudio();queue6()};box.append(el)}
  let cc=make('label','captionSetting13','<span>Guide captions</span><input type="checkbox" '+(data().captions13!==false?'checked':'')+'>');cc.lastElementChild.onchange=e=>{data().captions13=e.target.checked;queue6();captionPlace13()};box.append(cc);
  for(let key of ['amb','narr'])$(key+'7').oninput=e=>{data()[key]=+e.target.value;queue6();syncAudio()};
  let controls=make('div','prefs8','<label>Turning speed <input id="turn8" type="range" min="50" max="150" value="'+Math.round((data().turn8||1)*100)+'"></label><button class="wood" id="pad8">'+(data().pad8?'Use thumbstick':'Use arrows')+'</button><button class="wood" id="hand8">'+(data().left8!==false?'Move on right':'Move on left')+'</button>');box.append(controls);
@@ -3317,7 +3425,7 @@ async function import24(e){
 let restoring=false;addEventListener('visibilitychange',e=>{if(restoring)e.stopImmediatePropagation()},true);
 // Keep the reader's private playback state inside its owning module.
 window.installFarmPolish14?.({
- data,narr,
+ data,narr,practiceBale,
  get current(){return current},get sourcePage(){return sourcePage},
  get textMode(){return textMode},set textMode(v){textMode=v},
  get reader(){return reader},set reader(v){reader=v},
@@ -3338,7 +3446,7 @@ if(window.cover21){
   document.body.dataset.sky21=v.skin||0
  }
  function flush(){return persist6()}
- function clear21(){window.pauseMenu23=false;history.length=0;scene=''}
+ function clear21(){if(activeCue13?.replay||activeCue13?.preview)dismissCue13();window.pauseMenu23=false;history.length=0;scene=''}
  // Check again on focus, including pages restored from the browser's page cache.
  // Preserve the older tab in memory until the player has a chance to export it.
  let conflictShown=false;
@@ -3448,9 +3556,19 @@ if(window.cover21){
  function checkFarm23(){farmStore23.current();showUnsaved24()}
  addEventListener('focus',checkFarm23);addEventListener('pageshow',checkFarm23);
  if(farmStore23.problem==='changed')window.farmConflict23();
+ // A title visit hides the app as a whole. Retire the individual controls
+ // too, since opening Settings or Help makes that same app visible again.
+ function retireRace37(){
+  clearJump23();
+  $('app').removeAttribute('data-trail27');
+  for(const id of ['hold','hud','dash','fork','raceLine','jump14','coach14','startHint'])$(id).hidden=true;
+  for(const id of ['place','points','tip','toast','feedback6','count21']){
+   const el=$(id);el.hidden=true;el.textContent=''
+  }
+ }
  function toTitle(){
   restoreFarm28();
-  cancelStart20();farmWorld.stop();dismissCue13();quietBarks20();
+  cancelStart20();farmWorld.stop();dismissCue13();quietBarks20();retireRace37();
   const saved=flush();clear21();state='cover';g=null;runKind6='';relay6=null;overhead=false;
   dialog.hidden=true;$('title').hidden=true;ambient.pause();clearInterval(mixTimer);cover.raceTheme=false;titleMusic();
   $('save21').hidden=true;cover.title();if(!saved)showUnsaved24();if(saved&&!farmStore23.problem){const el=$('status21');el.textContent='✓ Progress saved';setTimeout(()=>{if(el.textContent==='✓ Progress saved')el.textContent=''},1500)}else $('status21').textContent=farmStore23.message
@@ -3508,12 +3626,17 @@ if(window.cover21){
    retry.hidden=true;retry.onclick=null;
    if(!waitBox11.open)waitBox11.showModal();
    $('cancelTrail24').focus({preventScroll:true});
-   const work=required.map(src=>loadImage11(src,5));
+   const meter=$('trailProgress37');
+   meter.max=required.length;meter.value=0;meter.hidden=false;
+   const work=required.map(src=>loadImage11(src,5).then(()=>{
+    if(token===pending20)meter.value++
+   }));
    for(const src of plan.optional)loadImage11(src,2).catch(()=>{});
    Promise.allSettled(work).then(results=>{
     if(token!==pending20)return;
     if(!current()){stopPendingRC(true);return}
     if(results.some(r=>r.status==='rejected')){
+     meter.hidden=true;
      message.textContent='The trail couldn’t load.';
      hint.textContent='Check your connection and retry, or cancel to go back.';
      retry.hidden=false;retry.focus({preventScroll:true});
@@ -3620,7 +3743,7 @@ if(window.cover21){
  function icon07(id){
   const shape=({albumFarm30:'book',gazetteFarm30:'journal',explore21:'trail',questMenu21:'journal',friends21:'paw',store21:'store',book21:'book',guide21:'help',
    options21:'settings',prefs210:'sound',prefs211:'paw',prefs212:'access',prefs213:'data',quick22:'play',follow21:'paw',
-   skip21:'trail',resume21:'play',restart21:'retry',audio21:'sound',access21:'access',help21:'help',farm21:'home'})[id];
+   skip21:'trail',resume21:'play',tipReplay37:'sound',restart21:'retry',audio21:'sound',access21:'access',help21:'help',farm21:'home'})[id];
   return shape?'<svg class="sign07" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="'+(shape==='play'?'currentColor':'none')+'"><path d="'+signs07[shape]+'"/></svg>':''
  }
  function screen(name,desc,entries){
@@ -3681,7 +3804,7 @@ if(window.cover21){
  }
  function leaveRun28(){
   sleepGameRC();cancelStart20();clearInterval(mixTimer);dismissCue13();silenceGame11();clear21();
-  for(const id of ['hold','hud','place','points','dash','tip','toast','fork','raceLine','feedback6','count21'])$(id).hidden=true;
+  retireRace37();
   dialog.hidden=true;origin='title';document.body.classList.add('interior21');
   restoreFarm28();runKind6='';relay6=null;mode='run';state='menu';syncAudio()
  }
@@ -3823,7 +3946,7 @@ if(window.cover21){
   function level(name,obj,key,min=0,max=100,scale=1){
    const id='slider21'+bits.length;
    bits.push('<label>'+name+'<output></output><input id="'+id+'" type="range" min="'+min+'" max="'+max+'" value="'+Math.round(obj[key]*scale)+'"></label>');
-   hooks.push(()=>{const b=$(id),paint=()=>b.previousElementSibling.textContent=b.value+'%';paint();b.oninput=()=>{obj[key]=+b.value/scale;paint();queue6();syncAudio();soundState()};b.onchange=()=>{if(key==='fx'){unlock();sample(idx(),1,'preview')}if(key==='guide')say(70)}})
+   hooks.push(()=>{const b=$(id),paint=()=>b.previousElementSibling.textContent=b.value+'%';paint();b.oninput=()=>{obj[key]=+b.value/scale;paint();queue6();syncAudio();soundState()};b.onchange=()=>{if(key==='fx'){unlock();sample(idx(),1,'preview')}if(key==='guide'&&!muted&&guideGain13()){unlock();dismissCue13();say(35,false,false,true)}}})
   }
   const d=data();
   if(!which){
@@ -3858,7 +3981,7 @@ if(window.cover21){
    mode==='cup'?(g.retries&&!g.inputs20&&!g.dashes?'Jump as the hay comes close.':'Coins go into your purse every 300 m.'):
    waiting?(mode==='trial'?'Finish the challenge to bank your earned coins.':'Time your jumps to keep coins from each 100 m stretch.'):'';
   const desc=rehearsal28?'<b>'+(rehearsal28.id<0?'One Step':sideNames[rehearsal28.id])+'</b><p>Practice only · No progress saved.</p>':'<div class="pauseHead07"><img src="'+avatar(g.runner)+'" alt=""><div><b>'+goal+'</b>'+Math.floor(g.m)+' m · '+g.coins+(g.coins===1?' coin':' coins')+(mode==='cup'?'<br>'+bank+' banked · '+(g.coins-bank)+' in this stretch':'')+'</div></div>'+(advice?'<p>'+advice+'</p>':'');
-  const paused07=g;
+  const paused07=g,tip37=lastTip37.get(g);
   function restart07(){
    if(document.hidden||state!=='menu'||scene!=='Restart?'||g!==paused07)return;
    if(rehearsal28){const id=rehearsal28.id;restoreFarm28();rehearse28(id);return}
@@ -3872,6 +3995,9 @@ if(window.cover21){
    clear21();resume();g.wait=2.55;g.resume21=true;canvas.focus({preventScroll:true})
   },'lead21'],['restart21','Restart',()=>ask('Restart',restart07)],['switch28','Game modes',()=>ask('Game modes',returnToGames28)],
    ...(!rehearsal28?[['help21','How to play',fieldGuide6],['audio21','Sound',()=>settingsPage(0)],['access21','Accessibility',()=>settingsPage(2)]]:[]),
+   ...(tip37&&((!muted&&guideGain13()>0)||data().captions13!==false)?[['tipReplay37','Last tip',()=>{
+    if(state==='paused'&&g===paused07){unlock();say(tip37,false,true)}
+   }]]:[]),
    ['farm21','Return to farm',()=>ask('Return to farm',home),'wide21'],
    ['exit21',farmStore23.guest||rehearsal28?'Return to title':'Save & return to title',()=>ask('Return to title',toTitle),'wide21']]);
   if(phoneTiming06)panel.querySelector('.grid21').after(make('details','phoneTiming06',phoneTiming06.report()));
@@ -3990,6 +4116,7 @@ if(window.cover21){
   }else retry.textContent='Walk again';
   storyResult32()
  };
+ cover.setThemeVolume=value=>{score37.volume=value};
  cover.getMute=()=>muted;
  cover.setMute=value=>{muted=value;remember('frogMute',+muted);engaged20=true;if(!muted)unlock();soundState()};
  cover.review=()=>!farmStore23.guest&&['changed','damaged','unavailable','invalid'].includes(farmStore23.problem);
@@ -4020,7 +4147,7 @@ if(window.cover21){
  state='cover';$('title').hidden=true;dialog.hidden=true;
  window.weather30?.start?.(()=>{if(state==='home'&&!overhead&&!reading){farmWorld.refresh();syncAudio()}});
  engaged20=!!cover.started;muted=cover.quiet;
- if(muted||!v.volume)music.pause();else music.volume=v.volume*.004;
+ if(muted||!v.volume)music.pause();else score37.volume=v.volume*.004;
 }
 
 })();

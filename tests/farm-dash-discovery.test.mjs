@@ -13,6 +13,8 @@ test('exact public file inventory outside the scoped game', () => {
   assert.deepEqual(marketing.sort(), [
     'analytics.css', 'analytics.js', 'privacy.html',
     '404.html', 'big-barnyard-race.html', 'CNAME', 'favicon.svg', 'game.html', 'index.html',
+    'libraries/index.html', 'libraries/library.css', 'libraries/library.js',
+    'libraries/Frog-Library-Sheet.pdf', 'libraries/Is-Frog-Real.pdf', 'libraries/frog-opening.mp3',
     'preorder.html', 'robots.txt', 'script.js', 'frog-tune.js', 'sitemap.xml', 'styles.css',
     'assets/race/Fraunces_700Bold.woff', 'assets/race/Fraunces_700Bold_Italic.woff',
     'assets/race/Nunito_400Regular.woff', 'assets/race/Nunito_700Bold.woff', 'assets/race/font-licenses.txt',

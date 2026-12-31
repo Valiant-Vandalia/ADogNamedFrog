@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
-import { bookSchemaMatches, sequelPurchaseChecks } from '../scripts/book-contract.mjs';
+import { bookSchemaMatches, sequelHardcover, sequelPurchaseChecks } from '../scripts/book-contract.mjs';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 const source = await read('script.js');
@@ -108,7 +108,10 @@ for (const path of pages) {
     assert.ok(bookSchemaMatches(html, page));
     assert.ok(!bookSchemaMatches(html.replace('9798983435025', '9798983435032'), page));
     assert.ok(!sequelPurchaseChecks(html.replace(paperback, kindle))['paperback-release']);
-    assert.ok(!sequelPurchaseChecks(html.replace('Check back for hardcover', 'Available now'))['hardcover-status']);
+    assert.ok(sequelPurchaseChecks(html)['hardcover-status']);
+    const wrongFormat = html.replace(`href="${sequelHardcover}"`, `href="${kindle}"`);
+    assert.ok(!sequelPurchaseChecks(wrongFormat)['hardcover-status']);
+    assert.ok(!bookSchemaMatches(html.replace(sequelHardcover, kindle), page));
   });
 
   test(path + ' | 1 ms before, exactly at, and well after midnight UTC', () => {

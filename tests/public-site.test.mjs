@@ -150,8 +150,7 @@ test('book schema rejects missing or cross-book URLs and unapproved edition iden
 test('Book Two paperback release marker belongs only on the unlinked paperback status', async () => {
   const html = await read('big-barnyard-race.html');
   const marker = 'data-release-url="https://www.amazon.com/dp/B0HXLWRSBV"';
-  const status = '<span class="format-status">Check back for hardcover</span>';
-  const duplicate = html.replace(status, `<span class="format-status" ${marker}>Check back for hardcover</span>`);
+  const duplicate = html.replace('data-race-hardcover', `data-race-hardcover ${marker}`);
   const moved = duplicate.replace(` ${marker}`, '');
   const href = html.replace('<footer>', '<footer><a href="https://www.amazon.com/dp/B0HXLWRSBV">Paperback</a>');
   for (const invalid of [duplicate, moved, href, html.replace(marker, '')]) {

@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { extname, relative, resolve, sep } from 'node:path';
 import process from 'node:process';
 import {
-  homeGifts, raceGifts, amazonHrefs, approvedAmazonHref, bookOneHardcoverBarnesNoble, bookSchemaMatches, farmDashChecks, gameInExploreOnly, homepageModuleChecks,
+  homeGifts, raceGifts, amazonHrefs, approvedAmazonHref, bookOneHardcoverBarnesNoble, sequelHardcover, bookSchemaMatches, farmDashChecks, gameInExploreOnly, homepageModuleChecks,
   sequelCopyChecks, sequelPageLinkChecks, sequelPurchaseChecks, soldOutFormatsMatch
 } from './book-contract.mjs';
 
@@ -166,13 +166,14 @@ async function auditLocal() {
     const href = attr(tag, 'href');
     if (!/^(?:https?:)?\/\//i.test(href ?? '')) return true;
     return (html === index && homeGifts.includes(href)) || (html === sequel && raceGifts.includes(href)) || amazonLinks.includes(href) || href === 'https://www.wsaz.com/2022/11/07/bookmark-monday-dog-named-frog/'
+      || ((html === index || html === sequel) && href === sequelHardcover)
       || (html === index && href === bookOneHardcoverBarnesNoble);
   })), 'approved book, press and Fourthwall gift links');
 
   record('homepage:json-ld', bookSchemaMatches(index, 'homepage'), 'three Book One editions with the Barnes & Noble hardcover URL and paperback page count');
   record('preorder:json-ld', bookSchemaMatches(preorder, 'preorder'), 'three Book One editions with the Amazon hardcover URL and paperback page count');
   record('homepage:sequel-json-ld', bookSchemaMatches(index, 'homepage-sequel'), 'separate Book Two metadata');
-  record('sequel:json-ld', bookSchemaMatches(sequel, 'sequel'), 'sequel release date, both print ISBNs, and Kindle URL');
+  record('sequel:json-ld', bookSchemaMatches(sequel, 'sequel'), 'sequel release date, both print ISBNs, hardcover and Kindle URLs');
 
   record('game:noindex', /name="robots" content="noindex, nofollow, noarchive"/.test(game), 'retired route is no-index');
   record('game:redirect', /http-equiv="refresh" content="0;url=\.\/"/.test(game) && /window\.location\.replace\("\.\/"\)/.test(game), 'retired route returns to homepage');

@@ -4,13 +4,14 @@ const bookOneShared = 'https://www.amazon.com/Dog-Named-Frog-Joshua-Lanham/dp/B0
 export const bookOneHardcoverBarnesNoble = 'https://www.barnesandnoble.com/w/a-dog-named-frog-joshua-a-lanham/1151645486';
 export const bookOneHardcoverAmazon = 'https://www.amazon.com/dp/1088264654';
 const sequelKindle = 'https://www.amazon.com/dp/B0HXM2VKH4';
+export const sequelHardcover = 'https://shop.ingramspark.com/b/084?params=brhj6FeHZMWHPhevoj6wu9LXG0a0V4DJXwjU963g4Dh';
 const sequelPaperback = 'https://www.amazon.com/dp/B0HXLWRSBV';
 const bookmarkMonday = 'https://www.wsaz.com/2022/11/07/bookmark-monday-dog-named-frog/';
 const bookOneReview = 'https://www.amazon.com/review/create-review?asin=B0BH33T6S3';
 const contact = 'mailto:joshualanham55@gmail.com';
 const sequelJump = '#book-two-formats';
-// Hero order, format jump and cover, Kindle row, then the story's closing link.
-const sequelHrefs = [sequelKindle, sequelJump, sequelJump, sequelKindle, sequelJump];
+// Hero order, format jump and cover, hardcover and Kindle rows, then the story's closing link.
+const sequelHrefs = [sequelKindle, sequelJump, sequelJump, sequelHardcover, sequelKindle, sequelJump];
 
 function attributeValues(html, name, linkTagsOnly = false) {
   const tags = /<!--[\s\S]*?-->|(<[a-z][^\s/>]*(?:[^"'<>]|"[^"]*"|'[^']*')*>)/gi;
@@ -175,8 +176,11 @@ export function sequelPurchaseChecks(html) {
       && markers.length === 1
       && attributeValues(paperback, 'href').length === 0
       && !attributeValues(html, 'href').some(href => /B0HXLWRSBV/i.test(href)),
-    'hardcover-status': /^<span class="format-status">Check back for hardcover<\/span>$/.test(hardcover)
-      && !/\s(?:href|data-release-url)(?=\s|=|\/?>)/i.test(hardcover),
+    'hardcover-status': linksMatch(hardcover, { 'Hardcover at IngramSpark': sequelHardcover })
+      && attributeValues(hardcover, 'data-race-hardcover').length === 1
+      && attributeValues(hardcover, 'data-release-url').length === 0
+      && attributeValues(hardcover, 'target')[0] === '_blank'
+      && attributeValues(hardcover, 'rel')[0] === 'noopener',
     'kindle-link': linksMatch(row(kindleHeading), { 'Kindle on Amazon': sequelKindle })
       && /<a [^>]* data-race-kindle>/.test(row(kindleHeading)),
     'format-jump': hero.includes('<a class="sequel-jump" href="#book-two-formats">See all formats &amp; prices')
@@ -261,7 +265,7 @@ const bookOneEditions = hardcoverUrl => [
 ];
 const bookTwoEditions = [
   edition('Paperback', { isbn: '9798983435025' }),
-  edition('Hardcover', { isbn: '9798983435032' }),
+  edition('Hardcover', { isbn: '9798983435032', url: sequelHardcover }),
   edition('EBook', { url: sequelKindle })
 ];
 

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
-import { bookSchemaMatches, sequelHardcover, sequelPurchaseChecks } from '../scripts/book-contract.mjs';
+import { bookSchemaMatches, sequelHardcover, sequelHardcoverBarnesNoble, bookOneHardcoverBarnesNoble, sequelPurchaseChecks } from '../scripts/book-contract.mjs';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 const source = await read('script.js');
@@ -186,6 +186,21 @@ test('no release work on signed-copy or unrelated pages', () => {
     assert.equal(state.timers.size, 0);
     assert.equal(state.links.length, 0);
     assert.equal(state.events.pageshow, undefined);
+  }
+});
+
+test('both hardcover sellers are required and specific to Book Two', async () => {
+  assert.equal(new URL(sequelHardcoverBarnesNoble).searchParams.get('ean'), '9798983435032');
+  for (const path of pages) {
+    const html = await read(path);
+    const bn = html.match(/<a [^>]* data-race-bn>[^<]*<\/a>/)[0];
+    assert.equal(href(bn), sequelHardcoverBarnesNoble);
+    for (const replacement of ['', bn + bn, bn.replace('noopener', 'opener'),
+      bn.replace('data-race-bn', 'data-race-hardcover'),
+      ...[bookOneHardcoverBarnesNoble, sequelHardcover, paperback, kindle].map(url =>
+        bn.replace(sequelHardcoverBarnesNoble, url))]) {
+      assert.equal(sequelPurchaseChecks(html.replace(bn, replacement))['hardcover-status'], false);
+    }
   }
 });
 

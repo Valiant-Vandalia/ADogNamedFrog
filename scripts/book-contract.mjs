@@ -5,13 +5,14 @@ export const bookOneHardcoverBarnesNoble = 'https://www.barnesandnoble.com/w/a-d
 export const bookOneHardcoverAmazon = 'https://www.amazon.com/dp/1088264654';
 const sequelKindle = 'https://www.amazon.com/dp/B0HXM2VKH4';
 export const sequelHardcover = 'https://shop.ingramspark.com/b/084?params=brhj6FeHZMWHPhevoj6wu9LXG0a0V4DJXwjU963g4Dh';
+export const sequelHardcoverBarnesNoble = 'https://www.barnesandnoble.com/w/a-dog-named-frog-and-the-big-barnyard-race-joshua-allen-lanham/1152484977?ean=9798983435032';
 const sequelPaperback = 'https://www.amazon.com/dp/B0HXLWRSBV';
 const bookmarkMonday = 'https://www.wsaz.com/2022/11/07/bookmark-monday-dog-named-frog/';
 const bookOneReview = 'https://www.amazon.com/review/create-review?asin=B0BH33T6S3';
 const contact = 'mailto:joshualanham55@gmail.com';
 const sequelJump = '#book-two-formats';
 // Hero order, format jump and cover, hardcover and Kindle rows, then the story's closing link.
-const sequelHrefs = [sequelKindle, sequelJump, sequelJump, sequelHardcover, sequelKindle, sequelJump];
+const sequelHrefs = [sequelKindle, sequelJump, sequelJump, sequelHardcover, sequelHardcoverBarnesNoble, sequelKindle, sequelJump];
 
 function attributeValues(html, name, linkTagsOnly = false) {
   const tags = /<!--[\s\S]*?-->|(<[a-z][^\s/>]*(?:[^"'<>]|"[^"]*"|'[^']*')*>)/gi;
@@ -159,6 +160,11 @@ export function sequelPurchaseChecks(html) {
   const row = heading => rows.find(([label]) => label === heading)?.[1] ?? '';
   const paperback = row(paperbackHeading).match(/^<span class="format-status" [^>]*>Find by ISBN 9798983435025<\/span>$/i)?.[0] ?? '';
   const hardcover = row(hardcoverHeading);
+  const hardcoverLinks = hardcover.match(/<a\b[^>]*>/gi) ?? [];
+  const hardcoverOffers = [
+    ['data-race-hardcover', sequelHardcover],
+    ['data-race-bn', sequelHardcoverBarnesNoble]
+  ];
   const markers = html.match(/\sdata-release-url(?=\s|=|\/?>)/gi) ?? [];
   const [scheduledUrl] = attributeValues(paperback, 'data-release-url');
   return {
@@ -176,11 +182,17 @@ export function sequelPurchaseChecks(html) {
       && markers.length === 1
       && attributeValues(paperback, 'href').length === 0
       && !attributeValues(html, 'href').some(href => /B0HXLWRSBV/i.test(href)),
-    'hardcover-status': linksMatch(hardcover, { 'Hardcover at IngramSpark': sequelHardcover })
-      && attributeValues(hardcover, 'data-race-hardcover').length === 1
-      && attributeValues(hardcover, 'data-release-url').length === 0
-      && attributeValues(hardcover, 'target')[0] === '_blank'
-      && attributeValues(hardcover, 'rel')[0] === 'noopener',
+    'hardcover-status': linksMatch(hardcover, {
+      'Hardcover at IngramSpark': sequelHardcover,
+      'Hardcover at Barnes &amp; Noble': sequelHardcoverBarnesNoble
+    }) && attributeValues(hardcover, 'data-release-url').length === 0
+      && hardcoverOffers.every(([marker, url], i) => {
+        const tag = hardcoverLinks[i];
+        return attributeValues(html, marker).length === 1 && attributeValues(tag, marker).length === 1
+          && isDeepStrictEqual(attributeValues(tag, 'href'), [url])
+          && isDeepStrictEqual(attributeValues(tag, 'target'), ['_blank'])
+          && isDeepStrictEqual(attributeValues(tag, 'rel'), ['noopener']);
+      }),
     'kindle-link': linksMatch(row(kindleHeading), { 'Kindle on Amazon': sequelKindle })
       && /<a [^>]* data-race-kindle>/.test(row(kindleHeading)),
     'format-jump': hero.includes('<a class="sequel-jump" href="#book-two-formats">See all formats &amp; prices')

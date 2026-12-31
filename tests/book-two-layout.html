@@ -16,6 +16,7 @@
   const expect = (ok, message) => { if (!ok) throw Error(message); };
   const paperback = 'https://www.amazon.com/dp/B0HXLWRSBV';
   const hardcover = 'https://shop.ingramspark.com/b/084?params=brhj6FeHZMWHPhevoj6wu9LXG0a0V4DJXwjU963g4Dh';
+  const barnesNoble = 'https://www.barnesandnoble.com/w/a-dog-named-frog-and-the-big-barnyard-race-joshua-allen-lanham/1152484977?ean=9798983435032';
   const kindle = 'https://www.amazon.com/dp/B0HXM2VKH4';
 
   async function check(source, width, live) {
@@ -37,7 +38,7 @@
     expect(order && preview, 'primary book actions missing');
     expect(navBuy?.hash === '#book-two-formats' && formatJump?.hash === navBuy.hash, 'incorrect format links');
     const buttons = panel.querySelectorAll('a');
-    expect(buttons.length === (live ? 3 : 2), 'incorrect number of format links');
+    expect(buttons.length === (live ? 4 : 3), 'incorrect number of format links');
     expect(buttons[buttons.length - 1].href === kindle, "wrong Kindle link");
     expect(buttons[buttons.length - 1].textContent === (live ? "Kindle on Amazon" : "Pre-order Kindle"), "stale Kindle label");
     expect([order, ...buttons].every(a => a.target === "_blank" && a.relList.contains("noopener")), "retailer link safety");
@@ -47,6 +48,10 @@
     expect(order.querySelector('[data-order-label]').textContent ===
       (live ? 'Paperback · $14.99' : 'Pre-order Kindle · $4.99'), 'stale hero label');
     expect(panel.querySelector('li:nth-child(2) a[data-race-hardcover]')?.href === hardcover, 'wrong hardcover link');
+    const sellers = panel.querySelectorAll('li:nth-child(2) a');
+    expect(sellers.length === 2 && sellers[1].matches('[data-race-bn]') && sellers[1].href === barnesNoble, 'wrong Barnes & Noble hardcover');
+    const [direct, bn] = [...sellers].map(link => link.getBoundingClientRect());
+    expect(direct.bottom <= bn.top && direct.left === bn.left && direct.right === bn.right, 'hardcover buttons overlap or misalign');
     expect(doc.documentElement.scrollWidth <= width, 'horizontal scrolling');
     expect(race.querySelector('.book-art img').naturalWidth > 0, 'cover missing');
     const actions = [navBuy, preview, ...race.querySelectorAll('a')];

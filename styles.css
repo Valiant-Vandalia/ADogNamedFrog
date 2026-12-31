@@ -190,6 +190,7 @@ h1 span { display:block; color:var(--red) }
 .format-cards { display:grid; list-style:none; padding:0; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(.7rem,1.6vw,1.4rem) }
 .format-cards li { display:flex; flex-direction:column; align-items:stretch; padding:clamp(1rem,1.8vw,1.55rem); border-radius:20px; border:1px solid #d8d5c1; background:#fffdf8; gap:1.1rem; justify-content:space-between }
 .format-cards li:has(a) { border-color:#789574; background:#f3f7e7 }
+.hardcover-links { display:grid; gap:.55rem; min-width:0 }
 .format-cards li:nth-child(2) { order:3 }
 .format-cards li:has([data-release-url]) { order:1 }
 .format-cards strong { display:flex; align-items:baseline; gap:.5em; justify-content:space-between; font:700 clamp(1.28rem,2.15vw,1.7rem)/1.1 var(--serif); letter-spacing:-.035em }
@@ -228,6 +229,8 @@ h1 span { display:block; color:var(--red) }
   .purchase-panel { max-width:490px; margin:1.15rem auto 1rem; scroll-margin-top:3.8rem }
   .format-cards { grid-template-columns:1fr }
   .format-cards li { flex-direction:row; align-items:center; gap:.5rem; padding:.85rem; border-radius:15px }
+  .hardcover-links { width:56% }
+  .hardcover-links .format-link { width:100% }
   .format-cards strong { flex-direction:column; gap:.3rem }
   .format-link,.format-status { font-size:.9rem; width:56%; padding:.55rem .6rem }
   .format-status { text-align:right; justify-content:end; padding:0; border:0 }

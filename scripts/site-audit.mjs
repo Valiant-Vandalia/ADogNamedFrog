@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { extname, relative, resolve, sep } from 'node:path';
 import process from 'node:process';
 import {
-  homeGifts, raceGifts, amazonHrefs, approvedAmazonHref, bookOneHardcoverBarnesNoble, sequelHardcover, bookSchemaMatches, farmDashChecks, gameInExploreOnly, homepageModuleChecks,
+  homeGifts, raceGifts, amazonHrefs, approvedAmazonHref, bookOneHardcoverBarnesNoble, sequelHardcover, sequelHardcoverBarnesNoble, bookSchemaMatches, farmDashChecks, gameInExploreOnly, homepageModuleChecks,
   sequelCopyChecks, sequelPageLinkChecks, sequelPurchaseChecks, soldOutFormatsMatch
 } from './book-contract.mjs';
 
@@ -175,7 +175,7 @@ async function auditLocal() {
     const href = attr(tag, 'href');
     if (!/^(?:https?:)?\/\//i.test(href ?? '')) return true;
     return (html === index && homeGifts.includes(href)) || (html === sequel && raceGifts.includes(href)) || amazonLinks.includes(href) || href === 'https://www.wsaz.com/2022/11/07/bookmark-monday-dog-named-frog/'
-      || ((html === index || html === sequel) && href === sequelHardcover)
+      || ((html === index || html === sequel) && [sequelHardcover, sequelHardcoverBarnesNoble].includes(href))
       || (html === index && href === bookOneHardcoverBarnesNoble);
   })), 'approved book, press and Fourthwall gift links');
 

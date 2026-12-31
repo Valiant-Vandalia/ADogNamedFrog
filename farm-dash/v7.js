@@ -323,7 +323,23 @@ let reading=false,overhead=false,focus=0,arrived=false,lastMove=0,selection=-1,w
 // Pre-rendered, level-matched guide; captions are independent of sound.
 // Use a single guide lane. A pending fetch owns no music level and cannot
 // talk over a newer scene. Keep the last tip with its run, never the save.
-const lastTip37=new WeakMap();
+const lastTip37=new WeakMap(),baleAudio37=new WeakMap();
+function practiceBale(c){
+ // Use the same approach time as the Jump sign. Warm only after the
+ // opening coins, and skip this crossing if the previous line is late.
+ if(!g?.practice25||g.baleTip37||state!=='run'||g.wait||g.jumps||document.hidden||
+    g.practiceClear23||data().lessons24?.includes(9)||!['hay','log'].includes(c.kind))return;
+ const left=c.eta/g.pace26;
+ if(left<.40)return;
+ const url=window.farmVoice13?.[9]?.src;
+ if(url&&unlocked&&!muted&&guideGain13()&&ac?.state==='running'&&ac.decodeAudioData&&!baleAudio37.has(g)){
+  baleAudio37.set(g,fetch(url).then(r=>r.ok?r.arrayBuffer():null)
+   .then(bytes=>bytes?ac.decodeAudioData(bytes):null).catch(()=>null))
+ }
+ if(left>.68||activeCue13?.began&&!activeCue13.done)return;
+ g.baleTip37=true;
+ say(64,true)
+}
 let cueOwner24=null,nextCue=0,activeCue13=null,captionTimer13=0;
 const caption13=make('aside','guideCaption13');caption13.hidden=true;caption13.setAttribute('role','status');caption13.setAttribute('aria-live','polite');caption13.setAttribute('aria-atomic','true');
 $('app').append(caption13);
@@ -421,14 +437,17 @@ function speakGuide37(cue,delay){
   const left=readyAt-performance.now();
   if(left>0)cue.wait=setTimeout(fn,left);else fn()
  };
- cue.guard=setTimeout(finish,delay+2400);
+ cue.guard=setTimeout(finish,delay+(cue.quick?190:2400));
  if(ac?.state!=='running'||!ac.decodeAudioData){whenReady(native);return}
+ const warmed=cue.quick&&baleAudio37.get(g);
  cue.request=new AbortController();
- fetch(cue.src,{signal:cue.request.signal}).then(r=>{
+ const decoded=warmed||fetch(cue.src,{signal:cue.request.signal}).then(r=>{
   if(!r.ok)throw Error('Guide unavailable');
   return r.arrayBuffer()
- }).then(bytes=>current()?ac.decodeAudioData(bytes):null).then(buffer=>{
-  if(!buffer||!current())return;
+ }).then(bytes=>current()?ac.decodeAudioData(bytes):null);
+ decoded.then(buffer=>{
+  if(!current())return;
+  if(!buffer){finish();return}
   whenReady(()=>{
    if(!allowed()){finish();return}
    if(ac.state!=='running'){native();return}
@@ -471,7 +490,7 @@ $('cancelTrail24').onclick=()=>stopPendingRC(false);
 waitBox11.oncancel=e=>{e.preventDefault();stopPendingRC(false)};
 const originalModal=modal;modal=function(...args){cancelStart20();$('panel').classList.remove('results20');dismissCue13();$('panel').classList.remove('settings13');originalModal(...args);$('title').inert=true};
 const originalHud=showHUD;showHUD=function(){dismissCue13();originalHud();$('title').inert=false};
-const priority13={70:3,71:5,72:5,73:5,74:5,75:6,7:2,9:3,13:3,14:2,15:4,16:4,18:4,19:4,28:5,29:5,31:5,36:5,40:5,55:3,49:3,52:3,62:3};
+const priority13={70:3,71:5,72:5,73:5,74:5,75:6,7:2,9:3,13:3,14:2,64:3,15:4,16:4,18:4,19:4,28:5,29:5,31:5,36:5,40:5,55:3,49:3,52:3,62:3};
 // Guide text is part of the game. Optional recordings may arrive after a lesson starts.
 const guideText25=Object.freeze({
  1:{"text": "Well, look who's here! Welcome to Frog's farm.", "duration": 3.99},
@@ -497,6 +516,7 @@ const guideText25=Object.freeze({
  55:{"text": "Well, don't you look sharp!", "duration": 3.5},
  62:{"text": "Welcome to the storybook shed.", "duration": 3.5},
  63:{"text": "Those paw coins? Run right through 'em!", "duration": 3.27},
+ 64:{"text": "Up and over!", "duration": 1.59},
  70:{"text": "Well, there you are, Frog. Follow those little paw prints and let’s see where they lead.", "duration": 7.32},
  71:{"text": "They say Blaze is the fastest bunny around. Think you can keep up?", "duration": 6.27},
  72:{"text": "Listen closely. Somebody’s waiting down by the lily pads.", "duration": 5.02},
@@ -507,10 +527,10 @@ const guideText25=Object.freeze({
 function say(n,once=false,replay=false,preview=false){
  const text=guideText25[n];
  if(!text||reading||document.hidden||window.story31?.active||(replay?state!=='paused':state==='paused'))return;
- const recording=window.farmVoice13?.[n];
- const cue={...text,src:recording?.src,offset:recording?.start||0,replay,preview};
+ const recording=window.farmVoice13?.[n===64?9:n];
+ const cue={...text,src:recording?.src,offset:n===64?2.08:recording?.start||0,quick:n===64&&!replay,replay,preview};
  const rank=priority13[n]||1,now=performance.now();
- const farm=data(),lesson=({63:8,16:15,19:18})[n]||n;
+ const farm=data(),lesson=({63:8,64:9,16:15,19:18})[n]||n;
  if(n===14){
   if(!replay&&!powerAllowed24())return;
   cue.text=skills[cast.indexOf(g.runner)].split(' · ')[0]+' is ready. Give it a try!'
@@ -3405,7 +3425,7 @@ async function import24(e){
 let restoring=false;addEventListener('visibilitychange',e=>{if(restoring)e.stopImmediatePropagation()},true);
 // Keep the reader's private playback state inside its owning module.
 window.installFarmPolish14?.({
- data,narr,
+ data,narr,practiceBale,
  get current(){return current},get sourcePage(){return sourcePage},
  get textMode(){return textMode},set textMode(v){textMode=v},
  get reader(){return reader},set reader(v){reader=v},

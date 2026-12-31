@@ -148,3 +148,27 @@ test('Each chapter carries an audio track and timed captions',()=>{
   assert.match(read(file+'.vtt'),/--> .+\n\S/,file+' has no captions')
  }
 });
+
+test('Practice uses the real bale approach, waits for coins and never interrupts them to say Up',()=>{
+ const {w,clips,advance,data}=fixture();
+ assert.match(read('polish14.js'),/bridge\.practiceBale\?\.\(c\)/);
+ runInNewContext(read('trail-rules14.js'),w);
+ Object.assign(w.g,{practice25:true,assisted:true,pace26:1.35,velocity:297,scroll:0,
+  items:[{kind:'hay',x:920,w:95,h:74}],jumps:0});
+ const approach=feet=>{
+  w.g.scroll=feet;
+  const c=w.FrogTrail14.cue(w.g,{mode:'trial',intro:true});
+  assert.equal(c.kind,'hay');w.practiceBale(c)
+ };
+ w.say(63,true);advance(3050);approach(630);approach(687);
+ assert.equal(clips.length,1);
+ clips[0].onended();advance(160);approach(707);
+ assert.equal(clips.length,2);assert.equal(w.active().text,'Up and over!');
+ assert.equal(clips[1].currentTime,2.08);assert.equal(w.last(),64);
+ assert.deepEqual([...data.lessons24],[8,9]);
+ advance(100);approach(723);assert.equal(clips.length,2);
+ const late=fixture();
+ Object.assign(late.w.g,{practice25:true,pace26:1.35});
+ late.w.practiceBale({kind:'hay',eta:.12});
+ assert.equal(late.clips.length,0)
+});

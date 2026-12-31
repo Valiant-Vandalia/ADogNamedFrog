@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 const read = p => readFile(new URL('../' + p, import.meta.url), 'utf8');
 const base = 'https://adognamedfrog.com/';
-const routes = ['', 'big-barnyard-race.html', 'preorder.html', 'farm-dash/'];
+const routes = ['', 'big-barnyard-race.html', 'preorder.html', 'libraries/', 'farm-dash/'];
 const inventory = JSON.parse(await read('site-files.json'));
 const jsonLD = html => Array.from(html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g), m => JSON.parse(m[1]));
 
@@ -26,8 +26,8 @@ test('sitemap, canonical URLs, link cards and headings identify each public dest
     titles.add(body.match(/<title>([^<]+)<\/title>/)[1]);
     descriptions.add(body.match(/name="description" content="([^"]+)"/)[1]);
   }
-  assert.equal(titles.size, 4);
-  assert.equal(descriptions.size, 4);
+  assert.equal(titles.size, routes.length);
+  assert.equal(descriptions.size, routes.length);
 });
 test('the site, book series, editions and playable game use connected identifiers', async () => {
   const [one, site, two] = jsonLD(await read('index.html'));

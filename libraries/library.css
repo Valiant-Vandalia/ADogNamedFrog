@@ -1,0 +1,176 @@
+/* Bookshop typefaces and original art shared with the two book pages. */
+@font-face{font-family:Fraunces;src:url(/assets/race/Fraunces_700Bold.woff) format('woff');font-weight:700;font-display:swap}
+@font-face{font-family:Fraunces;src:url(/assets/race/Fraunces_700Bold_Italic.woff) format('woff');font-weight:700;font-style:italic;font-display:swap}
+@font-face{font-family:Nunito;src:url(/assets/race/Nunito_400Regular.woff) format('woff');font-weight:400;font-display:swap}
+@font-face{font-family:Nunito;src:url(/assets/race/Nunito_700Bold.woff) format('woff');font-weight:700;font-display:swap}
+:root{--ink:#183d32;--leaf:#416b2a;--rust:#9c391b;--paper:#fffaf0;--line:#cecbb6;--serif:Fraunces,Georgia,serif;--sans:Nunito,system-ui,sans-serif;scroll-padding-top:24px}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:1.125rem/1.52 var(--sans)}
+p,h1,h2,h3,figure,blockquote{margin:0}
+p{text-wrap:pretty}
+a{color:inherit;text-underline-offset:4px;text-decoration-thickness:1px;font-weight:700}
+a:hover,summary:hover{color:var(--rust)}
+:focus-visible{outline:3px solid #0857bb;outline-offset:4px;box-shadow:0 0 0 6px white}
+.skip:not(:focus){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.skip:focus{position:absolute;z-index:2;background:white;padding:1rem}
+img{display:block;max-width:100%;height:auto}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.printed,.symbols{display:none}
+.wrap{width:min(1120px,89%);margin:auto}
+header,.brand,nav,.actions,.btn,.actions a,footer .wrap,.editions,.byline{display:flex;align-items:center}
+header{justify-content:space-between;min-height:80px;gap:.9rem}
+.brand{font:700 clamp(1.3rem,2.2vw,1.74rem)/1 var(--serif);letter-spacing:-.055em;gap:.3em;text-decoration:none}
+.brand img{width:72px}
+.brand b{color:var(--leaf)}
+nav{gap:clamp(1.1rem,3.5vw,2.8rem);font-size:1rem}
+nav a{display:grid;align-items:center;min-height:44px;text-decoration:none}
+nav a:hover{text-decoration:underline}
+h1,h2,h3{font:700 2rem/1.09 var(--serif);letter-spacing:-.04em;text-wrap:balance}
+h1{font-size:clamp(3.5rem,5.65vw,5.2rem);line-height:1.02;letter-spacing:-.06em;margin:14px 0 19px}
+h1 em{color:var(--leaf)}
+h2{font-size:clamp(2rem,3.4vw,2.85rem)}
+h3{font-size:clamp(1.62rem,2.4vw,2rem);margin:.7rem 0 .5rem}
+.label{color:var(--rust);font-weight:700;letter-spacing:.14em;font-size:.785rem;text-transform:uppercase}
+.hero{background:linear-gradient(96deg,#fff8e6 4%,#fff8e6eb 31%,#fff8e66e 53%,transparent 78%),url('/assets/race/meadow.webp') center 62%/cover;border-block:1px solid #7550151a}
+.opening{display:grid;grid-template-columns:1.08fr 1fr;gap:3%;align-items:center;min-height:clamp(390px,36vw,485px);padding:clamp(36px,4.2vw,60px) 0}
+.welcome .screen{max-width:25em;font-size:clamp(1.14rem,1.55vw,1.35rem)}
+.actions{flex-wrap:wrap;gap:10px 26px;margin-top:28px}
+.btn,.actions a{font-size:1rem;min-height:48px;gap:.5rem}
+.btn{background:var(--ink);color:white;display:inline-flex;border-radius:2rem;padding:13px 22px;text-decoration:none;box-shadow:0 3px 0 #09241b30}
+.btn:hover{background:#285741;color:white}
+.btn small{color:#ffdc87;font-size:.74em;letter-spacing:.04em}
+.covers{display:flex;justify-content:center;gap:5%;padding-inline:2%}
+.covers a{width:43%;box-shadow:1px 2px 0 #ede3bf,1px 4px 0 #b29864,3px 8px 14px #40290935,6px 22px 26px -11px #351b08a3;border-radius:2px;transform:rotate(-6deg)}
+.covers a+a{transform:rotate(5deg) translateY(-2%)}
+.covers a:hover{translate:0 -4px}
+.covers img{border-radius:2px;aspect-ratio:2 / 3}
+.collection{padding-block:clamp(44px,5vw,72px)}
+.section-title{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-bottom:24px;border-bottom:1px solid var(--line)}
+.section-title p,.fine,.sources{font-size:1rem;color:#485d4f}
+.pair{display:grid;grid-template-columns:1fr 1fr;padding-top:32px}
+article{display:grid;min-width:0;padding-right:clamp(22px,3.5vw,52px)}
+article+article{border-left:1px solid var(--line);padding:0 0 0 clamp(22px,3.5vw,52px)}
+.entry{display:flex;flex-direction:column;min-width:0}
+.label span{border-left:1px solid #bdb698;display:inline-block;letter-spacing:.02em;text-transform:none;font-size:.96rem;margin-left:.6rem;padding-left:.9rem;color:#455b50}
+.credit{font-weight:700;color:var(--leaf);font-size:1rem}
+.synopsis{margin:16px 0 22px;flex:1}
+table{border-collapse:collapse;width:100%;font-size:1rem;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:0;white-space:nowrap;height:48px;border-bottom:1px solid var(--line)}
+thead th{font-size:.74rem;color:#566050;letter-spacing:.1em;text-transform:uppercase;height:32px}
+tr>:last-child{text-align:right}
+.vendor{font-size:.89em}
+.isbn{user-select:all;vertical-align:middle;font-size:1rem;letter-spacing:.01em}
+td button{cursor:pointer;vertical-align:middle;display:inline-grid;place-items:center;background:none;border:0;padding:0;color:var(--leaf);min-width:40px;height:42px;border-radius:9px}
+td button:hover{background:#e2ebd3}
+td svg{width:17px;height:17px}
+.sources{margin-top:16px;font-size:.94rem}
+.editions,.byline{flex-wrap:wrap;gap:4px 1.4rem;font-size:.94rem;margin-top:10px}
+.editions a,.byline a{padding-block:6px}
+.fine{margin-top:26px;font-size:.92rem;text-align:center;padding-top:20px;border-top:1px solid var(--line)}
+#status:not(:empty){position:fixed;inset:auto 0 24px;margin:auto;width:fit-content;max-width:94%;z-index:2;background:var(--ink);color:white;font-weight:700;padding:12px 20px;border-radius:20px;box-shadow:0 3px 12px #172f2366}
+.reading{background:#e8efdc}
+.feature,.activity{display:grid;align-items:center;gap:clamp(40px,7vw,108px);padding-block:clamp(54px,6vw,90px)}
+.feature{grid-template-columns:2fr 3fr;width:min(990px,86%)}
+figure{background:#fffdf6;padding:14px 14px 10px;box-shadow:0 8px 28px #32492b26,0 2px 4px #32492b22;transform:rotate(-3deg);max-width:335px;justify-self:center}
+figcaption{font:italic 700 1.4rem/1.2 var(--serif);padding:12px 0 3px;text-align:center}
+.note h2,.activity h2{margin:10px 0 20px}
+.note p+p{margin-top:.8rem}
+.note p.audio-title{margin-top:26px;font-size:1rem;font-weight:700}
+.audio-title span{font-size:.9em;margin-left:.6rem;color:#465940}
+audio{width:100%;max-width:465px;display:block;margin:8px 0 4px}
+summary{cursor:pointer;min-height:42px;padding:8px 0;font-weight:700;font-size:1rem}
+blockquote{font:1.08rem/1.65 Georgia,serif;margin:6px 0 16px}
+.activity{grid-template-columns:1fr 260px;width:min(990px,86%)}
+ol{padding:0 0 0 1.3em;margin:16px 0 24px}
+li{padding-left:6px;margin-bottom:8px}
+li::marker{color:var(--rust);font:700 1.12rem var(--serif)}
+footer{color:white;background:var(--ink);font-size:.96rem}
+footer .wrap{padding:26px 0;flex-wrap:wrap;gap:12px 28px}
+footer p{margin-right:auto}
+footer a:hover{color:#ffdc87}
+@media(max-width:970px){
+ .actions{gap:10px 16px}
+ .actions a{font-size:.94rem}
+ .btn{padding:12px 17px}
+ .section-title{display:block}
+ .section-title p{margin-top:9px}
+ .pair{grid-template-columns:1fr;gap:30px}
+ .collection{max-width:670px}
+ article{padding:0}
+ article+article{padding:30px 0 0;border-left:0;border-top:1px solid var(--line)}
+ .activity{grid-template-columns:1fr 180px}
+}
+@media(max-width:780px){
+ .wrap{width:89%}
+ header{min-height:68px}
+ .brand img{width:57px}
+ nav a:last-child{display:none}
+ .hero{background:linear-gradient(#fff8e6 6%,#fff8e6ed 37%,#fff8e650 65%,transparent 100%),url('/assets/race/meadow.webp') 67% bottom/auto 69% no-repeat,#fff8e6}
+ .opening{grid-template-columns:1fr;padding:34px 0 46px;text-align:center;gap:32px}
+ .welcome .screen{margin:auto;max-width:23em;font-size:1.065rem}
+ .actions{justify-content:center;margin-top:18px;gap:6px 19px}
+ .covers{width:min(93%,400px);justify-self:center}
+ h1{font-size:clamp(2.65rem,9vw,4.1rem);margin:9px 0 12px}
+ .feature{grid-template-columns:1fr}
+ .feature figure{max-width:240px}
+ .activity{grid-template-columns:1fr}
+ .activity img{display:none}
+}
+@media(max-width:545px){
+ body{font-size:1.055rem}
+ .brand{font-size:1.17rem}
+ header{gap:8px}
+ .brand img{width:48px}
+ nav{font-size:.91rem}
+ nav a:first-child{display:none}
+ .actions a{font-size:.9rem}
+ .btn{padding:11px 14px}
+ .actions{gap:5px 13px}
+ .actions svg{width:16px}
+ .label{font-size:.73rem;letter-spacing:.11em}
+ .collection{padding:36px 0}
+ .section-title{padding-bottom:18px}
+ .pair{padding-top:23px}
+ .feature,.activity{padding-block:39px}
+ td button{min-width:33px}
+ .fine{text-align:left}
+ table,.isbn{font-size:.92rem}
+ footer p{flex-basis:100%}
+}
+@media(max-width:370px){
+ table,.isbn{font-size:.81rem}
+ td button{min-width:28px}
+ .actions{flex-direction:column}
+ .actions a+a{min-height:30px}
+ .label span{font-size:.83rem}
+}
+@media print{
+ @page{size:letter portrait;margin:.56in .62in}
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body{background:white;font-size:11pt;line-height:1.32}
+ .wrap{width:100%;max-width:none}
+ header,.covers,.actions,.reading,.activity,footer,.screen,.editions,button,td button,#status{display:none!important}
+ .printed{display:block}
+ .hero{background:none;border:0;border-bottom:2pt solid var(--ink)}
+ .opening{display:block;min-height:0;padding:0 0 15pt;text-align:left}
+ h1{font-size:33pt;margin:6pt 0}
+ .welcome .printed{font-size:13pt}
+ .collection{padding:0}
+ .section-title{padding:10pt 0;border:0}
+ .section-title h2{display:none}
+ .section-title p{font-size:11pt;margin:0}
+ .pair{display:block;padding:0}
+ article,article+article{display:grid;grid-template-columns:106pt 1fr;align-items:start;gap:21pt;padding:15pt 0;border:0;border-top:1px solid var(--line);break-inside:avoid}
+ article img{width:106pt;margin-top:3pt}
+ h3{font-size:16.8pt;margin:4pt 0;line-height:1.1;text-wrap:initial}
+ .credit,.sources,.fine{font-size:10.2pt}
+ .synopsis{margin:6pt 0;font-size:10.6pt}
+ .label,.label span{font-size:9.5pt}
+ th,td{height:18pt}
+ thead th{height:16pt;font-size:8pt}
+ table,.isbn{font-size:10.5pt}
+ .sources{margin:5pt 0 0}
+ .fine{margin:0;padding:10pt 0;text-align:left}
+ .printfoot{padding:11pt 14pt;background:#f3f6ec;border-left:3pt solid var(--leaf);font-size:10.5pt;break-inside:avoid}
+ .printfoot p+p{margin-top:6pt}
+}

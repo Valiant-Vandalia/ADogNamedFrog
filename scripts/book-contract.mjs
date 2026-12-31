@@ -131,9 +131,9 @@ export function homepageModuleChecks(html) {
     'book-two-link-scope': isDeepStrictEqual(attributeValues(bookTwo, 'href', true), sequelHrefs),
     'outside-module-links': hrefsMatch(outsideBooks, [
       '#main', '#top', 'big-barnyard-race.html', '#book-one', '#author', '#gift-shop',
-      '#true-story', '#inside', '#visits', '/farm-dash/', sequelJump,
-      'mailto:joshualanham55@gmail.com?subject=A%20Dog%20Named%20Frog%20school%20or%20library%20visit',
-      ...homeGifts, sequelJump, '#top', contact, 'privacy.html', sequelJump
+      '#true-story', '#inside', '/libraries/', '/farm-dash/', sequelJump,
+      '/libraries/',
+      ...homeGifts, sequelJump, '#top', contact, '/libraries/', 'privacy.html', sequelJump
     ])
   };
 }
@@ -224,8 +224,8 @@ export function sequelPageLinkChecks(html) {
     'sequel-module-links': isDeepStrictEqual(attributeValues(module, 'href', true), sequelHrefs),
     'page-link-set': hrefsMatch(pageBody(html).replace(module, ''), [
       '#main', './', '#big-barnyard-race', './#book-one', './#author', '#gift-shop',
-      './#true-story', './#inside', './#visits', '/farm-dash/', sequelJump,
-      ...raceGifts, sequelJump, './', contact, 'privacy.html', sequelJump
+      './#true-story', './#inside', '/libraries/', '/farm-dash/', sequelJump,
+      ...raceGifts, sequelJump, './', contact, '/libraries/', 'privacy.html', sequelJump
     ])
   };
 }

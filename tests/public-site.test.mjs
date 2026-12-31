@@ -211,7 +211,8 @@ test('search-engine control files expose the book pages and the canonical playab
   assert.match(sitemap, /<loc>https:\/\/adognamedfrog\.com\/preorder\.html<\/loc>/);
   assert.match(sitemap, /<loc>https:\/\/adognamedfrog\.com\/big-barnyard-race\.html<\/loc>/);
   assert.match(sitemap, /<loc>https:\/\/adognamedfrog\.com\/farm-dash\/<\/loc>/);
-  assert.equal((sitemap.match(/<loc>/g) ?? []).length, 4);
+  assert.ok(sitemap.includes('<loc>https://adognamedfrog.com/libraries/</loc>'));
+  assert.equal((sitemap.match(/<loc>/g) ?? []).length, 5);
   assert.doesNotMatch(sitemap, /game\.html|frog-quest/i);
 });
 
@@ -223,7 +224,15 @@ test('nested 404 pages return visitors to the site root', async () => {
 
 test('production artifact keeps the book site and Farm Dash on an explicit allowlist', async () => {
   const files = JSON.parse(await read('site-files.json'));
-  assert.equal(files.filter(path => !path.startsWith('farm-dash/')).length, 47);
+  assert.equal(files.filter(path => !path.startsWith('farm-dash/')).length, 53);
+  assert.deepEqual(files.filter(path => path.startsWith('libraries/')).sort(), [
+    'libraries/Frog-Library-Sheet.pdf',
+    'libraries/Is-Frog-Real.pdf',
+    'libraries/frog-opening.mp3',
+    'libraries/index.html',
+    'libraries/library.css',
+    'libraries/library.js',
+  ]);
   for (const [check, ok] of Object.entries(farmDashChecks(files))) assert.ok(ok, check);
   for (const path of ['preorder.html', 'frog-tune.js', 'assets/preorder-art/portrait-frog.svg', 'assets/preorder-art/sunny-valley-backdrop.svg']) assert.ok(files.includes(path));
   assert.ok(files.includes('index.html'));
@@ -314,4 +323,27 @@ test('Farm Dash keeps the opening pages local and requests earned media through 
   assert.match(index, /name="farm-release" content="farm-dash-storybook"/);
   assert.doesNotMatch(worker + await game('v7.js'), /story\/(?:movie\.mp4|captions\.vtt)/);
   assert.match(index, /href="\.\.\/#books"/);
+});
+
+test('library edition rows, ordering resources and structured data stay in sync', async () => {
+  const html = await read('libraries/index.html');
+  const info = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]+?)<\/script>/)[1]);
+  const books = info.mainEntity.hasPart;
+  const ids = ['9781088264652', '9798849208596', '9798983435032', '9798983435025'];
+  assert.deepEqual(books.flatMap(book => book.workExample.map(e => e.isbn)), ids);
+  assert.deepEqual([...html.matchAll(/class="isbn">(\d+)</g)].map(m => m[1]), ids);
+  assert.deepEqual(books.map(b => b.illustrator.name), ['Ke AG', 'Kelly Chuong']);
+  assert.ok(html.includes('https://www.wsaz.com/2022/11/07/bookmark-monday-dog-named-frog/'));
+  for (const filename of ['Frog-Library-Sheet.pdf', 'Is-Frog-Real.pdf', 'frog-opening.mp3']) {
+    assert.ok(html.includes('="' + filename + '"'), filename);
+    const bytes = await readFile(new URL('../libraries/' + filename, import.meta.url));
+    assert.ok(bytes.length > 10000, filename);
+    if (filename.endsWith('.pdf')) assert.equal(bytes.subarray(0, 5).toString(), '%PDF-');
+  }
+  for (const source of ['index.html', 'big-barnyard-race.html']) {
+    const page = await read(source);
+    assert.ok(page.match(/<nav[\s\S]*?href="\/libraries\/"[\s\S]*?<\/nav>/), source);
+    assert.ok(page.match(/<footer>[\s\S]*?href="\/libraries\/"[\s\S]*?<\/footer>/), source);
+  }
+  assert.doesNotMatch(html, /<form\b|<iframe\b|fourthwall|farm-dash|googletagmanager|\bautoplay\b/i);
 });

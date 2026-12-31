@@ -104,9 +104,18 @@ function localReference(value) {
   return value.split(/[?#]/)[0].replace(/^\.\//, '');
 }
 
+const libraryFiles = [
+  'libraries/Frog-Library-Sheet.pdf',
+  'libraries/Is-Frog-Real.pdf',
+  'libraries/frog-opening.mp3',
+  'libraries/index.html',
+  'libraries/library.css',
+  'libraries/library.js',
+];
+
 async function auditLocal() {
   const analyticsFiles = ['analytics.js', 'analytics.css', 'privacy.html'];
-  const required = [...analyticsFiles, 'index.html', 'preorder.html', 'big-barnyard-race.html', 'game.html', '404.html', 'robots.txt', 'sitemap.xml', 'script.js', 'styles.css', '_config.yml'];
+  const required = [...analyticsFiles, ...libraryFiles, 'index.html', 'preorder.html', 'big-barnyard-race.html', 'game.html', '404.html', 'robots.txt', 'sitemap.xml', 'script.js', 'styles.css', '_config.yml'];
   for (const path of required) record(`required:${path}`, await exists(path), path);
 
   const [index, preorder, sequel, game, notFound, robots, sitemap, scriptJs, tuneJs] = await Promise.all([
@@ -181,13 +190,13 @@ async function auditLocal() {
 
   record('robots:sitemap', /Sitemap: https:\/\/adognamedfrog\.com\/sitemap\.xml/.test(robots), 'absolute sitemap URL');
   const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
-  const publicRoutes = ['/', '/preorder.html', '/big-barnyard-race.html', '/farm-dash/'];
+  const publicRoutes = ['/', '/preorder.html', '/big-barnyard-race.html', '/libraries/', '/farm-dash/'];
   record('sitemap:public-pages', (sitemap.match(/<loc>/g) ?? []).length === publicRoutes.length && sitemapUrls.length === publicRoutes.length && publicRoutes.every(path => sitemapUrls.includes(`https://adognamedfrog.com${path}`)) && !/game\.html|frog-quest/i.test(sitemap), 'canonical book pages and the playable Farm Dash route');
   record('404:root-link', /<a href="\/">Return home<\/a>/.test(await readText('404.html')), 'nested missing pages return to the homepage');
   record(
     'publish:allowlist',
-    publishFiles.filter(path => !path.startsWith('farm-dash/')).length === 33 + raceAssets.length + analyticsFiles.length
-      && [...raceAssets, ...analyticsFiles, 'assets/farm-dash-gameplay.webp', 'assets/farm-dash-gameplay-640.webp',
+    publishFiles.filter(path => !path.startsWith('farm-dash/')).length === 33 + raceAssets.length + analyticsFiles.length + libraryFiles.length
+      && [...raceAssets, ...analyticsFiles, ...libraryFiles, 'assets/farm-dash-gameplay.webp', 'assets/farm-dash-gameplay-640.webp',
         'assets/farm-dash-gameplay.mp4', 'preorder.html', 'big-barnyard-race.html', 'assets/big-barnyard-race-cover.webp',
         'frog-tune.js', 'assets/preorder-art/hardcover-sunlit-tray.webp', 'assets/preorder-art/hardcover-cover.webp',
         'assets/preorder-art/hardcover-blue-spine.webp', 'assets/preorder-art/hardcover-gold-lettering.webp',
@@ -212,7 +221,7 @@ async function auditLocal() {
     'legacy branch publishing applies the internal-file exclusions'
   );
 
-  const publicSources = await Promise.all([...analyticsFiles, 'index.html', 'preorder.html', 'big-barnyard-race.html', 'game.html', '404.html', 'styles.css', 'script.js', 'frog-tune.js', 'robots.txt', 'sitemap.xml'].map(async path => [path, await readText(path)]));
+  const publicSources = await Promise.all([...analyticsFiles, ...libraryFiles.filter(file => /[.](html|css|js)$/.test(file)), 'index.html', 'preorder.html', 'big-barnyard-race.html', 'game.html', '404.html', 'styles.css', 'script.js', 'frog-tune.js', 'robots.txt', 'sitemap.xml'].map(async path => [path, await readText(path)]));
   const leakage = /(?:\/Users\/|\/home\/|file:\/\/|agent_attachment|workspace\/scratch)/i;
   const leakedFiles = publicSources.filter(([, content]) => leakage.test(content)).map(([path]) => path);
   record('public:no-local-paths', leakedFiles.length === 0, leakedFiles.length ? leakedFiles.join(', ') : 'no machine-local references');
@@ -284,7 +293,7 @@ async function auditLocal() {
 
 async function auditLive() {
   const base = 'https://adognamedfrog.com';
-  const routes = ['/', '/preorder.html', '/big-barnyard-race.html', '/robots.txt', '/sitemap.xml', '/game.html', '/farm-dash/'];
+  const routes = ['/', '/preorder.html', '/big-barnyard-race.html', '/libraries/', '/robots.txt', '/sitemap.xml', '/game.html', '/farm-dash/'];
   for (const route of routes) {
     try {
       const response = await fetch(`${base}${route}`, { redirect: 'manual' });
@@ -319,7 +328,7 @@ async function auditLive() {
     }
   }
 
-  for (const route of [...raceAssets.map(path => '/' + path), '/farm-dash/cinema31/1.mp4', '/farm-dash/cinema31/1.vtt',
+  for (const route of [...[...raceAssets, ...libraryFiles].map(path => '/' + path), '/farm-dash/cinema31/1.mp4', '/farm-dash/cinema31/1.vtt',
     '/assets/farm-dash-gameplay.webp', '/assets/farm-dash-gameplay-640.webp', '/assets/farm-dash-gameplay.mp4', '/sitemap.xml', '/index.html', '/preorder.html', '/big-barnyard-race.html', '/assets/big-barnyard-race-cover.webp', '/frog-tune.js', '/styles.css', '/script.js',
     '/farm-dash/index.html', '/farm-dash/sw.js', '/farm-dash/game.js', '/farm-dash/manifest.webmanifest', '/farm-dash/story/04.webp', '/farm-dash/story/4.mp3']) {
     try {

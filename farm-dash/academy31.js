@@ -113,27 +113,52 @@ window.academy31=(()=>{
   }
  }
  const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
- // The result is computed in the game. This only selects the most useful
- // chapter for the next try and makes the existing medal thresholds visible.
- function coaching(kind,i,run,rank){
+ // The podium and Racing School share a single next medal. Compare rounded
+ // hundredths just like raceRank, including a displayed tie at the cutoff.
+ function nextMedal(kind,i,run,rank){
+  if(rank!==1&&rank!==2)return null;
+  const gold=rank===2,medal=gold?'Gold':'Silver';
   if(kind==='cup'){
-   const missing=goldJumps20-(run.perfect9||0);
+   const cutoff=thresholds[run.runner][gold?0:1];
+   const gap=Math.max(0,Math.round(run.time*100)-Math.round(cutoff*100)+1);
+   const missing=gold?Math.max(0,goldJumps20-(run.perfect9||0)):0;
+   return {medal,cutoff,gap,missing}
+  }
+  const rule=challengeRule24(i),coins=gold?rule.gold:rule.silver;
+  const skill=gold?challengeSkill24(rule,run):null,needs=[];
+  if(gold&&run.hits)needs.push({goal:'Finish without a hit',cue:'jump',topic:'precision'});
+  if(skill&&skill.got<skill.need){
+   const [verb,cue,topic]={
+    highArcs:['Trace','highArcs','high'],rails:['Make','rail','rails'],carrots:['Pick up','carrots','double'],
+    arcs:['Trace','coins','coins'],precision:['Make','precision','precision']
+   }[skill.key];
+   const goal=verb+' '+skill.label(skill.need-skill.got).replace(' ',' more ');
+   needs.push({goal,cue,topic,value:skill.got,max:skill.need,unit:skill.label(skill.need)})
+  }
+  const more=coins-run.coins;
+  if(more>0){
+   // Two films have no coin chapter. Show the nearby jump or rail instead.
+   const cues=clips['trial-'+i].cues;
+   const cue=cues.some(c=>c.kind==='coins')?'coins':i===14?'rail':'jump';
+   needs.push({goal:'Collect '+more+' more paw coin'+(more===1?'':'s'),
+    cue,topic:'coins',value:run.coins,max:coins,unit:'Paw coins'})
+  }
+  if(gold&&run.inputs20>rule.jumps)needs.push({goal:'Use '+rule.jumps+' jumps or fewer',cue:'jump',topic:'precision'});
+  return {medal,coins,skill,needs}
+ }
+ function coaching(kind,i,run,rank,target=nextMedal(kind,i,run,rank)){
+  if(kind==='cup'){
+   if(!target)return ['precision','precision','Watch a clean jump'];
+   const {missing,gap,medal}=target;
    if(missing>0)return ['precision','precision',missing+' more precision jump'+(missing===1?'':'s')+' for Gold'];
-   const gap=Math.round(run.time*100)-Math.round(thresholds[run.runner][0]*100)+1;
-   if(run.retries)return ['precision','damage','A restart adds five seconds. Watch the timing.'];
-   if(gap>0)return [i===1?'power':'precision',i===1?'runner-1':'precision','Cut '+(gap/100).toFixed(2)+' seconds for Gold'];
+   const line='Cut '+(gap/100).toFixed(2)+' seconds for '+medal;
+   if(run.retries)return ['precision','damage',line];
+   if(gap>0)return [i===1?'power':'precision',i===1?'runner-1':'momentum',line];
    return ['precision','precision','Watch a clean jump']
   }
-  const rule=challengeRule24(i),skill=challengeSkill24(rule,run);
-  if(!rank)return [({3:'pad',4:'light',5:'duck',9:'carrots',11:'leaf',12:'pad',13:'duck',14:'rail',15:'carrots',17:'stars',18:'leaf'})[i]||'jump',subject[i],trials[i][1]];
-  if(run.hits)return ['jump','precision','Try a clean run without a hit'];
-  if(skill.got<skill.need){
-   const missing=skill.need-skill.got;
-   const cue=({rails:'rail',arcs:'coins'})[skill.key]||skill.key;
-   return [cue,({highArcs:'high',rails:'rails',carrots:'double',arcs:'coins',precision:'precision'})[skill.key]||subject[i],skill.label(missing).replace(' ',' more ')+' for Gold']
-  }
-  if(run.coins<rule.gold)return ['coins','coins',(rule.gold-run.coins)+' more paw coin'+(rule.gold-run.coins===1?'':'s')+' for Gold'];
-  if(run.inputs20>rule.jumps)return ['jump','precision','Try '+rule.jumps+' jumps or fewer'];
+  if(!rank)return [({3:'pad',4:'light',5:'duck',9:'carrots',11:'leaf',12:'pad',13:'duck',14:'rail',15:'carrots',17:'stars',18:'leaf'})[i]||'jump',i===19?'jump':subject[i],trials[i][1]];
+  const first=target?.needs[0];
+  if(first)return [first.cue,first.topic,first.goal+' for '+target.medal];
   return ['precision',subject[i],'Follow Frog’s route']
  }
  function film(kind,i,retry=null,coach=null,back=null){
@@ -222,7 +247,8 @@ window.academy31=(()=>{
   movie.src='academy31/'+key+'.mp4?v='+version;movie.preload='metadata';
   if(!still())watch()
  }
- const retryLabel=button=>['dailyStart','raceStart','accept'].includes(button.id)?'Start race':button.id==='again28'?'Try the trail':'Race again';
+ const retryLabel=button=>button.id==='dailyStart'?'Play today':button.id==='dailyAgain'?'Retry today’s trail':
+  ['raceStart','accept'].includes(button.id)?'Start race':button.id==='again28'?'Try the trail':'Race again';
  function pressRetry(button){
   stop();
   if(button?.isConnected&&!button.disabled&&!document.hidden&&button.getClientRects().length)button.click()
@@ -540,29 +566,33 @@ window.academy31=(()=>{
   if(i<0||!g.played23||!byId('podium24'))return;
   const rank=cup?raceRank(g.runner,g.time):trialRank20(i,g);
   if(rank===3)return;
-  const advice=coaching(mode,i,g,rank),[,topic,line]=advice;
-  const tip=lessons[topic],retry=byId('replay'),kind=mode;
+  const target=nextMedal(mode,i,g,rank);
+  const advice=coaching(mode,i,g,rank,target),[,topic,line]=advice;
+  // Reuse the original action, including its daily rollover and save guards.
+  const tip=lessons[topic],retry=byId('dailyAgain')||byId('replay'),kind=mode;
   const box=make('div','a31brief a31guide a31recap');
   const row=make('div','a31row'),top=make('div','a31help');
-  // Silver already has a detailed breakdown in the game's medal card.
-  // Keep the action visible beside the selected lesson, without repeating it.
+  // Keep the lesson beside the action. The medal card already has the goal.
   const words=make('span','');
-  if(byId('goal07')&&rank===2)words.append(make('small','','Racing School'),make('b','',tip[0]));
+  if(byId('goal07')||byId('nextTip24'))words.append(make('small','','Racing School'),make('b','',tip[0]));
   else words.append(make('small','',line),make('b','',tip[1]));
   top.append(icon(imgOf(tip[2])),words);
-  row.append(action('Try the move',()=>lesson(topic,null,retry)),action('▶  Watch Gold',()=>film(kind,i,retry,advice),'a31green'));
+  row.append(action('Try the move',()=>lesson(topic,null,retry)),action('▶  Watch a run',()=>film(kind,i,retry,advice),'a31green'));
   box.append(top,row);
-  if(!cup){
-   const rule=challengeRule24(i),skill=challengeSkill24(rule,g);
+  if(!cup&&target){
+   const rule=challengeRule24(i),{medal,skill,coins}=target;
    const details=make('details','a31checks');
-   details.append(make('summary','','Your run · Gold goals'));
-   for(const [label,text,ok] of [
+   details.append(make('summary','','Your run · '+medal+' goals'));
+   const checks=[
     ['Finish the task',g.goalMet23?'Done':'Try again',g.goalMet23],
-    ['Paw coins',g.coins+' / '+rule.gold,g.coins>=rule.gold],
+    ['Paw coins',g.coins+' / '+coins,g.coins>=coins]
+   ];
+   if(skill)checks.push(
     [skill.label(skill.need).replace(/^\d+ /,''),skill.got+' / '+skill.need,skill.got>=skill.need],
     ['No hits',String(g.hits),!g.hits],
     ['Jump limit',g.inputs20+' / '+rule.jumps,g.inputs20<=rule.jumps]
-   ]){
+   );
+   for(const [label,text,ok] of checks){
     const item=make('div','');
     item.append(make('span','',label),make('strong',ok?'a31met':'',(ok?'✓ ':'')+text));details.append(item)
    }
@@ -570,5 +600,5 @@ window.academy31=(()=>{
   }
   const at=byId('goal07')||byId('nextTip24')||byId('friendQuote30')||byId('podium24');at.after(box)
  }
- return Object.freeze({school,film,brief,lesson,teach,recap})
+ return Object.freeze({school,film,brief,lesson,teach,recap,nextMedal})
 })();
